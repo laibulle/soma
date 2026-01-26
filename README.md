@@ -48,6 +48,11 @@ cargo build --release
 
 The compiled binary will be at `target/release/soma`.
 
+## iOS Framework
+
+SOMA includes a `soma-ios` crate that exposes the core audio engine to iOS via UniFFI.
+See [iOS Framework Guide](docs/IOS_FRAMEWORK.md) for build and usage instructions.
+
 ## Usage
 
 ### Quick Start
