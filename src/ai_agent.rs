@@ -5,12 +5,20 @@ use rand::Rng;
 use std::time::{Duration, Instant};
 
 /// Pentatonic major scale ratios (relative to root)
-pub const PENTATONIC_RATIOS: [f32; 5] = [1.0, 9.0/8.0, 5.0/4.0, 3.0/2.0, 5.0/3.0];
+pub const PENTATONIC_RATIOS: [f32; 5] = [1.0, 9.0 / 8.0, 5.0 / 4.0, 3.0 / 2.0, 5.0 / 3.0];
 
 /// Represents a musical motif/block (predefined pad, noise, or sparkle event)
 pub enum Motif {
-    Pad { root: f32, chord: [usize; 3], duration: Duration },
-    Sparkle { freq: f32, velocity: f32, time: Instant },
+    Pad {
+        root: f32,
+        chord: [usize; 3],
+        duration: Duration,
+    },
+    Sparkle {
+        freq: f32,
+        velocity: f32,
+        time: Instant,
+    },
     Blanket,
 }
 
@@ -86,7 +94,9 @@ impl SessionManager {
     }
 
     /// Enforce salience control: no sharp transients, all envelopes >500ms attack
-    pub fn envelope_attack() -> f32 { 0.5 } // seconds
+    pub fn envelope_attack() -> f32 {
+        0.5
+    } // seconds
 
     /// Get modulation depth for carrier (AM) based on intensity
     pub fn modulation_depth(&self) -> f32 {
