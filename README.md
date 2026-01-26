@@ -280,7 +280,9 @@ Contributions are welcome! Areas for enhancement:
 
 ## License
 
-MIT License - feel free to use and modify for your needs.
+**PolyForm Noncommercial License 1.0.0**
+
+This software is free for personal, educational, and non-commercial use. Commercial use requires a commercial license from Base59. See the `LICENSE` file for details.
 
 ## Disclaimer
 
