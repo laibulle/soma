@@ -1,4 +1,5 @@
 use fundsp::hacker::*;
+use rand::Rng;
 
 /// Note frequencies (A4 = 440Hz, equal temperament)
 pub const C2: f32 = 65.41;
@@ -30,7 +31,15 @@ pub const CMAJ: [f32; 4] = [C2, E2, G2, C3];
 pub static FOCUS_CHORDS: &[[f32; 4]] = &[CMAJ, AM7];
 pub static RELAX_CHORDS: &[[f32; 4]] = &[FMAJ7, CMAJ7, AM7, GMAJ7];
 pub static SLEEP_CHORDS: &[[f32; 4]] = &[CMAJ, EM];
-pub static CREATIVITY_CHORDS: &[[f32; 4]] = &[DM7, G7, CMAJ7, FMAJ7];
+pub const CREATIVITY_CHORDS: &[[f32; 4]] = &[DM7, G7, CMAJ7, FMAJ7];
+
+/// Pentatonic Scale (C Major: C, D, E, G, A) for "Sparkle" layer
+/// Spanning Octaves 4, 5, 6 (Higher register for "sparkles")
+pub const PENTATONIC_NOTES: &[f32] = &[
+    261.63, 293.66, 329.63, 392.00, 440.00, // C4-A4
+    523.25, 587.33, 659.25, 783.99, 880.00, // C5-A5
+    1046.50, 1174.66, 1318.51, 1567.98, 1760.00, // C6-A6
+];
 
 /// High-quality audio engine using FunDSP
 pub struct DspEngine {
@@ -38,6 +47,9 @@ pub struct DspEngine {
     target_freqs: [Shared; 4],
     // Music level control
     music_level: Shared,
+    // Sparkle layer control
+    sparkle_freq: Shared,
+    sparkle_gate: Shared,
     // The compiled audio graph
     graph: Box<dyn AudioUnit>,
     // Chord progression state
@@ -45,6 +57,11 @@ pub struct DspEngine {
     chord_interval: f64,
     current_chord_index: usize,
     chords: &'static [[f32; 4]],
+    // Session state ("Small AI")
+    session_time: f64,
+    sparkle_next_event_time: f64,
+    sparkle_note_duration: f64,
+    is_sparkle_playing: bool,
 }
 
 impl DspEngine {
@@ -63,6 +80,10 @@ impl DspEngine {
         let freq3 = shared(chords[0][2]);
         let freq4 = shared(chords[0][3]);
         let music_shared = shared(music_level as f32);
+        
+        // Sparkle layer shared parameters
+        let sparkle_freq = shared(PENTATONIC_NOTES[0]);
+        let sparkle_gate = shared(0.0); // Start silent
 
         // Build the audio graph
         let graph = Self::build_graph(
@@ -72,6 +93,8 @@ impl DspEngine {
             freq2.clone(),
             freq3.clone(),
             freq4.clone(),
+            sparkle_freq.clone(),
+            sparkle_gate.clone(),
             modulation_depth as f32,
             music_shared.clone(),
         );
@@ -79,11 +102,17 @@ impl DspEngine {
         let mut engine = Self {
             target_freqs: [freq1, freq2, freq3, freq4],
             music_level: music_shared,
+            sparkle_freq,
+            sparkle_gate,
             graph,
             chord_time: 0.0,
             chord_interval,
             current_chord_index: 0,
             chords,
+            session_time: 0.0,
+            sparkle_next_event_time: 5.0, // First sparkle after 5s
+            sparkle_note_duration: 0.0,
+            is_sparkle_playing: false,
         };
 
         engine.graph.set_sample_rate(sample_rate);
@@ -98,13 +127,15 @@ impl DspEngine {
         freq2: Shared,
         freq3: Shared,
         freq4: Shared,
+        sparkle_freq: Shared,
+        sparkle_gate: Shared,
         mod_depth: f32,
         music_level: Shared,
     ) -> Box<dyn AudioUnit> {
         // =====================================================================
         // LAYER 1: ATMOSPHERE (Filtered noise)
         // =====================================================================
-        // Pink noise through warm lowpass filter
+        // Pink noise through warm lowpass filter (static 800Hz per spec, but kept 400Hz for warmth + extra filter)
         let atmosphere = pink() >> lowpole_hz(400.0) >> lowpole_hz(350.0);
 
         // =====================================================================
@@ -151,9 +182,20 @@ impl DspEngine {
         let pad_mono = voice1 + voice2 + voice3 + voice4;
 
         // =====================================================================
+        // LAYER 3: SPARKLE (Low-Salience Events)
+        // =====================================================================
+        // Sine wave with slow attack/decay envelope
+        // Controlled by `sparkle_gate`: 0->1 fades in, 1->0 fades out
+        // Filtered to remove harsh highs (lowpole 2000Hz)
+        let sparkle = (var(&sparkle_freq) >> sine())
+            * (var(&sparkle_gate) >> follow(0.5))
+            >> lowpole_hz(2000.0)
+            * 0.15; // Low volume relative to pads
+
+        // =====================================================================
         // COMBINED SOURCE
         // =====================================================================
-        // Content = (atmosphere * 0.4 + pad * music_level)
+        // Content = Atmosphere + Pads
         let source = atmosphere * 0.4 + pad_mono * var(&music_level);
 
         // =====================================================================
@@ -193,23 +235,32 @@ impl DspEngine {
         // =====================================================================
         // FINAL MIX & SPATIALIZATION
         // =====================================================================
-        // Split to stereo and add binaural
-        let left = processed_source.clone() + binaural_left;
-        let right = processed_source + binaural_right;
+        // Mix processed pads/atmos with Sparkle (unmodulated) and Binaural
+        // Sparkle is added here to avoid being AM-modulated (which would be distracting)
+        let mix_left = processed_source.clone() + sparkle.clone() + binaural_left;
+        let mix_right = processed_source + sparkle + binaural_right;
 
         // Spatialization: Slight delay on right channel (0.5ms) to widen image
         // Plus reverb for space
-        let stereo = (left | (right >> delay(0.0005)))
+        let stereo = (mix_left | (mix_right >> delay(0.0005)))
             >> reverb_stereo(40.0, 3.0, 0.5)
             >> limiter_stereo(0.1, 0.1);
 
         Box::new(stereo)
     }
 
-    /// Update chord based on elapsed time
+    /// Update engine state based on elapsed time ("Small AI" Logic)
     pub fn update(&mut self, delta_time: f64) {
+        // 1. Update Timers
         self.chord_time += delta_time;
+        self.session_time += delta_time;
 
+        // 2. Calculate Session Intensity (Parametric Conductor)
+        // Warm up (0-5 min): Ramp 0.0 -> 1.0
+        // Deep Work (5+ min): Sustain 1.0
+        // let _intensity = (self.session_time / 300.0).clamp(0.0, 1.0); // For future use
+
+        // 3. Chord Progression Logic
         if self.chord_time >= self.chord_interval {
             self.chord_time = 0.0;
             self.current_chord_index = (self.current_chord_index + 1) % self.chords.len();
@@ -219,6 +270,37 @@ impl DspEngine {
             self.target_freqs[1].set(chord[1]);
             self.target_freqs[2].set(chord[2]);
             self.target_freqs[3].set(chord[3]);
+        }
+
+        // 4. Sparkle Layer Logic (Stochastic Events)
+        if self.is_sparkle_playing {
+            self.sparkle_note_duration -= delta_time;
+            if self.sparkle_note_duration <= 0.0 {
+                // Note finished, turn off gate
+                self.sparkle_gate.set(0.0);
+                self.is_sparkle_playing = false;
+                
+                // Schedule next note (random interval 4s to 12s)
+                let mut rng = rand::thread_rng();
+                self.sparkle_next_event_time = rng.gen_range(4.0..12.0);
+            }
+        } else {
+            self.sparkle_next_event_time -= delta_time;
+            if self.sparkle_next_event_time <= 0.0 {
+                // Trigger new note
+                let mut rng = rand::thread_rng();
+                
+                // Pick random note from Pentatonic Scale
+                let note_idx = rng.gen_range(0..PENTATONIC_NOTES.len());
+                let freq = PENTATONIC_NOTES[note_idx];
+                
+                self.sparkle_freq.set(freq);
+                self.sparkle_gate.set(1.0); // Gate ON
+                
+                // Set duration (2s to 4s for slow, ambient feel)
+                self.sparkle_note_duration = rng.gen_range(2.0..4.0);
+                self.is_sparkle_playing = true;
+            }
         }
     }
 
