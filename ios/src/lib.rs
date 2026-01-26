@@ -1,8 +1,8 @@
-use std::sync::{Arc, Mutex};
-use std::sync::mpsc::{channel, Sender};
-use std::thread;
-use soma_core::scene::Scene;
 use soma_core::audio_engine::play_scene;
+use soma_core::scene::Scene;
+use std::sync::mpsc::{channel, Sender};
+use std::sync::Mutex;
+use std::thread;
 
 uniffi::setup_scaffolding!();
 
@@ -30,7 +30,7 @@ impl SomaPlayer {
         self.stop();
 
         let (tx, rx) = channel();
-        
+
         {
             let mut guard = self.command_tx.lock().unwrap();
             *guard = Some(tx);
@@ -50,7 +50,7 @@ impl SomaPlayer {
                 }
             }
         });
-        
+
         Ok(())
     }
 
