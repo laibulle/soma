@@ -183,73 +183,78 @@ impl DspEngine {
         music_level: Shared,
     ) -> Box<dyn AudioUnit> {
         // =====================================================================
-        // LAYER 1: ATMOSPHERE (Filtered noise)
+        // LAYER 1: ATMOSPHERE (Stereo Filtered noise)
         // =====================================================================
-        // Pink noise through warm lowpass filter (static 800Hz per spec, but kept 400Hz for warmth + extra filter)
-        let atmosphere = pink() >> lowpole_hz(400.0) >> lowpole_hz(350.0);
+        // Pink noise with independent seeds for true stereo width
+        // Filtered: Highpass 100Hz (remove mud) -> Lowpass 400Hz (warmth)
+        // Corrected: Apply filters to each channel independently
+        let atm_filter = highpass_hz(100.0, 1.0) >> lowpole_hz(400.0) >> lowpole_hz(350.0);
+        let atmosphere = (pink() >> atm_filter.clone()) | (pink() >> atm_filter);
+        let atmosphere = atmosphere * 0.5;
 
         // =====================================================================
-        // LAYER 2: HARMONIC PADS (Warm synthesizer)
+        // LAYER 2: HARMONIC PADS (Rich Analog-style Pad)
         // =====================================================================
-        // Each voice: detuned oscillators -> filter -> smooth follow
-        // Voice 1
-        let voice1 = {
-            let f = freq1.clone();
-            (var(&f) >> follow(0.5) >> sine())
-                + (var(&f) * 1.003 >> follow(0.5) >> sine()) * 0.5
-                + (var(&f) * 0.998 >> follow(0.5) >> sine()) * 0.5
-        } >> lowpole_hz(800.0)
-            * 0.2;
+        // Helper to create a rich oscillator voice
+        // Uses Sawtooth wave (rich harmonics) -> Lowpass Filter (warmth)
+        let make_voice = |f: Shared| {
+            let freq = var(&f);
+            // 2-oscillator detuned unison for thickness (Reduced from 3 for CPU efficiency)
+            let oscs = (freq.clone() >> saw()) 
+                     & ((freq * 1.002) >> saw());
+            
+            // Sum oscillators and filter
+            // 24dB/oct equivalent lowpass (cascade 4 poles) at 1.5x fundamental (dull/warm)
+            // Envelope: Smooth frequency changes
+            (oscs * 0.5) >> lowpole_hz(800.0) >> lowpole_hz(800.0)
+        };
 
-        // Voice 2
-        let voice2 = {
-            let f = freq2.clone();
-            (var(&f) >> follow(0.5) >> sine())
-                + (var(&f) * 1.004 >> follow(0.5) >> sine()) * 0.5
-                + (var(&f) * 0.997 >> follow(0.5) >> sine()) * 0.5
-        } >> lowpole_hz(800.0)
-            * 0.2;
-
-        // Voice 3
-        let voice3 = {
-            let f = freq3.clone();
-            (var(&f) >> follow(0.5) >> sine())
-                + (var(&f) * 1.002 >> follow(0.5) >> sine()) * 0.5
-                + (var(&f) * 0.999 >> follow(0.5) >> sine()) * 0.5
-        } >> lowpole_hz(800.0)
-            * 0.2;
-
-        // Voice 4
-        let voice4 = {
-            let f = freq4.clone();
-            (var(&f) >> follow(0.5) >> sine())
-                + (var(&f) * 1.005 >> follow(0.5) >> sine()) * 0.5
-                + (var(&f) * 0.996 >> follow(0.5) >> sine()) * 0.5
-        } >> lowpole_hz(800.0)
-            * 0.2;
+        let voice1 = make_voice(freq1.clone()) * 0.4; // Boosted gain
+        let voice2 = make_voice(freq2.clone()) * 0.4;
+        let voice3 = make_voice(freq3.clone()) * 0.4;
+        let voice4 = make_voice(freq4.clone()) * 0.4;
 
         // Mix pad voices
-        let pad_mono = voice1 + voice2 + voice3 + voice4;
+        let pad_sum = voice1 + voice2 + voice3 + voice4;
+        
+        // Convert mono pad to stereo with subtle chorus/widening
+        // We apply chorus to the mono sum twice with slightly different parameters for width
+        let chorus_l = chorus(0, 0.0, 0.01, 0.2); // index, feedback, LFO depth, depth
+        let chorus_r = chorus(1, 0.0, 0.012, 0.2); // different rate/index
+        let pad_stereo = (pad_sum.clone() >> chorus_l) | (pad_sum >> chorus_r);
 
         // =====================================================================
-        // LAYER 3: SPARKLE (Low-Salience Events)
+        // LAYER 3: SPARKLE (FM Bell)
         // =====================================================================
-        // Sine wave with slow attack/decay envelope
-        // Controlled by `sparkle_gate`: 0->1 fades in, 1->0 fades out
-        // Filtered to remove harsh highs (lowpole 2000Hz)
-        let sparkle = (var(&sparkle_freq) >> sine())
-            * (var(&sparkle_gate) >> follow(0.5))
-            >> lowpole_hz(2000.0)
-            * 0.15; // Low volume relative to pads
+        // Simple FM Pair: Carrier = Freq, Modulator = Freq * 2.0 (Octave up)
+        // Modulation Index decays with envelope for "bell" transient
+        let sparkle_f = var(&sparkle_freq);
+        let gate_env = var(&sparkle_gate) >> follow(0.01); // Fast attack, handled by gate logic
+        
+        let mod_idx = gate_env.clone() * 2.0; // Dynamic brightness
+        let modulator = ((sparkle_f.clone() * 2.0) >> sine()) * mod_idx * sparkle_f.clone();
+        
+        let sparkle = ((sparkle_f + modulator) >> sine())
+            * gate_env
+            * 0.25; // Boosted gain
+            
+        let sparkle_stereo = sparkle.clone() | sparkle;
 
         // =====================================================================
         // COMBINED SOURCE
         // =====================================================================
-        // Content = Atmosphere + Pads
-        let source = atmosphere * 0.4 + pad_mono * var(&music_level);
+        // Content = Atmosphere (Stereo) + Pads (Stereo)
+        // We need to process channels carefully. 
+        
+        let music_gain = var(&music_level);
+        // Broadcast gain to stereo
+        let music_gain_stereo = music_gain.clone() | music_gain;
+        let source_stereo = atmosphere * 0.8 + pad_stereo * music_gain_stereo; // Boosted atmosphere
+
+
 
         // =====================================================================
-        // SPECTRAL GATING & MODULATION
+        // SPECTRAL GATING & MODULATION (Stereo)
         // =====================================================================
         // Split into 3 bands: Low (<200Hz), Mid (200-1000Hz), High (>1000Hz)
         // Mid band gets Amplitude Modulation at beat_freq (e.g., 16Hz)
@@ -261,43 +266,68 @@ impl DspEngine {
         // Modulator: Sine LFO scaled by depth
         // Oscillates between 1.0 and (1.0 - mod_depth)
         let modulator = sine_hz(beat_freq) * var(&mod_depth) * 0.5 + (1.0 - var(&mod_depth) * 0.5);
+        let modulator_stereo = modulator.clone() | modulator;
 
-        // Band processing using parallel branches
-        // Using `&` (bus) to sum outputs of parallel branches applied to same input
+        // Band processing helper (applied to stereo signal)
+        // fundsp::multimode doesn't exist easily for stereo, so we construct manually
+        
+        // Define band processors
         let q = 0.707;
-        let processed_source = source
-            >> (
-                // 1. Low Band: Pass through
-                lowpass_hz(split_freq_low, q)
-                // 2. Mid Band: Modulate
-                // We isolate mid band (Highpass 200 -> Lowpass 1000) then multiply by modulator
-                & (highpass_hz(split_freq_low, q) >> lowpass_hz(split_freq_high, q)) * modulator
-                // 3. High Band: Pass through
-                & highpass_hz(split_freq_high, q)
-            );
+        
+        // We need to apply this to Left and Right channels of source_stereo
+        // But source_stereo is a 2-channel AudioNode.
+        
+        // Strategy: Process bands on the stereo bus directly
+        // 1. Low Band (Stereo)
+        let band_low = lowpass_hz(split_freq_low, q) | lowpass_hz(split_freq_low, q);
+        
+        // 2. Mid Band (Stereo) -> Modulated
+        let band_mid_filter = (highpass_hz(split_freq_low, q) >> lowpass_hz(split_freq_high, q)) 
+                            | (highpass_hz(split_freq_low, q) >> lowpass_hz(split_freq_high, q));
+        let band_mid = band_mid_filter * modulator_stereo;
+        
+        // 3. High Band (Stereo)
+        let band_high = highpass_hz(split_freq_high, q) | highpass_hz(split_freq_high, q);
+        
+        // Use Net for complex parallel routing/summing to avoid static type explosion/errors
+        let mut net = Net::new(2, 2);
+        let id_low = net.push(Box::new(band_low));
+        let id_mid = net.push(Box::new(band_mid));
+        let id_high = net.push(Box::new(band_high));
+        
+        // Connect Input (Stereo) to all bands
+        net.pipe_input(id_low);
+        net.pipe_input(id_mid);
+        net.pipe_input(id_high);
+        
+        // Connect all bands to Output (Stereo) - Net automatically sums outputs
+        net.pipe_output(id_low);
+        net.pipe_output(id_mid);
+        net.pipe_output(id_high);
+        
+        let processed_stereo = source_stereo >> net;
 
         // =====================================================================
         // BINAURAL CARRIER (subtle background)
         // =====================================================================
         let binaural_left = sine_hz(carrier_freq - beat_freq / 2.0) * 0.06;
         let binaural_right = sine_hz(carrier_freq + beat_freq / 2.0) * 0.06;
+        let binaural_stereo = binaural_left | binaural_right;
 
         // =====================================================================
         // FINAL MIX & SPATIALIZATION
         // =====================================================================
         // Mix processed pads/atmos with Sparkle (unmodulated) and Binaural
-        // Sparkle is added here to avoid being AM-modulated (which would be distracting)
-        let mix_left = processed_source.clone() + sparkle.clone() + binaural_left;
-        let mix_right = processed_source + sparkle + binaural_right;
+        let mix_stereo = processed_stereo + sparkle_stereo + binaural_stereo;
 
-        // Spatialization: Slight delay on right channel (0.5ms) to widen image
-        // Plus reverb for space
-        let stereo = (mix_left | (mix_right >> delay(0.0005)))
-            >> reverb_stereo(40.0, 3.0, 0.5)
-            >> limiter_stereo(0.1, 0.1);
-
-        Box::new(stereo)
+        // Final Polish: Reverb + Limiter
+        let stereo_out = mix_stereo
+            >> reverb_stereo(40.0, 3.0, 0.4) // Slightly reduced wetness
+            >> limiter_stereo(0.1, 0.1); // Soft knee limiter
+        
+        Box::new(stereo_out)
     }
+
 
     /// Update engine state based on elapsed time ("Small AI" Logic)
     pub fn update(&mut self, delta_time: f64) {
@@ -380,16 +410,5 @@ impl DspEngine {
     /// Set music level (0.0 to 1.0)
     pub fn set_music_level(&mut self, level: f64) {
         self.music_level.set(level as f32);
-    }
-}
-
-/// Get chord progression for a mode
-pub fn get_chords_for_mode(mode: &str) -> &'static [[f32; 4]] {
-    match mode {
-        "focus" => FOCUS_CHORDS,
-        "relax" => RELAX_CHORDS,
-        "sleep" => SLEEP_CHORDS,
-        "creativity" => CREATIVITY_CHORDS,
-        _ => FOCUS_CHORDS,
     }
 }

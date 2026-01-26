@@ -1,81 +1,63 @@
 mod audio_engine;
 mod dsp_engine;
-mod presets;
 mod scene;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::Parser;
-use presets::BrainwaveMode;
+use std::io::{self, Read};
+use std::path::PathBuf;
+use scene::Scene;
 
 #[derive(Parser)]
 #[command(name = "soma")]
-#[command(about = "Real-time neural entrainment audio for focus, relaxation, and sleep", long_about = None)]
+#[command(about = "Real-time neural entrainment audio generator", long_about = None)]
 struct Cli {
-    /// Brainwave mode to use
-    #[arg(short, long, value_enum, default_value_t = BrainwaveMode::Focus)]
-    mode: BrainwaveMode,
+    /// Path to scene JSON file (use "-" to read from stdin)
+    #[arg(value_name = "FILE")]
+    input: Option<PathBuf>,
 
     /// Volume (0.0 to 1.0)
-    #[arg(short, long, default_value_t = 0.3)]
+    #[arg(short, long, default_value_t = 0.5)]
     volume: f32,
-
-    /// Carrier frequency in Hz (base tone)
-    #[arg(short, long)]
-    carrier: Option<f32>,
-
-    /// Beat frequency in Hz (binaural beat difference)
-    #[arg(short, long)]
-    beat: Option<f32>,
-
-    /// Enable ambient noise layer
-    #[arg(long, default_value_t = true)]
-    noise: bool,
-
-    /// Noise type (white, pink, brown)
-    #[arg(short = 'n', long, default_value = "pink")]
-    noise_type: String,
-
-    /// Music/pad level (0.0 to 1.0) - harmonic content amount
-    #[arg(long)]
-    music: Option<f32>,
 }
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
 
+    let scene = if let Some(path) = cli.input {
+        if path.to_str() == Some("-") {
+            read_scene_from_stdin()?
+        } else {
+            let content = std::fs::read_to_string(&path)
+                .context(format!("Failed to read file: {:?}", path))?;
+            Scene::from_json(&content)?
+        }
+    } else if !atty::is(atty::Stream::Stdin) {
+        read_scene_from_stdin()?
+    } else {
+        // Default fallback if no input provided
+        println!("No input provided. Using default Focus scene.");
+        Scene::default_focus()
+    };
+
     println!("SOMA - Neural Entrainment Audio Generator");
     println!("=========================================");
-
-    let preset = presets::get_preset(cli.mode);
-
-    let carrier_freq = cli.carrier.unwrap_or(preset.carrier_frequency);
-    let beat_freq = cli.beat.unwrap_or(preset.beat_frequency);
-    let music_level = cli.music.unwrap_or(preset.default_music_level);
-
-    println!("Mode: {}", preset.name);
-    println!("Description: {}", preset.description);
-    println!("Carrier Frequency: {:.2} Hz", carrier_freq);
-    println!(
-        "Beat Frequency: {:.2} Hz ({})",
-        beat_freq, preset.brainwave_type
-    );
+    println!("Scene: {}", scene.name);
+    println!("Description: {}", scene.description);
+    println!("Tags: {:?}", scene.tags);
+    println!("Carrier: {:.2} Hz", scene.entrainment.carrier_hz);
+    println!("Beat: {:.2} Hz ({:?})", scene.entrainment.beat_hz, scene.entrainment.wave_type);
     println!("Volume: {:.0}%", cli.volume * 100.0);
-
-    println!("Engine: Brain.fm-style (musical layers)");
-    println!("Music Level: {:.0}%", music_level * 100.0);
-    println!("Modulation Depth: {:.0}%", preset.modulation_depth * 100.0);
-    println!("Atmosphere: Pink noise (filtered)");
-
     println!("=========================================");
     println!("Press Ctrl+C to stop\n");
 
-    audio_engine::run_audio(
-        carrier_freq,
-        beat_freq,
-        cli.volume,
-        cli.mode,
-        music_level,
-    )?;
+    audio_engine::run_scene(scene, cli.volume)?;
 
     Ok(())
+}
+
+fn read_scene_from_stdin() -> Result<Scene> {
+    let mut buffer = String::new();
+    io::stdin().read_to_string(&mut buffer)?;
+    Scene::from_json(&buffer).context("Failed to parse JSON from stdin")
 }

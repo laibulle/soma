@@ -1,16 +1,12 @@
-use crate::dsp_engine::{get_chords_for_mode, DspEngine};
-use crate::presets::{get_preset, BrainwaveMode};
+use crate::dsp_engine::DspEngine;
+use crate::scene::Scene;
 use anyhow::{Context, Result};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use std::sync::{Arc, Mutex};
 
-#[allow(clippy::too_many_arguments)]
-pub fn run_audio(
-    carrier_freq: f32,
-    beat_freq: f32,
+pub fn run_scene(
+    scene: Scene,
     volume: f32,
-    mode: BrainwaveMode,
-    music_level: f32,
 ) -> Result<()> {
     let host = cpal::default_host();
 
@@ -27,11 +23,8 @@ pub fn run_audio(
     run_fundsp_stream(
         &device,
         &config.into(),
-        carrier_freq,
-        beat_freq,
+        scene,
         volume,
-        mode,
-        music_level,
     )
 }
 
@@ -39,36 +32,14 @@ pub fn run_audio(
 fn run_fundsp_stream(
     device: &cpal::Device,
     config: &cpal::StreamConfig,
-    carrier_freq: f32,
-    beat_freq: f32,
+    scene: Scene,
     volume: f32,
-    mode: BrainwaveMode,
-    music_level: f32,
 ) -> Result<()> {
     let sample_rate = config.sample_rate.0 as f64;
     let channels = config.channels as usize;
 
-    let preset = get_preset(mode);
-
-    // Get chord progression for this mode
-    let mode_str = match mode {
-        BrainwaveMode::Focus => "focus",
-        BrainwaveMode::Relax => "relax",
-        BrainwaveMode::Sleep => "sleep",
-        BrainwaveMode::Creativity => "creativity",
-    };
-    let chords = get_chords_for_mode(mode_str);
-
-    // Create FunDSP engine
-    let engine = Arc::new(Mutex::new(DspEngine::new(
-        sample_rate,
-        carrier_freq as f64,
-        beat_freq as f64,
-        chords.to_vec(),
-        preset.chord_change_seconds as f64,
-        preset.modulation_depth as f64,
-        music_level as f64,
-    )));
+    // Create FunDSP engine from Scene
+    let engine = Arc::new(Mutex::new(DspEngine::from_scene(sample_rate, &scene)));
 
     let err_fn = |err| eprintln!("Error in audio stream: {}", err);
 
@@ -105,7 +76,6 @@ fn run_fundsp_stream(
     stream.play()?;
 
     println!("Audio stream started successfully!");
-    println!("Using FunDSP engine with reverb and warm synthesis");
     std::thread::park();
 
     Ok(())
