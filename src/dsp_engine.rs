@@ -1,0 +1,221 @@
+use fundsp::hacker::*;
+
+/// Note frequencies (A4 = 440Hz, equal temperament)
+pub const C2: f32 = 65.41;
+pub const E2: f32 = 82.41;
+pub const G2: f32 = 98.00;
+pub const A2: f32 = 110.00;
+pub const B2: f32 = 123.47;
+pub const C3: f32 = 130.81;
+pub const D3: f32 = 146.83;
+pub const E3: f32 = 164.81;
+pub const F3: f32 = 174.61;
+pub const G3: f32 = 196.00;
+pub const A3: f32 = 220.00;
+pub const B3: f32 = 246.94;
+pub const C4: f32 = 261.63;
+pub const F2: f32 = 87.31;
+
+/// Chord definitions [root, 3rd, 5th, 7th]
+pub const CMAJ7: [f32; 4] = [C3, E3, G3, B3];
+pub const AM7: [f32; 4] = [A2, C3, E3, G3];
+pub const FMAJ7: [f32; 4] = [F2, A2, C3, E3];
+pub const GMAJ7: [f32; 4] = [G2, B2, D3, 185.0]; // F#3
+pub const DM7: [f32; 4] = [D3, F3, A3, C4];
+pub const G7: [f32; 4] = [G2, B2, D3, F3];
+pub const EM: [f32; 4] = [E2, G2, B2, E3];
+pub const CMAJ: [f32; 4] = [C2, E2, G2, C3];
+
+/// Chord progressions for each mode
+pub static FOCUS_CHORDS: &[[f32; 4]] = &[CMAJ, AM7];
+pub static RELAX_CHORDS: &[[f32; 4]] = &[FMAJ7, CMAJ7, AM7, GMAJ7];
+pub static SLEEP_CHORDS: &[[f32; 4]] = &[CMAJ, EM];
+pub static CREATIVITY_CHORDS: &[[f32; 4]] = &[DM7, G7, CMAJ7, FMAJ7];
+
+/// High-quality audio engine using FunDSP
+pub struct DspEngine {
+    // Current chord frequencies with smooth interpolation
+    target_freqs: [Shared; 4],
+    // Music level control
+    music_level: Shared,
+    // The compiled audio graph
+    graph: Box<dyn AudioUnit>,
+    // Chord progression state
+    chord_time: f64,
+    chord_interval: f64,
+    current_chord_index: usize,
+    chords: &'static [[f32; 4]],
+}
+
+impl DspEngine {
+    pub fn new(
+        sample_rate: f64,
+        carrier_freq: f64,
+        beat_freq: f64,
+        chords: &'static [[f32; 4]],
+        chord_interval: f64,
+        modulation_depth: f64,
+        music_level: f64,
+    ) -> Self {
+        // Shared parameters for real-time control
+        let freq1 = shared(chords[0][0] as f64);
+        let freq2 = shared(chords[0][1] as f64);
+        let freq3 = shared(chords[0][2] as f64);
+        let freq4 = shared(chords[0][3] as f64);
+        let music_shared = shared(music_level);
+
+        // Build the audio graph
+        let graph = Self::build_graph(
+            carrier_freq,
+            beat_freq,
+            freq1.clone(),
+            freq2.clone(),
+            freq3.clone(),
+            freq4.clone(),
+            modulation_depth,
+            music_shared.clone(),
+        );
+
+        let mut engine = Self {
+            target_freqs: [freq1, freq2, freq3, freq4],
+            music_level: music_shared,
+            graph,
+            chord_time: 0.0,
+            chord_interval,
+            current_chord_index: 0,
+            chords,
+        };
+
+        engine.graph.set_sample_rate(sample_rate);
+        engine.graph.allocate();
+        engine
+    }
+
+    fn build_graph(
+        carrier_freq: f64,
+        beat_freq: f64,
+        freq1: Shared,
+        freq2: Shared,
+        freq3: Shared,
+        freq4: Shared,
+        mod_depth: f64,
+        music_level: Shared,
+    ) -> Box<dyn AudioUnit> {
+        // =====================================================================
+        // LAYER 1: ATMOSPHERE (Filtered noise)
+        // =====================================================================
+        // Pink noise through warm lowpass filter
+        let atmosphere = pink() >> lowpole_hz(400.0) >> lowpole_hz(350.0);
+
+        // =====================================================================
+        // LAYER 2: HARMONIC PADS (Warm synthesizer)
+        // =====================================================================
+        // Each voice: detuned oscillators -> filter -> smooth follow
+        // Voice 1
+        let voice1 = {
+            let f = freq1.clone();
+            (var(&f) >> follow(0.5) >> sine())
+                + (var(&f) * 1.003 >> follow(0.5) >> sine()) * 0.5
+                + (var(&f) * 0.998 >> follow(0.5) >> sine()) * 0.5
+        } >> lowpole_hz(800.0)
+            * 0.2;
+
+        // Voice 2
+        let voice2 = {
+            let f = freq2.clone();
+            (var(&f) >> follow(0.5) >> sine())
+                + (var(&f) * 1.004 >> follow(0.5) >> sine()) * 0.5
+                + (var(&f) * 0.997 >> follow(0.5) >> sine()) * 0.5
+        } >> lowpole_hz(800.0)
+            * 0.2;
+
+        // Voice 3
+        let voice3 = {
+            let f = freq3.clone();
+            (var(&f) >> follow(0.5) >> sine())
+                + (var(&f) * 1.002 >> follow(0.5) >> sine()) * 0.5
+                + (var(&f) * 0.999 >> follow(0.5) >> sine()) * 0.5
+        } >> lowpole_hz(800.0)
+            * 0.2;
+
+        // Voice 4
+        let voice4 = {
+            let f = freq4.clone();
+            (var(&f) >> follow(0.5) >> sine())
+                + (var(&f) * 1.005 >> follow(0.5) >> sine()) * 0.5
+                + (var(&f) * 0.996 >> follow(0.5) >> sine()) * 0.5
+        } >> lowpole_hz(800.0)
+            * 0.2;
+
+        // Mix pad voices
+        let pad_mono = voice1 + voice2 + voice3 + voice4;
+
+        // =====================================================================
+        // LAYER 3: ENTRAINMENT MODULATOR
+        // =====================================================================
+        // Smooth sine-based modulation at beat frequency
+        let modulator = sine_hz(beat_freq) * mod_depth * 0.3 + (1.0 - mod_depth * 0.3);
+
+        // =====================================================================
+        // BINAURAL CARRIER (subtle background)
+        // =====================================================================
+        let binaural_left = sine_hz(carrier_freq - beat_freq / 2.0) * 0.06;
+        let binaural_right = sine_hz(carrier_freq + beat_freq / 2.0) * 0.06;
+
+        // =====================================================================
+        // FINAL MIX
+        // =====================================================================
+        // Content = (atmosphere + pad * music_level) * modulator
+        let content = (atmosphere * 0.4 + pad_mono * var(&music_level)) * modulator;
+
+        // Split to stereo and add binaural
+        let left = content.clone() + binaural_left;
+        let right = content + binaural_right;
+
+        // Combine to stereo with reverb
+        let stereo = (left | right) >> reverb_stereo(40.0, 3.0, 0.5) >> limiter_stereo((0.1, 0.1));
+
+        Box::new(stereo)
+    }
+
+    /// Update chord based on elapsed time
+    pub fn update(&mut self, delta_time: f64) {
+        self.chord_time += delta_time;
+
+        if self.chord_time >= self.chord_interval {
+            self.chord_time = 0.0;
+            self.current_chord_index = (self.current_chord_index + 1) % self.chords.len();
+
+            let chord = self.chords[self.current_chord_index];
+            self.target_freqs[0].set(chord[0] as f64);
+            self.target_freqs[1].set(chord[1] as f64);
+            self.target_freqs[2].set(chord[2] as f64);
+            self.target_freqs[3].set(chord[3] as f64);
+        }
+    }
+
+    /// Generate next stereo sample
+    pub fn next_sample(&mut self) -> (f64, f64) {
+        let mut left_out = [0.0f64];
+        let mut right_out = [0.0f64];
+        self.graph
+            .process(1, &[], &mut [&mut left_out, &mut right_out]);
+        (left_out[0], right_out[0])
+    }
+
+    /// Set music level (0.0 to 1.0)
+    pub fn set_music_level(&mut self, level: f64) {
+        self.music_level.set(level);
+    }
+}
+
+/// Get chord progression for a mode
+pub fn get_chords_for_mode(mode: &str) -> &'static [[f32; 4]] {
+    match mode {
+        "focus" => FOCUS_CHORDS,
+        "relax" => RELAX_CHORDS,
+        "sleep" => SLEEP_CHORDS,
+        "creativity" => CREATIVITY_CHORDS,
+        _ => FOCUS_CHORDS,
+    }
+}

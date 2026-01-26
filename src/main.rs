@@ -1,4 +1,5 @@
 mod audio_engine;
+mod dsp_engine;
 mod filters;
 mod generators;
 mod presets;
