@@ -58,21 +58,21 @@ impl DspEngine {
         music_level: f64,
     ) -> Self {
         // Shared parameters for real-time control
-        let freq1 = shared(chords[0][0] as f64);
-        let freq2 = shared(chords[0][1] as f64);
-        let freq3 = shared(chords[0][2] as f64);
-        let freq4 = shared(chords[0][3] as f64);
-        let music_shared = shared(music_level);
+        let freq1 = shared(chords[0][0]);
+        let freq2 = shared(chords[0][1]);
+        let freq3 = shared(chords[0][2]);
+        let freq4 = shared(chords[0][3]);
+        let music_shared = shared(music_level as f32);
 
         // Build the audio graph
         let graph = Self::build_graph(
-            carrier_freq,
-            beat_freq,
+            carrier_freq as f32,
+            beat_freq as f32,
             freq1.clone(),
             freq2.clone(),
             freq3.clone(),
             freq4.clone(),
-            modulation_depth,
+            modulation_depth as f32,
             music_shared.clone(),
         );
 
@@ -92,13 +92,13 @@ impl DspEngine {
     }
 
     fn build_graph(
-        carrier_freq: f64,
-        beat_freq: f64,
+        carrier_freq: f32,
+        beat_freq: f32,
         freq1: Shared,
         freq2: Shared,
         freq3: Shared,
         freq4: Shared,
-        mod_depth: f64,
+        mod_depth: f32,
         music_level: Shared,
     ) -> Box<dyn AudioUnit> {
         // =====================================================================
@@ -165,7 +165,8 @@ impl DspEngine {
         // =====================================================================
         // FINAL MIX
         // =====================================================================
-        // Content = (atmosphere + pad * music_level) * modulator
+        // Content = (atmosphere * 0.4 + pad * music_level) * modulator
+        // explicitly typed for clarity/inference help if needed, but inference should work
         let content = (atmosphere * 0.4 + pad_mono * var(&music_level)) * modulator;
 
         // Split to stereo and add binaural
@@ -173,7 +174,8 @@ impl DspEngine {
         let right = content + binaural_right;
 
         // Combine to stereo with reverb
-        let stereo = (left | right) >> reverb_stereo(40.0, 3.0, 0.5) >> limiter_stereo((0.1, 0.1));
+        // Fixed limiter_stereo arguments (attack, release)
+        let stereo = (left | right) >> reverb_stereo(40.0, 3.0, 0.5) >> limiter_stereo(0.1, 0.1);
 
         Box::new(stereo)
     }
@@ -187,25 +189,22 @@ impl DspEngine {
             self.current_chord_index = (self.current_chord_index + 1) % self.chords.len();
 
             let chord = self.chords[self.current_chord_index];
-            self.target_freqs[0].set(chord[0] as f64);
-            self.target_freqs[1].set(chord[1] as f64);
-            self.target_freqs[2].set(chord[2] as f64);
-            self.target_freqs[3].set(chord[3] as f64);
+            self.target_freqs[0].set(chord[0]);
+            self.target_freqs[1].set(chord[1]);
+            self.target_freqs[2].set(chord[2]);
+            self.target_freqs[3].set(chord[3]);
         }
     }
 
     /// Generate next stereo sample
     pub fn next_sample(&mut self) -> (f64, f64) {
-        let mut left_out = [0.0f64];
-        let mut right_out = [0.0f64];
-        self.graph
-            .process(1, &[], &mut [&mut left_out, &mut right_out]);
-        (left_out[0], right_out[0])
+        let (l, r) = self.graph.get_stereo();
+        (l as f64, r as f64)
     }
 
     /// Set music level (0.0 to 1.0)
     pub fn set_music_level(&mut self, level: f64) {
-        self.music_level.set(level);
+        self.music_level.set(level as f32);
     }
 }
 

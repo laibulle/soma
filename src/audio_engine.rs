@@ -3,7 +3,6 @@ use crate::generators::AudioGenerator;
 use crate::presets::{get_chord_progression, get_preset, BrainwaveMode};
 use anyhow::{Context, Result};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use cpal::{FromSample, SizedSample};
 use std::sync::{Arc, Mutex};
 
 #[allow(clippy::too_many_arguments)]
