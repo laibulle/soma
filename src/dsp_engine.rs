@@ -172,15 +172,20 @@ impl DspEngine {
         // Helper to create a rich oscillator voice
         // Uses Sawtooth wave (rich harmonics) -> Lowpass Filter (warmth)
         let make_voice = |f: Shared| {
-            let freq = var(&f);
-            // 2-oscillator detuned unison for thickness (Reduced from 3 for CPU efficiency)
-            let oscs = (freq.clone() >> saw()) 
-                     & ((freq * 1.002) >> saw());
+            let mut vnet = Net::new(0, 1);
+            let osc1 = vnet.push(Box::new(var(&f) >> saw()));
+            let osc2 = vnet.push(Box::new((var(&f) * 1.002) >> saw()));
+            let lfo = vnet.push(Box::new(sine_hz(0.1) * 200.0 + 800.0));
+            let lp = vnet.push(Box::new(lowpass()));
             
-            // Sum oscillators and filter
-            // 24dB/oct equivalent lowpass (cascade 4 poles) at 1.5x fundamental (dull/warm)
-            // Envelope: Smooth frequency changes
-            (oscs * 0.5) >> lowpole_hz(800.0) >> lowpole_hz(800.0)
+            vnet.connect(osc1, 0, lp, 0);
+            vnet.connect(osc2, 0, lp, 0); // Net sums connections to same input port
+            vnet.connect(lfo, 0, lp, 1);
+            
+            vnet.pipe_output(lp);
+            
+            // Return scaled net
+            vnet * 0.5
         };
 
         let voice1 = make_voice(freq1.clone()) * 0.4; // Boosted gain
