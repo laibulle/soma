@@ -3,36 +3,10 @@ use fundsp::hacker::*;
 use rand::Rng;
 
 /// Note frequencies (A4 = 440Hz, equal temperament)
-pub const C2: f32 = 65.41;
-pub const E2: f32 = 82.41;
-pub const G2: f32 = 98.00;
-pub const A2: f32 = 110.00;
-pub const B2: f32 = 123.47;
 pub const C3: f32 = 130.81;
-pub const D3: f32 = 146.83;
 pub const E3: f32 = 164.81;
-pub const F3: f32 = 174.61;
 pub const G3: f32 = 196.00;
-pub const A3: f32 = 220.00;
 pub const B3: f32 = 246.94;
-pub const C4: f32 = 261.63;
-pub const F2: f32 = 87.31;
-
-/// Chord definitions [root, 3rd, 5th, 7th]
-pub const CMAJ7: [f32; 4] = [C3, E3, G3, B3];
-pub const AM7: [f32; 4] = [A2, C3, E3, G3];
-pub const FMAJ7: [f32; 4] = [F2, A2, C3, E3];
-pub const GMAJ7: [f32; 4] = [G2, B2, D3, 185.0]; // F#3
-pub const DM7: [f32; 4] = [D3, F3, A3, C4];
-pub const G7: [f32; 4] = [G2, B2, D3, F3];
-pub const EM: [f32; 4] = [E2, G2, B2, E3];
-pub const CMAJ: [f32; 4] = [C2, E2, G2, C3];
-
-/// Chord progressions for each mode
-pub static FOCUS_CHORDS: &[[f32; 4]] = &[CMAJ, AM7];
-pub static RELAX_CHORDS: &[[f32; 4]] = &[FMAJ7, CMAJ7, AM7, GMAJ7];
-pub static SLEEP_CHORDS: &[[f32; 4]] = &[CMAJ, EM];
-pub const CREATIVITY_CHORDS: &[[f32; 4]] = &[DM7, G7, CMAJ7, FMAJ7];
 
 /// Pentatonic Scale (C Major: C, D, E, G, A) for "Sparkle" layer
 /// Spanning Octaves 4, 5, 6 (Higher register for "sparkles")
@@ -401,14 +375,16 @@ impl DspEngine {
         }
     }
 
-    /// Generate next stereo sample
-    pub fn next_sample(&mut self) -> (f64, f64) {
-        let (l, r) = self.graph.get_stereo();
-        (l as f64, r as f64)
+        /// Generate next stereo sample
+
+        pub fn next_sample(&mut self) -> (f64, f64) {
+
+            let (l, r) = self.graph.get_stereo();
+
+            (l as f64, r as f64)
+
+        }
+
     }
 
-    /// Set music level (0.0 to 1.0)
-    pub fn set_music_level(&mut self, level: f64) {
-        self.music_level.set(level as f32);
-    }
-}
+    
