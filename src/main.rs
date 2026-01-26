@@ -1,6 +1,7 @@
 mod audio_engine;
 mod dsp_engine;
 mod presets;
+mod scene;
 
 use anyhow::Result;
 use clap::Parser;

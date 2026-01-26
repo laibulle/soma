@@ -1,3 +1,4 @@
+use crate::scene::Scene;
 use fundsp::hacker::*;
 use rand::Rng;
 
@@ -41,6 +42,7 @@ pub const PENTATONIC_NOTES: &[f32] = &[
     1046.50, 1174.66, 1318.51, 1567.98, 1760.00, // C6-A6
 ];
 
+
 /// High-quality audio engine using FunDSP
 pub struct DspEngine {
     // Current chord frequencies with smooth interpolation
@@ -60,12 +62,16 @@ pub struct DspEngine {
     chord_time: f64,
     chord_interval: f64,
     current_chord_index: usize,
-    chords: &'static [[f32; 4]],
+    chords: Vec<[f32; 4]>,
     // Session state ("Small AI")
     session_time: f64,
     sparkle_next_event_time: f64,
     sparkle_note_duration: f64,
     is_sparkle_playing: bool,
+    // Sparkle config
+    sparkle_interval_range: (f64, f64),
+    sparkle_scale: Vec<f32>,
+    sparkle_enabled: bool,
 }
 
 impl DspEngine {
@@ -73,7 +79,7 @@ impl DspEngine {
         sample_rate: f64,
         carrier_freq: f64,
         beat_freq: f64,
-        chords: &'static [[f32; 4]],
+        chords: Vec<[f32; 4]>,
         chord_interval: f64,
         modulation_depth: f64,
         music_level: f64,
@@ -121,12 +127,48 @@ impl DspEngine {
             sparkle_next_event_time: 5.0, // First sparkle after 5s
             sparkle_note_duration: 0.0,
             is_sparkle_playing: false,
+            // Defaults for backward compatibility
+            sparkle_interval_range: (4.0, 12.0),
+            sparkle_scale: PENTATONIC_NOTES.to_vec(),
+            sparkle_enabled: true, 
         };
 
         engine.graph.set_sample_rate(sample_rate);
         engine.graph.allocate();
         engine
     }
+
+    pub fn from_scene(sample_rate: f64, scene: &Scene) -> Self {
+        let chords = if !scene.musical.progression.is_empty() {
+             scene.musical.progression.clone()
+        } else {
+             // Fallback to a default chord if none provided
+             vec![[C3, E3, G3, B3]] 
+        };
+        
+        // Ensure frequencies are within reasonable bounds
+        // (This could be more robust)
+
+        let mut engine = Self::new(
+            sample_rate,
+            scene.entrainment.carrier_hz,
+            scene.entrainment.beat_hz,
+            chords,
+            scene.musical.chord_interval_sec,
+            scene.entrainment.modulation_depth,
+            scene.musical.base_level,
+        );
+        
+        // Apply Sparkle Config
+        engine.sparkle_enabled = scene.sparkle.enabled;
+        if !scene.sparkle.scale.is_empty() {
+            engine.sparkle_scale = scene.sparkle.scale.clone();
+        }
+        engine.sparkle_interval_range = scene.sparkle.interval_range;
+        
+        engine
+    }
+
 
     fn build_graph(
         carrier_freq: f32,
@@ -290,34 +332,42 @@ impl DspEngine {
         }
 
         // 4. Sparkle Layer Logic (Stochastic Events)
-        if self.is_sparkle_playing {
-            self.sparkle_note_duration -= delta_time;
-            if self.sparkle_note_duration <= 0.0 {
-                // Note finished, turn off gate
-                self.sparkle_gate.set(0.0);
-                self.is_sparkle_playing = false;
-                
-                // Schedule next note (random interval 4s to 12s)
-                let mut rng = rand::thread_rng();
-                self.sparkle_next_event_time = rng.gen_range(4.0..12.0);
+        if self.sparkle_enabled {
+            if self.is_sparkle_playing {
+                self.sparkle_note_duration -= delta_time;
+                if self.sparkle_note_duration <= 0.0 {
+                    // Note finished, turn off gate
+                    self.sparkle_gate.set(0.0);
+                    self.is_sparkle_playing = false;
+                    
+                    // Schedule next note
+                    let mut rng = rand::thread_rng();
+                    self.sparkle_next_event_time = rng.gen_range(self.sparkle_interval_range.0..self.sparkle_interval_range.1);
+                }
+            } else {
+                self.sparkle_next_event_time -= delta_time;
+                if self.sparkle_next_event_time <= 0.0 {
+                    // Trigger new note
+                    let mut rng = rand::thread_rng();
+                    
+                    if !self.sparkle_scale.is_empty() {
+                        // Pick random note from Scale
+                        let note_idx = rng.gen_range(0..self.sparkle_scale.len());
+                        let freq = self.sparkle_scale[note_idx];
+                        
+                        self.sparkle_freq.set(freq);
+                        self.sparkle_gate.set(1.0); // Gate ON
+                        
+                        // Set duration (2s to 4s for slow, ambient feel)
+                        self.sparkle_note_duration = rng.gen_range(2.0..4.0);
+                        self.is_sparkle_playing = true;
+                    }
+                }
             }
         } else {
-            self.sparkle_next_event_time -= delta_time;
-            if self.sparkle_next_event_time <= 0.0 {
-                // Trigger new note
-                let mut rng = rand::thread_rng();
-                
-                // Pick random note from Pentatonic Scale
-                let note_idx = rng.gen_range(0..PENTATONIC_NOTES.len());
-                let freq = PENTATONIC_NOTES[note_idx];
-                
-                self.sparkle_freq.set(freq);
-                self.sparkle_gate.set(1.0); // Gate ON
-                
-                // Set duration (2s to 4s for slow, ambient feel)
-                self.sparkle_note_duration = rng.gen_range(2.0..4.0);
-                self.is_sparkle_playing = true;
-            }
+            // Ensure silent if disabled
+             self.sparkle_gate.set(0.0);
+             self.is_sparkle_playing = false;
         }
     }
 

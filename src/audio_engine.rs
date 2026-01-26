@@ -64,7 +64,7 @@ fn run_fundsp_stream(
         sample_rate,
         carrier_freq as f64,
         beat_freq as f64,
-        chords,
+        chords.to_vec(),
         preset.chord_change_seconds as f64,
         preset.modulation_depth as f64,
         music_level as f64,
