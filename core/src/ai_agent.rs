@@ -2,6 +2,7 @@
 //! Implements a probabilistic arranger and parametric conductor for ambient tracks.
 
 use rand::Rng;
+use rand::seq::SliceRandom;
 use std::time::{Duration, Instant};
 
 /// Pentatonic major scale ratios (relative to root)

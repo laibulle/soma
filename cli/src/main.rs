@@ -1,12 +1,9 @@
-mod audio_engine;
-mod dsp_engine;
-mod scene;
-
 use anyhow::{Context, Result};
 use clap::Parser;
+use soma_core::audio_engine;
+use soma_core::scene::Scene;
 use std::io::{self, Read};
 use std::path::PathBuf;
-use scene::Scene;
 
 #[derive(Parser)]
 #[command(name = "soma")]
