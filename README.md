@@ -159,38 +159,17 @@ Stimulates creative thinking and intuition. Great for:
 
 ### System Architecture
 
-SOMA uses a dual-engine architecture supporting two distinct synthesis modes:
+SOMA uses an advanced psychoacoustic synthesis engine powered by `fundsp` (Functional DSP) to generate real-time audio. The system features a musical intelligence engine that layers multiple audio components:
 
-#### 1. Classic Mode (Legacy)
-Simple, proven approach for maximum compatibility:
-- **Binaural Generator**: Pure sine wave synthesis at carrier ± beat_freq/2
-- **Isochronic Modulation**: Carrier frequency modulated by pulse_freq
-- **Noise Layers**: White, pink, or brown noise added for masking
-- **Mix Ratio**: 40% binaural + 30% isochronic + 30% noise
-
-#### 2. FunDSP Mode (Brain.fm-style)
-Advanced psychoacoustic synthesis with musical intelligence:
 - **Harmonic Pads**: Detuned oscillator voices playing chord progressions
 - **Entrainment Modulation**: Smooth sine-based amplitude modulation at beat frequency
-- **Atmospheric Layer**: Filtered noise providing textural foundation
+- **Atmospheric Layer**: Filtered pink noise providing textural foundation
 - **Binaural Carrier**: Subtle background binaural component (6% mix level)
 
 ### Digital Signal Processing Pipeline
 
 #### Layer 1: Atmosphere (Filtered Noise)
-```
-Pink/Brown/White Noise → Low-Pass Filters → Modulation
-  ↓
-Frequency response shaped for warmth (emphasis on 100-400 Hz)
-Multiple cascaded filters (RBJ biquads) for smooth roll-off
-```
-
-**Implementation Details**:
-- Pink noise generated using Voss-McCartney algorithm (6-pole cascade)
-  - Combines random noise at multiple octaves: $b_i = 0.9989 \cdot b_{i-1} + \text{white} \cdot c_i$
-- Brown noise created via first-order integration (random walk)
-  - Current = Previous + 0.02 × Random (-1 to 1), scaled by 3.5
-- Low-pass filters use RBJ Audio EQ Cookbook formulas for musical sound
+Pink noise processed through warm low-pass filters (400 Hz and 350 Hz) to create a soft, natural background texture similar to wind or distant ocean sounds.
 
 #### Layer 2: Harmonic Pads (Musical Synthesis)
 Four-voice polyphonic synthesizer creating rich, warm tones:
@@ -232,8 +211,6 @@ Where $f_c$ = carrier (150-200 Hz) and $f_b$ = beat frequency (2.5-18 Hz)
 
 The brain perceives: $(f_c + f_b/2) - (f_c - f_b/2) = f_b$ Hz "phantom" frequency
 
-**Why This Works**: Subcortical structures respond to frequency differences, particularly in the inferior colliculus, generating neural oscillations at the difference frequency.
-
 ### Audio Processing Pipeline
 
 **Signal Flow**:
@@ -261,45 +238,6 @@ Output (normalized, gain-controlled)
 All parameters update smoothly without clicks or artifacts:
 - **Frequency Changes**: Applied to shared parameters in FunDSP graph
 - **Music Level**: Real-time volume envelope prevents discontinuities
-- **Filter Sweeps**: LFO-modulated cutoff (slow sine 0.05 Hz) for dynamic texture
-
-### Noise Algorithms
-
-**White Noise**:
-- Pure random values from -1.0 to 1.0
-- Full spectrum energy (flat frequency response)
-- Harsh, electric quality
-
-**Pink Noise (1/f)**:
-- Voss-McCartney algorithm with 6 cascaded poles
-- Energy inversely proportional to frequency: $\text{Power} \propto 1/f$
-- Natural, organic character (rain, wind, waves)
-
-**Brown Noise (1/f²)**:
-- First-order integration: $y_n = y_{n-1} + 0.02 \times \text{white}$
-- Energy proportional to $1/f^2$
-- Deep, rumbling, very sedating
-
-### Detuning Strategy
-
-Four-voice pad uses intentional detune for psychoacoustic richness:
-- Voice spread: ±0.3% from center frequency
-- Creates interference patterns: slow beating 0.5-3 Hz
-- Adds "movement" without being distracting
-- Improves perception of warmth and space
-
-### Filter Design
-
-**Biquad Low-Pass Filters** (RBJ Cookbook):
-
-Coefficients computed per sample (adaptive):
-$$\omega = \frac{2\pi f_c}{f_s}, \quad \alpha = \frac{\sin \omega}{2Q}$$
-
-$$b_0 = b_2 = \frac{1 - \cos\omega}{2}, \quad b_1 = 1 - \cos\omega$$
-
-$$a_0 = 1 + \alpha, \quad a_1 = -2\cos\omega, \quad a_2 = 1 - \alpha$$
-
-**Q-Factor**: 0.7 (slight resonance for warmth)
 
 ### Dependencies & Libraries
 
