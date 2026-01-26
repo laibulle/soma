@@ -11,18 +11,15 @@ This guide details how to build the `soma-ios` Rust crate as a static library, g
     rustup target add aarch64-apple-ios-sim  # For iOS Simulator (Apple Silicon)
     rustup target add x86_64-apple-ios       # For iOS Simulator (Intel)
     ```
-3.  **UniFFI Bindgen**: Install the CLI tool for generating bindings.
-    ```bash
-    cargo install uniffi-bindgen
-    ```
+3.  **UniFFI Bindgen**: No global installation is required. The project includes a local binary wrapper to ensure version compatibility.
 
 ## Building the Library
 
 To build the library for a physical iOS device (arm64):
 
 ```bash
-    cargo build -p soma-ios --release --target aarch64-apple-ios
-    ```
+cargo build -p soma-ios --release --target aarch64-apple-ios
+```
 
 The resulting static library will be located at:
 `target/aarch64-apple-ios/release/libsoma_ios.a`
@@ -33,24 +30,18 @@ For development comfort (supporting both Simulator and Device), it is recommende
 
 ## Generating Swift Bindings
 
-Run the `uniffi-bindgen` tool to generate the Swift interface and the C header map.
+Run the local `uniffi-bindgen` binary to generate the Swift interface and the C header map.
 
 ```bash
-    # Create a directory for the artifacts
-    mkdir -p ios_dist
+# Create a directory for the artifacts
+mkdir -p ios_dist
 
-    # Generate bindings
-    # Note: Point to the dylib (or library with metadata) to extract the UDL definitions. 
-    # Usually, debug builds are faster for this step, or pointing to the src/lib.rs if supported by the cli directly 
-    # (but uniffi-bindgen typically inspects the compiled library).
-    # A reliable way is to build the library first (as done above).
-
-    uniffi-bindgen generate \
-      --library target/aarch64-apple-ios/release/libsoma_ios.a \
-      --language swift \
-      --out-dir ios_dist
-    ```
-
+# Generate bindings
+cargo run -p soma-ios --bin uniffi-bindgen -- generate \
+  --library target/aarch64-apple-ios/release/libsoma_ios.a \
+  --language swift \
+  --out-dir ios_dist
+```
 *Note: If `uniffi-bindgen` complains about the static library format, you may need to point it to the `.dylib` version built for the host (macos) just to generate bindings, or ensure the library was built with correct metadata.*
 
 Alternatively, you can run:
