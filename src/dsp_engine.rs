@@ -47,6 +47,10 @@ pub struct DspEngine {
     target_freqs: [Shared; 4],
     // Music level control
     music_level: Shared,
+    base_music_level: f32,
+    // Entrainment modulation depth control
+    mod_depth: Shared,
+    base_mod_depth: f32,
     // Sparkle layer control
     sparkle_freq: Shared,
     sparkle_gate: Shared,
@@ -80,6 +84,7 @@ impl DspEngine {
         let freq3 = shared(chords[0][2]);
         let freq4 = shared(chords[0][3]);
         let music_shared = shared(music_level as f32);
+        let mod_depth_shared = shared(modulation_depth as f32);
         
         // Sparkle layer shared parameters
         let sparkle_freq = shared(PENTATONIC_NOTES[0]);
@@ -95,13 +100,16 @@ impl DspEngine {
             freq4.clone(),
             sparkle_freq.clone(),
             sparkle_gate.clone(),
-            modulation_depth as f32,
+            mod_depth_shared.clone(),
             music_shared.clone(),
         );
 
         let mut engine = Self {
             target_freqs: [freq1, freq2, freq3, freq4],
             music_level: music_shared,
+            base_music_level: music_level as f32,
+            mod_depth: mod_depth_shared,
+            base_mod_depth: modulation_depth as f32,
             sparkle_freq,
             sparkle_gate,
             graph,
@@ -129,7 +137,7 @@ impl DspEngine {
         freq4: Shared,
         sparkle_freq: Shared,
         sparkle_gate: Shared,
-        mod_depth: f32,
+        mod_depth: Shared,
         music_level: Shared,
     ) -> Box<dyn AudioUnit> {
         // =====================================================================
@@ -210,7 +218,7 @@ impl DspEngine {
 
         // Modulator: Sine LFO scaled by depth
         // Oscillates between 1.0 and (1.0 - mod_depth)
-        let modulator = sine_hz(beat_freq) * mod_depth * 0.5 + (1.0 - mod_depth * 0.5);
+        let modulator = sine_hz(beat_freq) * var(&mod_depth) * 0.5 + (1.0 - var(&mod_depth) * 0.5);
 
         // Band processing using parallel branches
         // Using `&` (bus) to sum outputs of parallel branches applied to same input
@@ -258,7 +266,16 @@ impl DspEngine {
         // 2. Calculate Session Intensity (Parametric Conductor)
         // Warm up (0-5 min): Ramp 0.0 -> 1.0
         // Deep Work (5+ min): Sustain 1.0
-        // let _intensity = (self.session_time / 300.0).clamp(0.0, 1.0); // For future use
+        let intensity = (self.session_time / 300.0).clamp(0.0, 1.0) as f32;
+        
+        // Evolve layers based on intensity
+        // Music starts at 50% and ramps to 100% of target
+        let current_music = self.base_music_level * (0.5 + 0.5 * intensity);
+        self.music_level.set(current_music);
+
+        // Modulation depth (entrainment) starts at 30% and ramps to 100%
+        let current_mod = self.base_mod_depth * (0.3 + 0.7 * intensity);
+        self.mod_depth.set(current_mod);
 
         // 3. Chord Progression Logic
         if self.chord_time >= self.chord_interval {
