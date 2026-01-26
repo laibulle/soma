@@ -1,9 +1,6 @@
 mod audio_engine;
 mod dsp_engine;
-mod filters;
-mod generators;
 mod presets;
-mod synthesis;
 
 use anyhow::Result;
 use clap::Parser;
@@ -40,10 +37,6 @@ struct Cli {
     /// Music/pad level (0.0 to 1.0) - harmonic content amount
     #[arg(long)]
     music: Option<f32>,
-
-    /// Use classic mode (old white noise only, no musical layers)
-    #[arg(long, default_value_t = false)]
-    classic: bool,
 }
 
 fn main() -> Result<()> {
@@ -67,17 +60,10 @@ fn main() -> Result<()> {
     );
     println!("Volume: {:.0}%", cli.volume * 100.0);
 
-    if cli.classic {
-        println!("Engine: Classic (noise + binaural only)");
-        if cli.noise {
-            println!("Ambient Noise: {} noise", cli.noise_type);
-        }
-    } else {
-        println!("Engine: Brain.fm-style (musical layers)");
-        println!("Music Level: {:.0}%", music_level * 100.0);
-        println!("Modulation Depth: {:.0}%", preset.modulation_depth * 100.0);
-        println!("Atmosphere: {} noise (filtered)", cli.noise_type);
-    }
+    println!("Engine: Brain.fm-style (musical layers)");
+    println!("Music Level: {:.0}%", music_level * 100.0);
+    println!("Modulation Depth: {:.0}%", preset.modulation_depth * 100.0);
+    println!("Atmosphere: Pink noise (filtered)");
 
     println!("=========================================");
     println!("Press Ctrl+C to stop\n");
@@ -86,11 +72,8 @@ fn main() -> Result<()> {
         carrier_freq,
         beat_freq,
         cli.volume,
-        cli.noise,
-        &cli.noise_type,
         cli.mode,
         music_level,
-        cli.classic,
     )?;
 
     Ok(())

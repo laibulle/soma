@@ -1,9 +1,5 @@
 use clap::ValueEnum;
 
-use crate::synthesis::{
-    ChordProgression, CREATIVITY_CHORDS, FOCUS_CHORDS, RELAX_CHORDS, SLEEP_CHORDS,
-};
-
 #[derive(Debug, Clone, Copy, ValueEnum)]
 pub enum BrainwaveMode {
     Focus,
@@ -77,19 +73,5 @@ pub fn get_preset(mode: BrainwaveMode) -> Preset {
             modulation_depth: 0.35,    // Noticeable pulsing
             default_music_level: 0.6,  // Rich harmonic content
         },
-    }
-}
-
-/// Get the chord progression for a given mode
-pub fn get_chord_progression(mode: BrainwaveMode) -> ChordProgression {
-    let preset = get_preset(mode);
-
-    match mode {
-        BrainwaveMode::Focus => ChordProgression::new(FOCUS_CHORDS, preset.chord_change_seconds),
-        BrainwaveMode::Relax => ChordProgression::new(RELAX_CHORDS, preset.chord_change_seconds),
-        BrainwaveMode::Sleep => ChordProgression::new(SLEEP_CHORDS, preset.chord_change_seconds),
-        BrainwaveMode::Creativity => {
-            ChordProgression::new(CREATIVITY_CHORDS, preset.chord_change_seconds)
-        }
     }
 }
