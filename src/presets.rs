@@ -37,7 +37,7 @@ pub fn get_preset(mode: BrainwaveMode) -> Preset {
             name: "Focus / Concentration",
             description: "Beta waves for alertness and productivity",
             carrier_frequency: 200.0,
-            beat_frequency: 18.0, // Beta range (13-30 Hz) - optimal for focus
+            beat_frequency: 16.0, // Beta range (13-30 Hz) - optimal for focus
             brainwave_type: "Beta",
             chord_change_seconds: 20.0, // Slow changes, minimal distraction
             modulation_depth: 0.25,     // Subtle pulsing

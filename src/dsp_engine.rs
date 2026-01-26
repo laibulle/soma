@@ -151,10 +151,38 @@ impl DspEngine {
         let pad_mono = voice1 + voice2 + voice3 + voice4;
 
         // =====================================================================
-        // LAYER 3: ENTRAINMENT MODULATOR
+        // COMBINED SOURCE
         // =====================================================================
-        // Smooth sine-based modulation at beat frequency
-        let modulator = sine_hz(beat_freq) * mod_depth * 0.3 + (1.0 - mod_depth * 0.3);
+        // Content = (atmosphere * 0.4 + pad * music_level)
+        let source = atmosphere * 0.4 + pad_mono * var(&music_level);
+
+        // =====================================================================
+        // SPECTRAL GATING & MODULATION
+        // =====================================================================
+        // Split into 3 bands: Low (<200Hz), Mid (200-1000Hz), High (>1000Hz)
+        // Mid band gets Amplitude Modulation at beat_freq (e.g., 16Hz)
+
+        // Crossover frequencies
+        let split_freq_low = 200.0;
+        let split_freq_high = 1000.0;
+
+        // Modulator: Sine LFO scaled by depth
+        // Oscillates between 1.0 and (1.0 - mod_depth)
+        let modulator = sine_hz(beat_freq) * mod_depth * 0.5 + (1.0 - mod_depth * 0.5);
+
+        // Band processing using parallel branches
+        // Using `&` (bus) to sum outputs of parallel branches applied to same input
+        let q = 0.707;
+        let processed_source = source
+            >> (
+                // 1. Low Band: Pass through
+                lowpass_hz(split_freq_low, q)
+                // 2. Mid Band: Modulate
+                // We isolate mid band (Highpass 200 -> Lowpass 1000) then multiply by modulator
+                & (highpass_hz(split_freq_low, q) >> lowpass_hz(split_freq_high, q)) * modulator
+                // 3. High Band: Pass through
+                & highpass_hz(split_freq_high, q)
+            );
 
         // =====================================================================
         // BINAURAL CARRIER (subtle background)
@@ -163,19 +191,17 @@ impl DspEngine {
         let binaural_right = sine_hz(carrier_freq + beat_freq / 2.0) * 0.06;
 
         // =====================================================================
-        // FINAL MIX
+        // FINAL MIX & SPATIALIZATION
         // =====================================================================
-        // Content = (atmosphere * 0.4 + pad * music_level) * modulator
-        // explicitly typed for clarity/inference help if needed, but inference should work
-        let content = (atmosphere * 0.4 + pad_mono * var(&music_level)) * modulator;
-
         // Split to stereo and add binaural
-        let left = content.clone() + binaural_left;
-        let right = content + binaural_right;
+        let left = processed_source.clone() + binaural_left;
+        let right = processed_source + binaural_right;
 
-        // Combine to stereo with reverb
-        // Fixed limiter_stereo arguments (attack, release)
-        let stereo = (left | right) >> reverb_stereo(40.0, 3.0, 0.5) >> limiter_stereo(0.1, 0.1);
+        // Spatialization: Slight delay on right channel (0.5ms) to widen image
+        // Plus reverb for space
+        let stereo = (left | (right >> delay(0.0005)))
+            >> reverb_stereo(40.0, 3.0, 0.5)
+            >> limiter_stereo(0.1, 0.1);
 
         Box::new(stereo)
     }

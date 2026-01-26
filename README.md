@@ -114,7 +114,7 @@ cargo run --release -- --mode creativity --volume 0.35
 
 ## Preset Modes
 
-### Focus (Beta - 18 Hz)
+### Focus (Beta - 16 Hz)
 Enhances concentration, alertness, and cognitive performance. Ideal for:
 - Study sessions
 - Work requiring concentration
@@ -162,7 +162,7 @@ Stimulates creative thinking and intuition. Great for:
 SOMA uses an advanced psychoacoustic synthesis engine powered by `fundsp` (Functional DSP) to generate real-time audio. The system features a musical intelligence engine that layers multiple audio components:
 
 - **Harmonic Pads**: Detuned oscillator voices playing chord progressions
-- **Entrainment Modulation**: Smooth sine-based amplitude modulation at beat frequency
+- **Spectral Gating**: Multi-band processing where entrainment is applied selectively
 - **Atmospheric Layer**: Filtered pink noise providing textural foundation
 - **Binaural Carrier**: Subtle background binaural component (6% mix level)
 
@@ -191,17 +191,26 @@ Chord Progression → Voice 1-4 Generators → Detune/Glide → Filters → Mix
 - **Sleep**: {C-Em} - sparse, open sonorities (2 chords)
 - **Creativity**: {Dm-G-Cmaj7-Fmaj7} - ii-V-I-IV jazz (4 chords)
 
-#### Layer 3: Entrainment Modulation
-Subtle amplitude pulsing synchronized to the beat frequency:
+#### Layer 3: Spectral Gating & Entrainment (The Brain.fm Technique)
+Unlike traditional binaural beats that modulate the entire signal, SOMA uses **Spectral Gating** to apply Amplitude Modulation (AM) only where it is most effective and least intrusive.
 
-$$\text{Modulator}(t) = 1.0 - \text{depth} \times (1 - \sin(2\pi f_{\text{beat}} \cdot t)) \times 0.5$$
+1.  **Signal Splitting**: The combined audio (Pads + Atmosphere) is split into three frequency bands using Linkwitz-Riley-style crossovers:
+    *   **Low Band (< 200 Hz)**: Left untouched to preserve warmth and bass solidity.
+    *   **High Band (> 1000 Hz)**: Left untouched to prevent distracting high-frequency shimmering.
+    *   **Mid Band (200 - 1000 Hz)**: The target zone for entrainment.
 
-Where:
-- $\text{depth}$ ∈ [0.15, 0.35] (mode-dependent)
-- Creates smooth 8-35% depth pulsing rather than harsh on/off
-- Applied multiplicatively to content layers
+2.  **Selective Modulation**: An LFO (Low Frequency Oscillator) modulates the amplitude of *only* the Mid Band at the target brainwave frequency (e.g., 16 Hz for Focus).
 
-#### Layer 4: Binaural Carrier
+    $$\text{Mid}_{out}(t) = \text{Mid}_{in}(t) \times (1.0 - \text{depth} \times (1 - \sin(2\pi f_{\text{beat}} \cdot t)) \times 0.5)$$
+
+This creates a rhythmic pulse that the brain locks onto (entrainment) without the "roughness" or nausea sometimes associated with full-spectrum strobing.
+
+#### Layer 4: Spatialization
+To reduce fatigue, the audio is spatialized to sound "outside the head":
+- **Haas Effect**: A subtle 0.5ms delay is applied to the right channel to widen the stereo image.
+- **Reverb**: A high-quality algorithmic reverb places the sound in a virtual acoustic space.
+
+#### Layer 5: Binaural Carrier
 Stereo frequency difference creates neural entrainment:
 
 $$\text{Left}(t) = A \cdot \sin(2\pi (f_c - f_b/2) \cdot t)$$
