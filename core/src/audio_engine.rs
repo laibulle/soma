@@ -8,6 +8,18 @@ pub fn run_scene(
     scene: Scene,
     volume: f32,
 ) -> Result<()> {
+    let _stream = play_scene(scene, volume)?;
+    
+    // Keep the thread alive while the stream plays
+    std::thread::park();
+
+    Ok(())
+}
+
+pub fn play_scene(
+    scene: Scene,
+    volume: f32,
+) -> Result<cpal::Stream> {
     let host = cpal::default_host();
 
     let device = host
@@ -20,7 +32,7 @@ pub fn run_scene(
     println!("Sample rate: {} Hz", config.sample_rate().0);
     println!("Channels: {}", config.channels());
 
-    run_fundsp_stream(
+    create_fundsp_stream(
         &device,
         &config.into(),
         scene,
@@ -29,12 +41,12 @@ pub fn run_scene(
 }
 
 /// New FunDSP-based audio stream with high-quality synthesis
-fn run_fundsp_stream(
+fn create_fundsp_stream(
     device: &cpal::Device,
     config: &cpal::StreamConfig,
     scene: Scene,
     volume: f32,
-) -> Result<()> {
+) -> Result<cpal::Stream> {
     let sample_rate = config.sample_rate.0 as f64;
     let channels = config.channels as usize;
 
@@ -74,9 +86,7 @@ fn run_fundsp_stream(
     )?;
 
     stream.play()?;
-
     println!("Audio stream started successfully!");
-    std::thread::park();
 
-    Ok(())
+    Ok(stream)
 }
