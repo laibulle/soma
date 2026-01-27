@@ -4,7 +4,6 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "prepare": "rustup target add wasm32-unknown-unknown",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
