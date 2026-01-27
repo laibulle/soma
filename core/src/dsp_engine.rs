@@ -9,11 +9,11 @@ pub const G3: f32 = 196.00;
 pub const B3: f32 = 246.94;
 
 /// Pentatonic Scale (C Major: C, D, E, G, A) for "Sparkle" layer
-/// Spanning Octaves 4, 5, 6 (Higher register for "sparkles")
+/// Spanning Octaves 3, 4, 5 (Lowered from 4, 5, 6 to address "too high" complaint)
 pub const PENTATONIC_NOTES: &[f32] = &[
+    130.81, 146.83, 164.81, 196.00, 220.00, // C3-A3
     261.63, 293.66, 329.63, 392.00, 440.00, // C4-A4
     523.25, 587.33, 659.25, 783.99, 880.00, // C5-A5
-    1046.50, 1174.66, 1318.51, 1567.98, 1760.00, // C6-A6
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -229,19 +229,23 @@ impl DspEngine {
         let pad_stereo = pad_stereo >> (chorus(0, 0.0, 0.01, 0.2) | chorus(1, 0.0, 0.012, 0.2));
 
         // =====================================================================
-        // LAYER 3: SPARKLE (FM Bell)
+        // LAYER 3: SPARKLE (FM Bell -> Soft Pluck)
         // =====================================================================
         let sparkle_f = var(&sparkle_freq);
-        let gate_env = var(&sparkle_gate) >> follow(0.01); 
+        // Slower attack/release (was 0.01) to reduce transient sharpness
+        let gate_env = var(&sparkle_gate) >> follow(0.1); 
         
-        let mod_idx = gate_env.clone() * 2.0; 
+        // Reduced modulation index (was 2.0) for less "metallic" sound
+        let mod_idx = gate_env.clone() * 1.0; 
         let modulator = ((sparkle_f.clone() * 2.0) >> sine()) * mod_idx * sparkle_f.clone();
         
         let sparkle = ((sparkle_f + modulator) >> sine())
             * gate_env
-            * 0.4; 
+            * 0.3; // Slightly reduced gain (was 0.4)
             
-        let sparkle_stereo = sparkle.clone() | sparkle;
+        // Filter out harsh highs (> 2.5kHz)
+        let sparkle_filtered = sparkle >> lowpass_hz(2500.0, 1.0);
+        let sparkle_stereo = sparkle_filtered.clone() | sparkle_filtered;
 
         // =====================================================================
         // COMBINED SOURCE
