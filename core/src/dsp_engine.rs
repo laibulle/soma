@@ -1,6 +1,6 @@
 use crate::scene::Scene;
+use crate::ai_agent::{SessionManager, Motif};
 use fundsp::hacker::*;
-use rand::Rng;
 
 /// Note frequencies (A4 = 440Hz, equal temperament)
 pub const C3: f32 = 130.81;
@@ -32,20 +32,16 @@ pub struct DspEngine {
     sparkle_gate: Shared,
     // The compiled audio graph
     graph: Box<dyn AudioUnit>,
-    // Chord progression state
-    chord_time: f64,
-    chord_interval: f64,
-    current_chord_index: usize,
-    chords: Vec<[f32; 4]>,
-    // Session state ("Small AI")
-    session_time: f64,
-    sparkle_next_event_time: f64,
+    
+    // AI Session Manager
+    session_manager: SessionManager,
+    
+    // Sparkle State
     sparkle_note_duration: f64,
     is_sparkle_playing: bool,
-    // Sparkle config
-    sparkle_interval_range: (f64, f64),
-    sparkle_scale: Vec<f32>,
-    sparkle_enabled: bool,
+    
+    // Config
+    carrier_freq: f32,
 }
 
 impl DspEngine {
@@ -53,16 +49,23 @@ impl DspEngine {
         sample_rate: f64,
         carrier_freq: f64,
         beat_freq: f64,
-        chords: Vec<[f32; 4]>,
-        chord_interval: f64,
+        initial_chords: Vec<[f32; 4]>, // Kept for initial state
+        _chord_interval: f64, // Deprecated, controlled by AI
         modulation_depth: f64,
         music_level: f64,
     ) -> Self {
         // Shared parameters for real-time control
-        let freq1 = shared(chords[0][0]);
-        let freq2 = shared(chords[0][1]);
-        let freq3 = shared(chords[0][2]);
-        let freq4 = shared(chords[0][3]);
+        // Default to first chord or C Major
+        let start_chord = if !initial_chords.is_empty() {
+             initial_chords[0]
+        } else {
+             [C3, E3, G3, B3]
+        };
+        
+        let freq1 = shared(start_chord[0]);
+        let freq2 = shared(start_chord[1]);
+        let freq3 = shared(start_chord[2]);
+        let freq4 = shared(start_chord[3]);
         let music_shared = shared(music_level as f32);
         let mod_depth_shared = shared(modulation_depth as f32);
         
@@ -93,18 +96,10 @@ impl DspEngine {
             sparkle_freq,
             sparkle_gate,
             graph,
-            chord_time: 0.0,
-            chord_interval,
-            current_chord_index: 0,
-            chords,
-            session_time: 0.0,
-            sparkle_next_event_time: 5.0, // First sparkle after 5s
+            session_manager: SessionManager::new(120.0), // Default 120 BPM
             sparkle_note_duration: 0.0,
             is_sparkle_playing: false,
-            // Defaults for backward compatibility
-            sparkle_interval_range: (4.0, 12.0),
-            sparkle_scale: PENTATONIC_NOTES.to_vec(),
-            sparkle_enabled: true, 
+            carrier_freq: carrier_freq as f32,
         };
 
         engine.graph.set_sample_rate(sample_rate);
@@ -116,14 +111,10 @@ impl DspEngine {
         let chords = if !scene.musical.progression.is_empty() {
              scene.musical.progression.clone()
         } else {
-             // Fallback to a default chord if none provided
              vec![[C3, E3, G3, B3]] 
         };
         
-        // Ensure frequencies are within reasonable bounds
-        // (This could be more robust)
-
-        let mut engine = Self::new(
+        let engine = Self::new(
             sample_rate,
             scene.entrainment.carrier_hz,
             scene.entrainment.beat_hz,
@@ -132,13 +123,6 @@ impl DspEngine {
             scene.entrainment.modulation_depth,
             scene.musical.base_level,
         );
-        
-        // Apply Sparkle Config
-        engine.sparkle_enabled = scene.sparkle.enabled;
-        if !scene.sparkle.scale.is_empty() {
-            engine.sparkle_scale = scene.sparkle.scale.clone();
-        }
-        engine.sparkle_interval_range = scene.sparkle.interval_range;
         
         engine
     }
@@ -310,16 +294,12 @@ impl DspEngine {
 
     /// Update engine state based on elapsed time ("Small AI" Logic)
     pub fn update(&mut self, delta_time: f64) {
-        // 1. Update Timers
-        self.chord_time += delta_time;
-        self.session_time += delta_time;
+        // 1. Update AI Session
+        self.session_manager.update(delta_time, self.carrier_freq);
 
-        // 2. Calculate Session Intensity (Parametric Conductor)
-        // Warm up (0-5 min): Ramp 0.0 -> 1.0
-        // Deep Work (5+ min): Sustain 1.0
-        let intensity = (self.session_time / 300.0).clamp(0.0, 1.0) as f32;
+        // 2. Sync Parameters to AI Intensity
+        let intensity = self.session_manager.intensity;
         
-        // Evolve layers based on intensity
         // Music starts at 50% and ramps to 100% of target
         let current_music = self.base_music_level * (0.5 + 0.5 * intensity);
         self.music_level.set(current_music);
@@ -328,55 +308,37 @@ impl DspEngine {
         let current_mod = self.base_mod_depth * (0.3 + 0.7 * intensity);
         self.mod_depth.set(current_mod);
 
-        // 3. Chord Progression Logic
-        if self.chord_time >= self.chord_interval {
-            self.chord_time = 0.0;
-            self.current_chord_index = (self.current_chord_index + 1) % self.chords.len();
-
-            let chord = self.chords[self.current_chord_index];
-            self.target_freqs[0].set(chord[0]);
-            self.target_freqs[1].set(chord[1]);
-            self.target_freqs[2].set(chord[2]);
-            self.target_freqs[3].set(chord[3]);
-        }
-
-        // 4. Sparkle Layer Logic (Stochastic Events)
-        if self.sparkle_enabled {
-            if self.is_sparkle_playing {
-                self.sparkle_note_duration -= delta_time;
-                if self.sparkle_note_duration <= 0.0 {
-                    // Note finished, turn off gate
-                    self.sparkle_gate.set(0.0);
-                    self.is_sparkle_playing = false;
-                    
-                    // Schedule next note
-                    let mut rng = rand::thread_rng();
-                    self.sparkle_next_event_time = rng.gen_range(self.sparkle_interval_range.0..self.sparkle_interval_range.1);
-                }
-            } else {
-                self.sparkle_next_event_time -= delta_time;
-                if self.sparkle_next_event_time <= 0.0 {
-                    // Trigger new note
-                    let mut rng = rand::thread_rng();
-                    
-                    if !self.sparkle_scale.is_empty() {
-                        // Pick random note from Scale
-                        let note_idx = rng.gen_range(0..self.sparkle_scale.len());
-                        let freq = self.sparkle_scale[note_idx];
-                        
-                        self.sparkle_freq.set(freq);
-                        self.sparkle_gate.set(1.0); // Gate ON
-                        
-                        // Set duration (2s to 4s for slow, ambient feel)
-                        self.sparkle_note_duration = rng.gen_range(2.0..4.0);
-                        self.is_sparkle_playing = true;
-                    }
+        // 3. Process Generated Motifs
+        while let Some(motif) = self.session_manager.pop_motif() {
+            match motif {
+                Motif::Pad { root: _, chord, duration: _ } => {
+                    // Update Pad Frequencies
+                    // We only have 3 notes in the AI chord, but 4 oscillators.
+                    // Duplicate the root or 5th for the 4th voice.
+                    self.target_freqs[0].set(chord[0]);
+                    self.target_freqs[1].set(chord[1]);
+                    self.target_freqs[2].set(chord[2]);
+                    self.target_freqs[3].set(chord[0] * 2.0); // Octave up root
+                },
+                Motif::Sparkle { freq, velocity: _, start_time: _ } => {
+                    self.sparkle_freq.set(freq);
+                    self.sparkle_gate.set(1.0); // Trigger ON
+                    self.sparkle_note_duration = 3.0; // Fixed decay for now
+                    self.is_sparkle_playing = true;
+                },
+                Motif::Blanket => {
+                    // Placeholder for future texture layers
                 }
             }
-        } else {
-            // Ensure silent if disabled
-             self.sparkle_gate.set(0.0);
-             self.is_sparkle_playing = false;
+        }
+
+        // 4. Handle Sparkle Decay
+        if self.is_sparkle_playing {
+            self.sparkle_note_duration -= delta_time;
+            if self.sparkle_note_duration <= 0.0 {
+                self.sparkle_gate.set(0.0);
+                self.is_sparkle_playing = false;
+            }
         }
     }
 
