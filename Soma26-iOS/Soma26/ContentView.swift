@@ -1,5 +1,7 @@
 import SwiftUI
 import Combine
+import AVFoundation
+import MediaPlayer
 
 struct ContentView: View {
     @StateObject private var viewModel = PlayerViewModel()
@@ -41,9 +43,20 @@ class PlayerViewModel: ObservableObject {
     @Published var isPlaying = false
     @Published var sessionTime: TimeInterval = 0
     @Published var selectedActivity: FocusActivity = .deepWork
+    @Published var volume: Double = 0.7 {
+        didSet {
+            updateVolume()
+        }
+    }
+    @Published var showVolumeControl = false
     
     private let player = SomaPlayer()
     private var timer: Timer?
+    
+    init() {
+        // Initialize with current system volume
+        volume = Double(AVAudioSession.sharedInstance().outputVolume)
+    }
     
     func playFocus() {
         do {
@@ -59,6 +72,26 @@ class PlayerViewModel: ObservableObject {
         player.stop()
         isPlaying = false
         stopTimer()
+    }
+    
+    func toggleVolumeControl() {
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+            showVolumeControl.toggle()
+        }
+    }
+    
+    private func updateVolume() {
+        // Note: Direct system volume control is restricted on iOS
+        // This sets the MPVolumeView volume programmatically
+        // For actual app volume control, you need to add a volume parameter
+        // to the Rust SomaPlayer.playDefaultFocus() method
+        
+        DispatchQueue.main.async {
+            let volumeView = MPVolumeView()
+            if let slider = volumeView.subviews.first(where: { $0 is UISlider }) as? UISlider {
+                slider.value = Float(self.volume)
+            }
+        }
     }
     
     private func startTimer() {
@@ -248,40 +281,129 @@ struct ControlsView: View {
     @ObservedObject var viewModel: PlayerViewModel
     
     var body: some View {
-        HStack(spacing: 40) {
-            if viewModel.isPlaying {
+        VStack(spacing: 24) {
+            // Volume control
+            if viewModel.showVolumeControl {
+                VolumeControlView(viewModel: viewModel)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            
+            // Main controls
+            HStack(spacing: 40) {
+                // Volume button
                 Button {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                        viewModel.stop()
-                    }
+                    viewModel.toggleVolumeControl()
                 } label: {
-                    Image(systemName: "stop.fill")
-                        .font(.system(size: 28))
+                    Image(systemName: volumeIcon)
+                        .font(.system(size: 24))
                         .foregroundStyle(.white)
-                        .frame(width: 80, height: 80)
+                        .frame(width: 60, height: 60)
                         .background {
                             Circle()
-                                .fill(.red.gradient)
+                                .fill(.ultraThinMaterial)
                         }
                 }
                 .buttonStyle(ScaleButtonStyle())
-            } else {
-                Button {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                        viewModel.playFocus()
+                
+                // Play/Stop button
+                if viewModel.isPlaying {
+                    Button {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                            viewModel.stop()
+                        }
+                    } label: {
+                        Image(systemName: "stop.fill")
+                            .font(.system(size: 28))
+                            .foregroundStyle(.white)
+                            .frame(width: 80, height: 80)
+                            .background {
+                                Circle()
+                                    .fill(.red.gradient)
+                            }
                     }
+                    .buttonStyle(ScaleButtonStyle())
+                } else {
+                    Button {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                            viewModel.playFocus()
+                        }
+                    } label: {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 28))
+                            .foregroundStyle(.white)
+                            .frame(width: 80, height: 80)
+                            .background {
+                                Circle()
+                                    .fill(viewModel.selectedActivity.color.gradient)
+                            }
+                    }
+                    .buttonStyle(ScaleButtonStyle())
+                }
+                
+                // Settings placeholder button (for symmetry)
+                Button {
+                    // Add settings functionality later
                 } label: {
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 28))
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: 24))
                         .foregroundStyle(.white)
-                        .frame(width: 80, height: 80)
+                        .frame(width: 60, height: 60)
                         .background {
                             Circle()
-                                .fill(viewModel.selectedActivity.color.gradient)
+                                .fill(.ultraThinMaterial)
                         }
                 }
                 .buttonStyle(ScaleButtonStyle())
             }
+        }
+    }
+    
+    private var volumeIcon: String {
+        if viewModel.volume == 0 {
+            return "speaker.slash.fill"
+        } else if viewModel.volume < 0.33 {
+            return "speaker.wave.1.fill"
+        } else if viewModel.volume < 0.66 {
+            return "speaker.wave.2.fill"
+        } else {
+            return "speaker.wave.3.fill"
+        }
+    }
+}
+
+// MARK: - Volume Control View
+struct VolumeControlView: View {
+    @ObservedObject var viewModel: PlayerViewModel
+    
+    var body: some View {
+        VStack(spacing: 12) {
+            Text("Volume")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.7))
+            
+            HStack(spacing: 16) {
+                Image(systemName: "speaker.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(.white.opacity(0.5))
+                
+                Slider(value: $viewModel.volume, in: 0...1)
+                    .tint(viewModel.selectedActivity.color)
+                    .frame(width: 200)
+                
+                Image(systemName: "speaker.wave.3.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(.white.opacity(0.5))
+            }
+            
+            Text("\(Int(viewModel.volume * 100))%")
+                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.6))
+        }
+        .padding(.vertical, 16)
+        .padding(.horizontal, 24)
+        .background {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(.ultraThinMaterial)
         }
     }
 }
