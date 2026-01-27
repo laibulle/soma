@@ -43,6 +43,8 @@ pub struct DspEngine {
     // Sparkle layer control
     sparkle_freq: Shared,
     sparkle_gate: Shared,
+    // Atmosphere level control
+    atmosphere_level: Shared,
     // The compiled audio graph
     graph: Box<dyn AudioUnit>,
     
@@ -93,6 +95,7 @@ impl DspEngine {
 
         let music_shared = shared(music_level as f32);
         let mod_depth_shared = shared(modulation_depth as f32);
+        let atm_level_shared = shared(0.5); // Default, will be set in from_scene
         
         // Crossfader starts at 0.0 (Voice A)
         let crossfader = shared(0.0);
@@ -113,6 +116,7 @@ impl DspEngine {
             sparkle_gate.clone(),
             mod_depth_shared.clone(),
             music_shared.clone(),
+            atm_level_shared.clone(),
             atmosphere_enabled,
             entrainment_enabled,
         );
@@ -131,6 +135,7 @@ impl DspEngine {
             base_mod_depth: modulation_depth as f32,
             sparkle_freq,
             sparkle_gate,
+            atmosphere_level: atm_level_shared,
             graph,
             session_manager: SessionManager::new(120.0, initial_chords.clone()), // Default 120 BPM
             sparkle_note_duration: 0.0,
@@ -164,6 +169,8 @@ impl DspEngine {
             scene.sparkle.enabled,
         );
         
+        engine.atmosphere_level.set(scene.atmosphere.level as f32);
+        
         engine
     }
 
@@ -179,6 +186,7 @@ impl DspEngine {
         sparkle_gate: Shared,
         _mod_depth: Shared,
         music_level: Shared,
+        atmosphere_level: Shared,
         atmosphere_enabled: bool,
         entrainment_enabled: bool,
     ) -> Box<dyn AudioUnit> {
@@ -188,8 +196,9 @@ impl DspEngine {
         // LAYER 1: ATMOSPHERE (Stereo Filtered noise)
         // =====================================================================
         let atm_filter = highpass_hz(100.0, 1.0) >> lowpole_hz(400.0) >> lowpole_hz(350.0);
-        let atm_gain = if atmosphere_enabled { 0.5 } else { 0.0 };
-        let atmosphere = ((pink() >> atm_filter.clone()) | (pink() >> atm_filter)) * atm_gain;
+        let atm_gain = if atmosphere_enabled { 1.0 } else { 0.0 };
+        let atm_l_shared = var(&atmosphere_level) * atm_gain;
+        let atmosphere = ((pink() >> atm_filter.clone()) | (pink() >> atm_filter)) >> ((pass() | pass()) * (atm_l_shared.clone() | atm_l_shared));
 
         // =====================================================================
         // LAYER 2: HARMONIC PADS (Simplified)

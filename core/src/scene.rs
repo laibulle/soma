@@ -41,6 +41,16 @@ pub struct AtmosphereConfig {
     #[serde(rename = "type")]
     pub noise_type: NoiseType,
     pub filters: Vec<FilterConfig>,
+    /// Optional path to an audio file (mp3) to loop as atmosphere.
+    /// If provided, this takes precedence over the generated noise.
+    pub file: Option<String>,
+    /// Volume level for the atmosphere (0.0 to 1.0)
+    #[serde(default = "default_atmosphere_level")]
+    pub level: f64,
+}
+
+fn default_atmosphere_level() -> f64 {
+    0.5
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -219,6 +229,8 @@ impl Scene {
                     filter_type: "lowpass".to_string(),
                     freq: 400.0,
                 }],
+                file: None,
+                level: 0.3,
             },
             musical: MusicalConfig {
                 enabled: true,

@@ -71,7 +71,32 @@ export default function SomaController() {
         playerRef.current.stop();
       }
       
-      await playerRef.current.play_scene_json(JSON.stringify(scene));
+      let atmosphereData: Uint8Array | undefined = undefined;
+
+      // Fetch atmosphere file if defined
+      // We assume the file path in scene (e.g., "sounds/nature/rain.mp3") 
+      // is accessible relative to the public folder.
+      if (scene.atmosphere && scene.atmosphere.enabled && scene.atmosphere.file) {
+           try {
+               // Ensure path starts with / if not present (assuming public root)
+               const path = scene.atmosphere.file.startsWith('/') 
+                   ? scene.atmosphere.file 
+                   : `/${scene.atmosphere.file}`;
+                   
+               console.log(`Fetching atmosphere: ${path}`);
+               const res = await fetch(path);
+               if (res.ok) {
+                   const buffer = await res.arrayBuffer();
+                   atmosphereData = new Uint8Array(buffer);
+               } else {
+                   console.warn(`Failed to fetch atmosphere file: ${path} (${res.status})`);
+               }
+           } catch (err) {
+               console.warn("Error fetching atmosphere:", err);
+           }
+      }
+
+      await playerRef.current.play_scene_json(JSON.stringify(scene), atmosphereData);
       setIsPlaying(true);
     } catch (e) {
       console.error("Playback failed:", e);

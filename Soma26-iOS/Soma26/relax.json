@@ -22,7 +22,9 @@
         "type": "lowpass",
         "freq": 300.0
       }
-    ]
+    ],
+    "file": "sounds/nature/green-relaxing-rain-water.mp3",
+    "level": 0.2
   },
   "musical": {
     "enabled": true,

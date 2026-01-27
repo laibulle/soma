@@ -25,27 +25,28 @@ impl SomaPlayer {
         Self { stream: None }
     }
 
-    /// Play a scene provided as a JSON string
+    /// Play a scene provided as a JSON string.
+    /// Optionally accepts atmosphere audio data (mp3 bytes) to bypass file loading.
     #[wasm_bindgen]
-    pub fn play_scene_json(&mut self, json_data: &str) -> Result<(), JsValue> {
+    pub fn play_scene_json(&mut self, json_data: &str, atmosphere_data: Option<Vec<u8>>) -> Result<(), JsValue> {
         let scene: Scene = serde_json::from_str(json_data)
             .map_err(|e| JsValue::from_str(&format!("Failed to parse scene JSON: {}", e)))?;
         
-        self.play(scene)
+        self.play(scene, atmosphere_data.as_deref())
     }
 
     /// Play a scene (internal helper)
-    fn play(&mut self, scene: Scene) -> Result<(), JsValue> {
+    fn play(&mut self, scene: Scene, atmosphere_data: Option<&[u8]>) -> Result<(), JsValue> {
         // Stop existing stream if any
         self.stream = None;
 
-        // In the browser, we often need to resume the AudioContext context 
-        // after a user gesture, but cpal handles the creation.
-        // If the context is suspended, cpal might not auto-resume it 
-        // depending on the browser policy. Usually the JS side calls this 
-        // inside a click handler.
+        let host = cpal::default_host();
+        use cpal::traits::HostTrait;
+        
+        let device = host.default_output_device()
+            .ok_or_else(|| JsValue::from_str("No audio output device found"))?;
 
-        let stream = audio_engine::play_scene(scene, 1.0)
+        let stream = audio_engine::play_scene_on_device(scene, 1.0, &device, atmosphere_data)
             .map_err(|e| JsValue::from_str(&format!("Audio error: {}", e)))?;
 
         self.stream = Some(stream);

@@ -18,13 +18,17 @@ export class SomaPlayer {
         return this;
     }
     /**
-     * Play a scene provided as a JSON string
+     * Play a scene provided as a JSON string.
+     * Optionally accepts atmosphere audio data (mp3 bytes) to bypass file loading.
      * @param {string} json_data
+     * @param {Uint8Array | null} [atmosphere_data]
      */
-    play_scene_json(json_data) {
+    play_scene_json(json_data, atmosphere_data) {
         const ptr0 = passStringToWasm0(json_data, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.somaplayer_play_scene_json(this.__wbg_ptr, ptr0, len0);
+        var ptr1 = isLikeNone(atmosphere_data) ? 0 : passArray8ToWasm0(atmosphere_data, wasm.__wbindgen_malloc);
+        var len1 = WASM_VECTOR_LEN;
+        const ret = wasm.somaplayer_play_scene_json(this.__wbg_ptr, ptr0, len0, ptr1, len1);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -249,8 +253,8 @@ function __wbg_get_imports() {
             return ret;
         },
         __wbindgen_cast_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { dtor_idx: 100, function: Function { arguments: [], shim_idx: 101, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm.wasm_bindgen__closure__destroy__h7c3cc3ea72a65be7, wasm_bindgen__convert__closures_____invoke__h3a53a0ae9dbe6f8f);
+            // Cast intrinsic for `Closure(Closure { dtor_idx: 203, function: Function { arguments: [], shim_idx: 204, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm.wasm_bindgen__closure__destroy__he4562cbb33ec09cc, wasm_bindgen__convert__closures_____invoke__h9d6520cc4c6b5600);
             return ret;
         },
         __wbindgen_cast_0000000000000002: function(arg0, arg1) {
@@ -280,8 +284,8 @@ function __wbg_get_imports() {
 }
 
 const lAudioContext = (typeof AudioContext !== 'undefined' ? AudioContext : (typeof webkitAudioContext !== 'undefined' ? webkitAudioContext : undefined));
-function wasm_bindgen__convert__closures_____invoke__h3a53a0ae9dbe6f8f(arg0, arg1) {
-    wasm.wasm_bindgen__convert__closures_____invoke__h3a53a0ae9dbe6f8f(arg0, arg1);
+function wasm_bindgen__convert__closures_____invoke__h9d6520cc4c6b5600(arg0, arg1) {
+    wasm.wasm_bindgen__convert__closures_____invoke__h9d6520cc4c6b5600(arg0, arg1);
 }
 
 const SomaPlayerFinalization = (typeof FinalizationRegistry === 'undefined')
@@ -441,6 +445,13 @@ function makeMutClosure(arg0, arg1, dtor, f) {
     };
     CLOSURE_DTORS.register(real, state, state);
     return real;
+}
+
+function passArray8ToWasm0(arg, malloc) {
+    const ptr = malloc(arg.length * 1, 1) >>> 0;
+    getUint8ArrayMemory0().set(arg, ptr / 1);
+    WASM_VECTOR_LEN = arg.length;
+    return ptr;
 }
 
 function passStringToWasm0(arg, malloc, realloc) {
