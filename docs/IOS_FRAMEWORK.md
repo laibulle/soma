@@ -57,13 +57,19 @@ Alternatively, you can run:
     *   Copy `ios_dist/soma_iosFFI.h` and `ios_dist/soma_iosFFI.modulemap` (if generated) or ensure the bridging header is set up.
     *   Add the `libsoma_ios.a` file to your project's "Frameworks, Libraries, and Embedded Content".
 
-2.  **Bridging Header**:
+3.  **Required System Frameworks**:
+    *   In the "Build Phases" tab of your target, under "Link Binary With Libraries", add the following Apple frameworks:
+        *   `CoreAudio.framework`
+        *   `AudioToolbox.framework`
+        *   `AVFoundation.framework`
+
+4.  **Bridging Header**:
     *   If using a bridging header (`ProjectName-Bridging-Header.h`), add:
         ```c
         #import "soma_iosFFI.h"
         ```
 
-3.  **Search Paths**:
+5.  **Search Paths**:
     *   Ensure "Library Search Paths" in Build Settings includes the directory containing `libsoma_ios.a`.
 
 ## Usage in Swift
@@ -96,5 +102,5 @@ class AudioController {
 
 ## Troubleshooting
 
-*   **Linking Errors**: Ensure `Security.framework` and `AudioToolbox.framework` (or `CoreAudio`) are linked in your Xcode project, as `cpal` depends on them.
+*   **Undefined Symbols (AudioComponent...)**: This means you forgot to link the system frameworks. Ensure `AudioToolbox` and `CoreAudio` are added to your target's "Link Binary With Libraries" phase.
 *   **Thread Safety**: The `SomaPlayer` manages its own background thread. Do not try to access internal handles across threads without going through the public API.
