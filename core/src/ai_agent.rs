@@ -12,8 +12,8 @@ pub const PENTATONIC_RATIOS: [f32; 5] = [1.0, 9.0 / 8.0, 5.0 / 4.0, 3.0 / 2.0, 5
 pub enum Motif {
     Pad {
         root: f32,
-        chord: [f32; 3], // Changed to actual frequencies for easier consumption
-        duration: f64,   // Changed to f64 seconds
+        chord: [f32; 4], // Changed to 4 notes for 7th chords
+        duration: f64,
     },
     Sparkle {
         freq: f32,
@@ -22,79 +22,52 @@ pub enum Motif {
     },
     Blanket,
 }
+// ... (keep SessionManager struct as is)
 
-/// SessionManager: controls global intensity, density, and motif scheduling
-pub struct SessionManager {
-    pub current_time: f64,
-    pub intensity: f32, // 0.0 to 1.0
-    pub bpm: f32,
-    pub motifs: Vec<Motif>,
-    pub last_sparkle_time: f64,
-    pub last_pad_time: f64,
-    pub next_pad_time: f64,
-}
-
-impl SessionManager {
-    pub fn new(bpm: f32) -> Self {
-        Self {
-            current_time: 0.0,
-            intensity: 0.0,
-            bpm,
-            motifs: Vec::new(),
-            last_sparkle_time: -10.0, // Allow immediate start
-            last_pad_time: -10.0,
-            next_pad_time: 0.0,
-        }
-    }
-
-    /// Update session state by delta time
-    pub fn update(&mut self, dt: f64, root_freq: f32) {
-        self.current_time += dt;
-        self.update_intensity();
-        self.schedule_motifs(root_freq);
-    }
-
-    /// Update global intensity based on elapsed time (circadian/ultradian logic)
-    fn update_intensity(&mut self) {
-        let elapsed = self.current_time as f32; // Cast to f32 for intensity calcs
-        self.intensity = if elapsed < 300.0 {
-            // Warm up (0-5 min): Ramp 0.0 -> 0.5
-            elapsed / 300.0 * 0.5
-        } else if elapsed < 1200.0 {
-            // Deep work (5-20 min): Ramp 0.5 -> 1.0
-            0.5 + ((elapsed - 300.0) / 900.0) * 0.5
-        } else {
-            // After 20 min, slowly decrease
-            (1.0 - ((elapsed - 1200.0) / 600.0)).max(0.2)
-        };
-    }
+// ... (keep SessionManager impl block until schedule_motifs)
 
     /// Schedule motifs probabilistically based on intensity
     fn schedule_motifs(&mut self, root_freq: f32) {
         let mut rng = rand::thread_rng();
         
-        // 1. Pad Scheduling (Chords)
-        if self.current_time >= self.next_pad_time {
-            // Schedule next pad
-            let duration = 8.0 + rng.gen_range(0.0..4.0); // 8-12 seconds per chord
-            
-            // Pick a pentatonic chord
-            // Convert ratios to frequencies
-            let ratios = Self::random_pentatonic_chord_ratios(&mut rng);
-            let chord = [
-                root_freq * ratios[0],
-                root_freq * ratios[1],
-                root_freq * ratios[2],
-            ];
+        // 1. Pad Scheduling (Chords) - GRID LOCKED
+        // Only evaluate at the start of a new measure
+        if self.current_measure != self.last_processed_measure {
+            if self.current_time >= self.next_pad_time {
+                // Ensure we only change every 4 or 8 measures for stability
+                if self.current_measure % 4 == 0 {
+                    // Schedule next pad
+                    let measure_duration = (60.0 / self.bpm as f64) * 4.0;
+                    let num_measures = 4 + (rng.gen_range(0..2) * 4); // 4 or 8 measures
+                    let duration = num_measures as f64 * measure_duration;
+                    
+                    let chord = if !self.chord_progression.is_empty() {
+                        // Use defined progression (preserve 7th chords)
+                        let c = self.chord_progression[self.current_chord_index];
+                        self.current_chord_index = (self.current_chord_index + 1) % self.chord_progression.len();
+                        [c[0], c[1], c[2], c[3]]
+                    } else {
+                        // Fallback: Random pentatonic triad + Octave Root
+                        let ratios = Self::random_pentatonic_chord_ratios(&mut rng);
+                        [
+                            root_freq * ratios[0],
+                            root_freq * ratios[1],
+                            root_freq * ratios[2],
+                            root_freq * 2.0, // Add octave root as 4th voice
+                        ]
+                    };
 
-            self.motifs.push(Motif::Pad {
-                root: root_freq,
-                chord,
-                duration,
-            });
+                    self.motifs.push(Motif::Pad {
+                        root: root_freq,
+                        chord,
+                        duration,
+                    });
 
-            self.last_pad_time = self.current_time;
-            self.next_pad_time = self.current_time + duration;
+                    self.last_pad_time = self.current_time;
+                    self.next_pad_time = self.current_time + duration;
+                }
+            }
+            self.last_processed_measure = self.current_measure;
         }
 
         // 2. Sparkle Scheduling
