@@ -9,6 +9,8 @@ export interface SceneAtmosphere {
   enabled: boolean;
   type: string;
   filters: { type: string; freq: number }[];
+  file?: string;
+  level?: number;
 }
 
 export interface SceneMusical {
