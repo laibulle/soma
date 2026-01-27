@@ -58,16 +58,7 @@ See [iOS Framework Guide](docs/IOS_FRAMEWORK.md) for build and usage instruction
 ### Quick Start
 ```bash
 # Focus mode (default)
-cargo run --release
-
-# Relaxation mode
-cargo run --release -- --mode relax
-
-# Sleep mode with brown noise
-cargo run --release -- --mode sleep --noise-type brown
-
-# Creativity mode with custom volume
-cargo run --release -- --mode creativity --volume 0.5
+cargo run --release --bin soma -- creative.json
 ```
 
 ### Command Line Options
