@@ -2,59 +2,20 @@
 
 import { useEffect, useState, useRef } from "react";
 import type { SomaPlayer } from "soma-wasm";
-
-const CREATIVE_SCENE = {
-  "id": "creativity_flow_01",
-  "name": "Creative Flow",
-  "description": "Theta waves (6Hz) for insight and creative visualization.",
-  "tags": ["creativity", "theta", "flow", "art"],
-  "entrainment": {
-    "carrier_hz": 180.0,
-    "beat_hz": 6.0,
-    "wave_type": "Theta",
-    "modulation_depth": 0.35
-  },
-  "atmosphere": {
-    "enabled": true,
-    "type": "Pink",
-    "filters": [
-      { "type": "lowpass", "freq": 500.0 }
-    ]
-  },
-  "musical": {
-    "enabled": true,
-    "base_level": 0.6,
-    "chord_interval_sec": 8.0,
-    "progression": [
-      [146.83, 174.61, 220.00, 261.63],
-      [98.00, 123.47, 146.83, 174.61],
-      [130.81, 164.81, 196.00, 246.94],
-      [87.31, 110.00, 130.81, 164.81]
-    ]
-  },
-  "sparkle": {
-    "enabled": true,
-    "scale": [329.63, 392.00, 440.00, 493.88, 523.25, 659.25, 783.99],
-    "interval_range": [3.0, 6.0]
-  }
-};
+import { SCENES, Scene } from "../data/scenes";
 
 export default function SomaController() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isReady, setIsReady] = useState(false);
+  const [selectedScene, setSelectedScene] = useState<Scene>(SCENES[0]);
   const playerRef = useRef<SomaPlayer | null>(null);
 
   useEffect(() => {
-    // Dynamically load WASM module on client side only
     const loadWasm = async () => {
       try {
         const wasm = await import("soma-wasm");
-        // Initialize the WASM module
-        // wasm-pack --target web generates a module where the default export is an init function
-        // that must be called before any other functions.
         await wasm.default();
-        
         wasm.init_panic_hook();
         playerRef.current = new wasm.SomaPlayer();
         setIsReady(true);
@@ -67,78 +28,166 @@ export default function SomaController() {
 
     return () => {
       if (playerRef.current) {
-        playerRef.current.stop();
-        playerRef.current.free();
+        try {
+          playerRef.current.stop();
+          playerRef.current.free();
+        } catch (e) {
+          console.error("Error cleaning up WASM:", e);
+        }
       }
     };
   }, []);
 
-  const togglePlay = async () => {
+  const playScene = async (scene: Scene) => {
     if (!playerRef.current) return;
-
-    if (isPlaying) {
-      playerRef.current.stop();
-      setIsPlaying(false);
-    } else {
-      setIsLoading(true);
-      try {
-        // AudioContext must be resumed/created inside a user gesture
-        // The cpal backend in WASM usually handles this, 
-        // but sometimes we might need explicit handling. 
-        // For now, let's assume cpal does its job on the `play` call.
-        
-        await playerRef.current.play_scene_json(JSON.stringify(CREATIVE_SCENE));
-        setIsPlaying(true);
-      } catch (e) {
-        console.error("Playback failed:", e);
-        alert("Playback failed: " + e);
-      } finally {
-        setIsLoading(false);
+    
+    setIsLoading(true);
+    try {
+      // If already playing, stop first? 
+      // Depending on implementation, play_scene_json might handle restart.
+      // But let's be safe.
+      if (isPlaying) {
+        playerRef.current.stop();
       }
+      
+      await playerRef.current.play_scene_json(JSON.stringify(scene));
+      setIsPlaying(true);
+    } catch (e) {
+      console.error("Playback failed:", e);
+      alert("Playback failed: " + e);
+      setIsPlaying(false);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const stopScene = () => {
+    if (!playerRef.current) return;
+    playerRef.current.stop();
+    setIsPlaying(false);
+  };
+
+  const handleTogglePlay = () => {
+    if (isPlaying) {
+      stopScene();
+    } else {
+      playScene(selectedScene);
+    }
+  };
+
+  const handleSceneSelect = (scene: Scene) => {
+    setSelectedScene(scene);
+    if (isPlaying) {
+      playScene(scene);
     }
   };
 
   return (
-    <div className="flex flex-col items-center gap-6 p-8 bg-slate-900 rounded-2xl shadow-xl border border-slate-700 max-w-md w-full">
-      <div className="text-center">
-        <h2 className="text-2xl font-bold text-slate-100 mb-2">Soma Audio Engine</h2>
-        <p className="text-slate-400 text-sm">WebAssembly Real-time Synthesis</p>
+    <div className="flex flex-col md:flex-row gap-8 w-full max-w-4xl">
+      {/* Scene Selector */}
+      <div className="flex-1 flex flex-col gap-4">
+        <h3 className="text-xl font-semibold text-slate-200 px-2">Scenes</h3>
+        <div className="grid gap-3">
+          {SCENES.map((scene) => (
+            <button
+              key={scene.id}
+              onClick={() => handleSceneSelect(scene)}
+              className={`
+                group relative flex flex-col items-start p-4 rounded-xl border text-left transition-all duration-200
+                ${selectedScene.id === scene.id 
+                  ? "bg-slate-800 border-indigo-500/50 ring-1 ring-indigo-500/50 shadow-lg shadow-indigo-900/20" 
+                  : "bg-slate-900/50 border-slate-800 hover:bg-slate-800 hover:border-slate-700"
+                }
+              `}
+            >
+              <div className="flex items-center justify-between w-full mb-1">
+                <span className={`font-medium ${selectedScene.id === scene.id ? "text-indigo-400" : "text-slate-300 group-hover:text-slate-200"}`}>
+                  {scene.name}
+                </span>
+                {isPlaying && selectedScene.id === scene.id && (
+                  <div className="flex gap-0.5 items-end h-3">
+                    <span className="w-0.5 h-full bg-indigo-500 animate-[music-bar_0.5s_ease-in-out_infinite]" />
+                    <span className="w-0.5 h-2/3 bg-indigo-500 animate-[music-bar_0.6s_ease-in-out_infinite_0.1s]" />
+                    <span className="w-0.5 h-1/2 bg-indigo-500 animate-[music-bar_0.4s_ease-in-out_infinite_0.2s]" />
+                  </div>
+                )}
+              </div>
+              <p className="text-sm text-slate-500 line-clamp-2">{scene.description}</p>
+              
+              <div className="flex flex-wrap gap-2 mt-3">
+                {scene.tags.map(tag => (
+                  <span key={tag} className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-950 text-slate-500">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="w-full bg-slate-800 rounded-lg p-4 mb-2">
-        <div className="text-xs uppercase tracking-wider text-slate-500 mb-1">Current Scene</div>
-        <div className="text-lg font-medium text-emerald-400">{CREATIVE_SCENE.name}</div>
-        <div className="text-sm text-slate-400">{CREATIVE_SCENE.description}</div>
-      </div>
+      {/* Player Control */}
+      <div className="flex-1">
+        <div className="sticky top-8 flex flex-col items-center gap-6 p-8 bg-slate-900/90 backdrop-blur-sm rounded-2xl shadow-xl border border-slate-800/50">
+          <div className="text-center space-y-1">
+            <h2 className="text-2xl font-bold text-slate-100">Soma Audio Engine</h2>
+            <p className="text-slate-500 text-xs tracking-widest uppercase">WebAssembly Synthesis</p>
+          </div>
 
-      <button
-        onClick={togglePlay}
-        disabled={isLoading || !isReady}
-        className={`
-          w-24 h-24 rounded-full flex items-center justify-center transition-all duration-300
-          ${isPlaying 
-            ? "bg-rose-500 hover:bg-rose-600 shadow-[0_0_30px_rgba(244,63,94,0.4)]" 
-            : "bg-indigo-500 hover:bg-indigo-600 shadow-[0_0_30px_rgba(99,102,241,0.4)]"
-          }
-          ${isLoading || !isReady ? "opacity-50 cursor-not-allowed" : "cursor-pointer scale-100 hover:scale-105 active:scale-95"}
-        `}
-      >
-        {isLoading ? (
-          <span className="animate-spin text-2xl">↻</span>
-        ) : isPlaying ? (
-          <svg className="w-8 h-8 text-white fill-current" viewBox="0 0 24 24">
-            <rect x="6" y="4" width="4" height="16" rx="1" />
-            <rect x="14" y="4" width="4" height="16" rx="1" />
-          </svg>
-        ) : (
-          <svg className="w-10 h-10 text-white fill-current translate-x-1" viewBox="0 0 24 24">
-            <path d="M8 5v14l11-7z" />
-          </svg>
-        )}
-      </button>
+          <div className="w-full aspect-square max-w-[200px] relative flex items-center justify-center">
+             {/* Visualizer Placeholder */}
+            <div className={`absolute inset-0 rounded-full border-2 border-slate-800 ${isPlaying ? "animate-pulse-slow" : ""}`} />
+            <div className={`absolute inset-4 rounded-full border border-slate-800 ${isPlaying ? "animate-spin-slow" : ""}`} />
+            
+            <button
+              onClick={handleTogglePlay}
+              disabled={isLoading || !isReady}
+              className={`
+                relative z-10 w-24 h-24 rounded-full flex items-center justify-center transition-all duration-300
+                ${isPlaying 
+                  ? "bg-rose-500 hover:bg-rose-600 shadow-[0_0_40px_rgba(244,63,94,0.3)]" 
+                  : "bg-indigo-500 hover:bg-indigo-600 shadow-[0_0_40px_rgba(99,102,241,0.3)]"
+                }
+                ${isLoading || !isReady ? "opacity-50 cursor-not-allowed" : "cursor-pointer scale-100 hover:scale-105 active:scale-95"}
+              `}
+            >
+              {isLoading ? (
+                <span className="animate-spin text-2xl">↻</span>
+              ) : isPlaying ? (
+                <svg className="w-8 h-8 text-white fill-current" viewBox="0 0 24 24">
+                  <rect x="6" y="4" width="4" height="16" rx="1" />
+                  <rect x="14" y="4" width="4" height="16" rx="1" />
+                </svg>
+              ) : (
+                <svg className="w-10 h-10 text-white fill-current translate-x-1" viewBox="0 0 24 24">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              )}
+            </button>
+          </div>
 
-      <div className="text-xs text-slate-600 font-mono">
-        {isReady ? "Engine Ready" : "Initializing Engine..."}
+          <div className="w-full text-center space-y-2">
+            <div className="text-xs uppercase tracking-wider text-slate-500">Currently Selected</div>
+            <div className="text-xl font-medium text-emerald-400">{selectedScene.name}</div>
+            <div className="text-sm text-slate-400 max-w-xs mx-auto leading-relaxed">
+              {selectedScene.description}
+            </div>
+            <div className="pt-4 grid grid-cols-2 gap-4 text-xs font-mono text-slate-500">
+              <div className="bg-slate-950/50 p-2 rounded">
+                <span className="block text-slate-600 mb-1">WAVE TYPE</span>
+                {selectedScene.entrainment.wave_type}
+              </div>
+              <div className="bg-slate-950/50 p-2 rounded">
+                <span className="block text-slate-600 mb-1">BEAT FREQ</span>
+                {selectedScene.entrainment.beat_hz} Hz
+              </div>
+            </div>
+          </div>
+
+          <div className="text-xs text-slate-700 font-mono">
+            {isReady ? "● Engine Ready" : "○ Initializing..."}
+          </div>
+        </div>
       </div>
     </div>
   );
