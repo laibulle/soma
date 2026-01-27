@@ -6,6 +6,12 @@ use std::thread;
 
 uniffi::setup_scaffolding!();
 
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum PlayerError {
+    #[error("Failed to play scene: {0}")]
+    PlaybackFailed(String),
+}
+
 enum AudioCommand {
     Stop,
 }
@@ -25,7 +31,7 @@ impl SomaPlayer {
         }
     }
 
-    pub fn play_default_focus(&self) -> Result<(), String> {
+    pub fn play_default_focus(&self) -> Result<(), PlayerError> {
         // Stop existing stream if any
         self.stop();
 

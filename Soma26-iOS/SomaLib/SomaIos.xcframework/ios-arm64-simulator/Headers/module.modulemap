@@ -1,0 +1,4 @@
+module soma_iosFFI {
+    header "soma_iosFFI.h"
+    export *
+}

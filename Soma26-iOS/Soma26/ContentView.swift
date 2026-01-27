@@ -1,22 +1,23 @@
-//
-//  ContentView.swift
-//  Soma26
-//
-//  Created by Guillaume BAILLEUL on 27/01/2026.
-//
-
 import SwiftUI
 
 struct ContentView: View {
+    private let player = SomaPlayer()
+
     var body: some View {
         VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
-        }
-        .padding()
-    }
+            Button("Play Focus") {
+                do {
+                     try player.playDefaultFocus()
+                 } catch {
+                    print("Error: \(error)")
+                 }
+             }
+
+             Button("Stop") {
+                 player.stop()
+             }
+         }
+     }
 }
 
 #Preview {
