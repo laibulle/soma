@@ -52,6 +52,7 @@ pub struct DspEngine {
     // Sparkle State
     sparkle_note_duration: f64,
     is_sparkle_playing: bool,
+    sparkle_enabled: bool,
     
     // Config
     carrier_freq: f32,
@@ -68,6 +69,7 @@ impl DspEngine {
         music_level: f64,
         atmosphere_enabled: bool,
         entrainment_enabled: bool,
+        sparkle_enabled: bool,
     ) -> Self {
         // Shared parameters for real-time control
         // Default to first chord or C Major
@@ -133,6 +135,7 @@ impl DspEngine {
             session_manager: SessionManager::new(120.0, initial_chords.clone()), // Default 120 BPM
             sparkle_note_duration: 0.0,
             is_sparkle_playing: false,
+            sparkle_enabled,
             carrier_freq: carrier_freq as f32,
         };
 
@@ -158,6 +161,7 @@ impl DspEngine {
             scene.musical.base_level,
             scene.atmosphere.enabled,
             scene.entrainment.enabled,
+            scene.sparkle.enabled,
         );
         
         engine
@@ -345,11 +349,13 @@ impl DspEngine {
                     }
                 },
                 Motif::Sparkle { freq, velocity: _, start_time: _ } => {
-                    println!(" [DSP] Sparkle Triggered: {:.1} Hz", freq);
-                    self.sparkle_freq.set(freq);
-                    self.sparkle_gate.set(1.0); 
-                    self.sparkle_note_duration = 3.0; 
-                    self.is_sparkle_playing = true;
+                    if self.sparkle_enabled {
+                        println!(" [DSP] Sparkle Triggered: {:.1} Hz", freq);
+                        self.sparkle_freq.set(freq);
+                        self.sparkle_gate.set(1.0); 
+                        self.sparkle_note_duration = 3.0; 
+                        self.is_sparkle_playing = true;
+                    }
                 },
                 Motif::Blanket => {}
             }
