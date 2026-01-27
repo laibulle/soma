@@ -16,7 +16,7 @@ pub const PENTATONIC_NOTES: &[f32] = &[
     1046.50, 1174.66, 1318.51, 1567.98, 1760.00, // C6-A6
 ];
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum ActiveVoice {
     A,
     B,
@@ -101,6 +101,7 @@ impl DspEngine {
 
         // Build the audio graph
         let graph = Self::build_graph(
+            sample_rate as f32,
             carrier_freq as f32,
             beat_freq as f32,
             [freq_a1.clone(), freq_a2.clone(), freq_a3.clone(), freq_a4.clone()],
@@ -164,6 +165,7 @@ impl DspEngine {
 
 
     fn build_graph(
+        sample_rate: f32,
         carrier_freq: f32,
         beat_freq: f32,
         freqs_a: [Shared; 4],
@@ -171,55 +173,41 @@ impl DspEngine {
         crossfader: Shared,
         sparkle_freq: Shared,
         sparkle_gate: Shared,
-        mod_depth: Shared,
+        _mod_depth: Shared,
         music_level: Shared,
         atmosphere_enabled: bool,
         entrainment_enabled: bool,
     ) -> Box<dyn AudioUnit> {
+        println!("[DSP] Build Graph: Sample Rate = {:.1} Hz", sample_rate);
+
         // =====================================================================
         // LAYER 1: ATMOSPHERE (Stereo Filtered noise)
         // =====================================================================
-        // Pink noise with independent seeds for true stereo width
-        // Filtered: Highpass 100Hz (remove mud) -> Lowpass 400Hz (warmth)
         let atm_filter = highpass_hz(100.0, 1.0) >> lowpole_hz(400.0) >> lowpole_hz(350.0);
         let atm_gain = if atmosphere_enabled { 0.5 } else { 0.0 };
         let atmosphere = ((pink() >> atm_filter.clone()) | (pink() >> atm_filter)) * atm_gain;
 
         // =====================================================================
-        // LAYER 2: HARMONIC PADS (Rich Analog-style Pad) with Dual Voice Crossfade
+        // LAYER 2: HARMONIC PADS (Simplified)
         // =====================================================================
         // Helper to create a rich oscillator voice
         let make_voice_bank = |freqs: &[Shared; 4]| {
-            let make_osc = |f: Shared, lfo_rate: f32| {
-                let mut vnet = Net::new(0, 1);
+            let make_osc = |f: Shared| {
+                // Simple Detuned Sawtooths + Sub Sine
+                let osc1 = var(&f) >> saw();
+                let osc2 = (var(&f) * 1.003) >> saw();
+                let osc3 = (var(&f) * 0.997) >> saw();
+                let sub = (var(&f) * 0.5) >> sine();
                 
-                // Main voices: Detuned Sawtooths
-                let osc1 = vnet.push(Box::new(var(&f) >> saw()));
-                let osc2 = vnet.push(Box::new((var(&f) * 1.003) >> saw()));
-                let osc3 = vnet.push(Box::new((var(&f) * 0.997) >> saw()));
-                
-                // Sub voice: Sine wave one octave down for body
-                let sub = vnet.push(Box::new((var(&f) * 0.5) >> sine()));
-                
-                // Filter LFO: slow movement (400Hz to 1200Hz)
-                let lfo = vnet.push(Box::new(sine_hz(lfo_rate) * 400.0 + 800.0));
-                let lp = vnet.push(Box::new(lowpass_q(1.0))); 
-                
-                vnet.connect(osc1, 0, lp, 0);
-                vnet.connect(osc2, 0, lp, 0);
-                vnet.connect(osc3, 0, lp, 0);
-                vnet.connect(sub, 0, lp, 0);
-                vnet.connect(lfo, 0, lp, 1);
-                
-                vnet.pipe_output(lp);
-                vnet * 0.4 // Boosted gain per voice (was 0.2)
+                // Higher gain for better visibility/audibility + Lowpass for warmth
+                (osc1 + osc2 + osc3 + sub) >> lowpass_hz(800.0, 1.0) * 0.2
             };
 
-            // Create 4 voices with different LFO rates and pan them
-            let v1 = make_osc(freqs[0].clone(), 0.11) >> pan(-0.6);
-            let v2 = make_osc(freqs[1].clone(), 0.13) >> pan(0.6);
-            let v3 = make_osc(freqs[2].clone(), 0.17) >> pan(-0.2);
-            let v4 = make_osc(freqs[3].clone(), 0.19) >> pan(0.2);
+            // Create 4 voices and pan them
+            let v1 = make_osc(freqs[0].clone()) >> pan(-0.6);
+            let v2 = make_osc(freqs[1].clone()) >> pan(0.6);
+            let v3 = make_osc(freqs[2].clone()) >> pan(-0.2);
+            let v4 = make_osc(freqs[3].clone()) >> pan(0.2);
             
             v1 + v2 + v3 + v4
         };
@@ -228,10 +216,12 @@ impl DspEngine {
         let bank_b = make_voice_bank(&freqs_b);
 
         let t = var(&crossfader);
-        let t_stereo = t.clone() | t;
-        let pad_stereo = (bank_a * (1.0 - t_stereo.clone())) + (bank_b * t_stereo);
+        let t_inv = dc(1.0) - t.clone();
+        // Use (pass() | pass()) * (ctrl | ctrl) to apply mono crossfader to stereo banks
+        let pad_stereo = (bank_a >> ((pass() | pass()) * (t_inv.clone() | t_inv))) 
+                       + (bank_b >> ((pass() | pass()) * (t.clone() | t)));
 
-        // Since pad_stereo is now already stereo, we just add the chorus/widening on top
+        // Simple Chorus
         let pad_stereo = pad_stereo >> (chorus(0, 0.0, 0.01, 0.2) | chorus(1, 0.0, 0.012, 0.2));
 
         // =====================================================================
@@ -245,7 +235,7 @@ impl DspEngine {
         
         let sparkle = ((sparkle_f + modulator) >> sine())
             * gate_env
-            * 0.4; // Slightly boosted for clarity
+            * 0.4; 
             
         let sparkle_stereo = sparkle.clone() | sparkle;
 
@@ -253,52 +243,13 @@ impl DspEngine {
         // COMBINED SOURCE
         // =====================================================================
         let music_gain = var(&music_level);
-        let music_gain_stereo = music_gain.clone() | music_gain;
-        // Atmosphere reduced significantly to let chords shine
-        let source_stereo = atmosphere * 0.05 + pad_stereo * music_gain_stereo; 
+        let m_gain = music_gain * 1.5;
+        
+        // MIXING: Simple Sum
+        let source_stereo = (atmosphere * 0.1) + (pad_stereo >> ((pass() | pass()) * (m_gain.clone() | m_gain))); 
 
         // =====================================================================
-        // SPECTRAL GATING & MODULATION (Stereo)
-        // =====================================================================
-        // Brain.fm Strategy: Modulate Low/Mid frequencies, keep Highs steady to avoid roughness.
-        // We split at 1000Hz to preserve air, but avoid splitting at 200Hz to protect chords.
-        
-        let split_freq = 1000.0;
-        let q = 0.707;
-
-        // Modulator: Sine LFO scaled by depth
-        // If entrainment disabled, force depth to 0 (effectively 1.0 amplitude)
-        let entrainment_gain = if entrainment_enabled { 1.0 } else { 0.0 };
-        let effective_mod_depth = var(&mod_depth) * entrainment_gain;
-
-        let modulator = sine_hz(beat_freq) * effective_mod_depth.clone() * 0.5 + (1.0 - effective_mod_depth * 0.5);
-        let modulator_stereo = modulator.clone() | modulator;
-
-        // 1. Low/Mid Band (<1000Hz) -> Modulated
-        // We use a lowpass filter. Chords (150-300Hz) will pass through here safely.
-        let band_lower = lowpass_hz(split_freq, q) | lowpass_hz(split_freq, q);
-        let band_lower_mod = band_lower * modulator_stereo;
-        
-        // 2. High Band (>1000Hz) -> Unmodulated
-        let band_upper = highpass_hz(split_freq, q) | highpass_hz(split_freq, q);
-        
-        // Sum bands using a Net to handle routing correctly (Split 2->2+2 and Sum 2+2->2)
-        let mut net = Net::new(2, 2);
-        let id_lower = net.push(Box::new(band_lower_mod));
-        let id_upper = net.push(Box::new(band_upper));
-        
-        // Route Input (Stereo) to both bands
-        net.pipe_input(id_lower);
-        net.pipe_input(id_upper);
-        
-        // Route both bands to Output (Stereo) - Net sums them
-        net.pipe_output(id_lower);
-        net.pipe_output(id_upper);
-        
-        let processed_stereo = source_stereo >> net;
-
-        // =====================================================================
-        // BINAURAL CARRIER (subtle background)
+        // BINAURAL CARRIER
         // =====================================================================
         let binaural_gain = if entrainment_enabled { 0.02 } else { 0.0 };
         let binaural_left = sine_hz(carrier_freq - beat_freq / 2.0) * binaural_gain;
@@ -306,10 +257,9 @@ impl DspEngine {
         let binaural_stereo = binaural_left | binaural_right;
 
         // =====================================================================
-        // FINAL MIX & SPATIALIZATION
+        // FINAL MIX
         // =====================================================================
-        // Mix processed pads/atmos with Sparkle (unmodulated) and Binaural
-        let mix_stereo = processed_stereo + sparkle_stereo + binaural_stereo;
+        let mix_stereo = source_stereo + sparkle_stereo + binaural_stereo;
 
         // Final Polish: Reverb + Limiter
         let stereo_out = mix_stereo
@@ -334,6 +284,20 @@ impl DspEngine {
 
         let current_mod = self.base_mod_depth * (0.3 + 0.7 * intensity);
         self.mod_depth.set(current_mod);
+
+        // Debug prints every ~1 second (assuming ~60fps updates or similar, but delta_time varies)
+        // Let's print every 1.0s of elapsed time
+        let prev_second = (self.session_manager.current_time - delta_time).floor();
+        let curr_second = self.session_manager.current_time.floor();
+        if curr_second > prev_second {
+            println!(" [DSP] T={:.0}s | Int={:.2} | MusicLvl={:.3} | XFade={:.2} | Active={:?}",
+                curr_second,
+                intensity,
+                current_music,
+                self.crossfade_current,
+                self.active_voice
+            );
+        }
 
         // 3. Handle Crossfade Ramping
         if (self.crossfade_current - self.crossfade_target).abs() > 0.001 {

@@ -77,15 +77,15 @@ impl SessionManager {
     /// Update global intensity based on elapsed time (circadian/ultradian logic)
     fn update_intensity(&mut self) {
         let elapsed = self.current_time as f32; // Cast to f32 for intensity calcs
-        self.intensity = if elapsed < 300.0 {
-            // Warm up (0-5 min): Ramp 0.0 -> 0.5
-            elapsed / 300.0 * 0.5
-        } else if elapsed < 1200.0 {
-            // Deep work (5-20 min): Ramp 0.5 -> 1.0
-            0.5 + ((elapsed - 300.0) / 900.0) * 0.5
+        self.intensity = if elapsed < 60.0 {
+            // Faster warm up (1 min): Ramp 0.2 -> 0.6
+            0.2 + (elapsed / 60.0 * 0.4)
+        } else if elapsed < 600.0 {
+            // Deep work (1-10 min): Ramp 0.6 -> 1.0
+            0.6 + ((elapsed - 60.0) / 540.0) * 0.4
         } else {
-            // After 20 min, slowly decrease
-            (1.0 - ((elapsed - 1200.0) / 600.0)).max(0.2)
+            // After 10 min, slowly decrease
+            (1.0 - ((elapsed - 600.0) / 600.0)).max(0.3)
         };
     }
 
