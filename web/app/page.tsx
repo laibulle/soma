@@ -18,6 +18,12 @@ export default function Home() {
             Base59
           </a>
         </p>
+        <a
+          href="/privacy"
+          className="text-slate-500 hover:text-slate-300 transition-colors"
+        >
+          Politique de confidentialité
+        </a>
       </footer>
     </div>
   );

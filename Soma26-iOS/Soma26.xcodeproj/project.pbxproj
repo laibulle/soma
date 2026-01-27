@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		16ED9D822F283CDB00C6CC29 /* soma_ios.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16ED9D7F2F283CDB00C6CC29 /* soma_ios.swift */; };
-		16ED9D832F283CDB00C6CC29 /* SomaIos.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */; };
 		16ED9D852F283D3B00C6CC29 /* SomaIos.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */; };
 		16ED9D862F283D3B00C6CC29 /* SomaIos.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		16ED9D892F283DEA00C6CC29 /* CoreAudio.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D882F283DEA00C6CC29 /* CoreAudio.framework */; };
@@ -139,7 +138,6 @@
 				16ED9D8D2F283DFE00C6CC29 /* AVFoundation.framework in Frameworks */,
 				16ED9D8B2F283DF400C6CC29 /* AudioToolbox.framework in Frameworks */,
 				16ED9D892F283DEA00C6CC29 /* CoreAudio.framework in Frameworks */,
-				16ED9D832F283CDB00C6CC29 /* SomaIos.xcframework in Frameworks */,
 				16ED9D852F283D3B00C6CC29 /* SomaIos.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
