@@ -6,6 +6,19 @@ export default function Home() {
       <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
         <SomaController />
       </main>
+      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center text-slate-500 text-sm">
+        <p>
+          Crafted with love ❤️ by{" "}
+          <a
+            href="https://www.base59.dev"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-indigo-400 hover:text-indigo-300 transition-colors font-medium"
+          >
+            Base59
+          </a>
+        </p>
+      </footer>
     </div>
   );
 }
