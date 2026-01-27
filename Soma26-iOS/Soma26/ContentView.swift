@@ -3,6 +3,9 @@ import Combine
 import AVFoundation
 import AVKit
 import MediaPlayer
+#if targetEnvironment(macCatalyst) || os(macOS)
+import CoreAudio
+#endif
 
 struct ContentView: View {
     @StateObject private var viewModel = PlayerViewModel()
@@ -51,7 +54,7 @@ class PlayerViewModel: ObservableObject {
     }
     @Published var showVolumeControl = false
     
-    private let player = SomaPlayer()
+    let player = SomaPlayer() // Make player accessible
     private var timer: Timer?
     
     init() {
@@ -161,6 +164,36 @@ class PlayerViewModel: ObservableObject {
     func toggleVolumeControl() {
         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
             showVolumeControl.toggle()
+        }
+    }
+    
+    func manuallyRestartForRouteChange() {
+        guard isPlaying else { return }
+        
+        print("🔄 Manual restart triggered")
+        let currentActivity = selectedActivity
+        let currentTime = sessionTime
+        
+        // Stop current playback
+        player.stop()
+        
+        // Wait for route to stabilize
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self = self else { return }
+            
+            print("🔄 Restarting on new route...")
+            
+            // Restart playback
+            if let jsonConfig = currentActivity.loadSceneJSON() {
+                do {
+                    try self.player.playScene(jsonConfig: jsonConfig, volume: Float(self.volume))
+                    self.sessionTime = currentTime
+                    print("✅ Playback restarted successfully")
+                } catch {
+                    print("❌ Failed to restart: \(error)")
+                    self.isPlaying = false
+                }
+            }
         }
     }
     
@@ -453,7 +486,7 @@ struct ControlsView: View {
                         .fill(.ultraThinMaterial)
                         .frame(width: 60, height: 60)
                     
-                    AirPlayButton()
+                    AirPlayButton(viewModel: viewModel)
                         .frame(width: 44, height: 44)
                 }
                 .frame(width: 60, height: 60)
@@ -545,6 +578,8 @@ struct ScaleButtonStyle: ButtonStyle {
 
 // MARK: - AirPlay Button
 struct AirPlayButton: UIViewRepresentable {
+    @ObservedObject var viewModel: PlayerViewModel
+    
     func makeUIView(context: Context) -> AVRoutePickerView {
         let routePickerView = AVRoutePickerView()
         routePickerView.backgroundColor = .clear
@@ -557,6 +592,9 @@ struct AirPlayButton: UIViewRepresentable {
         // Enable user interaction
         routePickerView.isUserInteractionEnabled = true
         
+        // Set delegate
+        routePickerView.delegate = context.coordinator
+        
         // Customize the button appearance
         if let button = routePickerView.subviews.first(where: { $0 is UIButton }) as? UIButton {
             button.tintColor = .white
@@ -566,12 +604,259 @@ struct AirPlayButton: UIViewRepresentable {
     }
     
     func updateUIView(_ uiView: AVRoutePickerView, context: Context) {
-        // Update tint colors if needed
         uiView.activeTintColor = .white
         uiView.tintColor = .white.withAlphaComponent(0.8)
+    }
+    
+    func makeCoordinator() -> Coordinator {
+        Coordinator(viewModel: viewModel)
+    }
+    
+    class Coordinator: NSObject, AVRoutePickerViewDelegate {
+        let viewModel: PlayerViewModel
+        
+        init(viewModel: PlayerViewModel) {
+            self.viewModel = viewModel
+        }
+        
+        func routePickerViewWillBeginPresentingRoutes(_ routePickerView: AVRoutePickerView) {
+            print("📡 AirPlay picker opened")
+        }
+        
+        func routePickerViewDidEndPresentingRoutes(_ routePickerView: AVRoutePickerView) {
+            print("📡 AirPlay picker closed")
+            
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                guard let self = self else { return }
+                
+                // Try to use the new device selection API
+                print("🎵 Checking available audio devices...")
+                let availableDevices = self.viewModel.player.getAvailableDevices()
+                print("🎵 Available devices from cpal: \(availableDevices)")
+                
+                // Runtime check for macOS/Catalyst
+                #if targetEnvironment(macCatalyst) || os(macOS)
+                if self.isRunningOnMacOrCatalyst() {
+                    print("🖥️ Running on macOS/Catalyst (iPad app on Mac)")
+                    
+                    // Get the current system default device
+                    if let currentDevice = MacOSAudioDeviceManager.shared.getCurrentOutputDevice() {
+                        print("📡 macOS system output is now: \(currentDevice.name)")
+                        
+                        if availableDevices.count <= 1 {
+                            print("⚠️ cpal only reports generic 'Default Device' (expected for iPad apps)")
+                            print("   Audio will route through: \(currentDevice.name)")
+                            print("   The system has already changed the default device for us!")
+                        } else if availableDevices.contains(currentDevice.name) {
+                            print("🎵 Setting cpal output to: \(currentDevice.name)")
+                            self.viewModel.player.setOutputDevice(deviceName: currentDevice.name)
+                        }
+                        
+                        // Restart playback to use new route
+                        if self.viewModel.isPlaying {
+                            print("📡 Restarting playback to pick up new default device...")
+                            self.viewModel.manuallyRestartForRouteChange()
+                        }
+                    }
+                    return
+                }
+                #endif
+                
+                // iOS/iPadOS - use AVAudioSession
+                print("📱 Running on native iOS")
+                let session = AVAudioSession.sharedInstance()
+                let currentRoute = session.currentRoute
+                print("📡 iOS route after picker closed:")
+                for output in currentRoute.outputs {
+                    print("   - \(output.portName) (\(output.portType.rawValue))")
+                }
+                
+                // On real iOS devices, cpal should follow the AVAudioSession route
+                if self.viewModel.isPlaying {
+                    print("📡 Restarting playback on new iOS route...")
+                    self.viewModel.manuallyRestartForRouteChange()
+                }
+            }
+        }
+        
+        private func isRunningOnMacOrCatalyst() -> Bool {
+            #if targetEnvironment(macCatalyst)
+            return true
+            #else
+            // Check if running on macOS (iPad app on Mac)
+            if #available(iOS 14.0, *) {
+                return ProcessInfo.processInfo.isiOSAppOnMac
+            }
+            return false
+            #endif
+        }
     }
 }
 
 #Preview {
     ContentView()
 }
+
+// MARK: - macOS Audio Device Manager
+#if targetEnvironment(macCatalyst) || os(macOS)
+class MacOSAudioDeviceManager {
+    static let shared = MacOSAudioDeviceManager()
+    
+    func listAllOutputDevices() {
+        print("🔊 Available macOS output devices:")
+        let devices = getOutputDevices()
+        for device in devices {
+            let isCurrent = device.id == getCurrentOutputDevice()?.id
+            print("   \(isCurrent ? "▶️" : "  ") \(device.name) (ID: \(device.id))")
+        }
+    }
+    
+    func findDeviceByName(_ name: String) -> AudioDeviceID? {
+        let devices = getOutputDevices()
+        return devices.first(where: { $0.name.lowercased().contains(name.lowercased()) })?.id
+    }
+    
+    func setOutputDeviceByName(_ name: String) -> Bool {
+        guard let deviceID = findDeviceByName(name) else {
+            print("❌ Could not find device named: \(name)")
+            return false
+        }
+        
+        print("🔄 Setting default output to: \(name) (ID: \(deviceID))")
+        return setDefaultOutputDevice(deviceID)
+    }
+    
+    func getOutputDevices() -> [(id: AudioDeviceID, name: String)] {
+        var devices: [(AudioDeviceID, String)] = []
+        
+        var propertyAddress = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDevices,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        
+        var dataSize: UInt32 = 0
+        var status = AudioObjectGetPropertyDataSize(
+            AudioObjectID(kAudioObjectSystemObject),
+            &propertyAddress,
+            0,
+            nil,
+            &dataSize
+        )
+        
+        guard status == kAudioHardwareNoError else { return devices }
+        
+        let deviceCount = Int(dataSize) / MemoryLayout<AudioDeviceID>.size
+        var deviceIDs = [AudioDeviceID](repeating: 0, count: deviceCount)
+        
+        status = AudioObjectGetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject),
+            &propertyAddress,
+            0,
+            nil,
+            &dataSize,
+            &deviceIDs
+        )
+        
+        guard status == kAudioHardwareNoError else { return devices }
+        
+        for deviceID in deviceIDs {
+            if let name = getDeviceName(deviceID), isOutputDevice(deviceID) {
+                devices.append((deviceID, name))
+            }
+        }
+        
+        return devices
+    }
+    
+    func getCurrentOutputDevice() -> (id: AudioDeviceID, name: String)? {
+        var propertyAddress = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        
+        var deviceID: AudioDeviceID = 0
+        var dataSize = UInt32(MemoryLayout<AudioDeviceID>.size)
+        
+        let status = AudioObjectGetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject),
+            &propertyAddress,
+            0,
+            nil,
+            &dataSize,
+            &deviceID
+        )
+        
+        guard status == kAudioHardwareNoError,
+              let name = getDeviceName(deviceID) else {
+            return nil
+        }
+        
+        return (deviceID, name)
+    }
+    
+    func setDefaultOutputDevice(_ deviceID: AudioDeviceID) -> Bool {
+        var propertyAddress = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        
+        var deviceID = deviceID
+        let dataSize = UInt32(MemoryLayout<AudioDeviceID>.size)
+        
+        let status = AudioObjectSetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject),
+            &propertyAddress,
+            0,
+            nil,
+            dataSize,
+            &deviceID
+        )
+        
+        return status == kAudioHardwareNoError
+    }
+    
+    private func getDeviceName(_ deviceID: AudioDeviceID) -> String? {
+        var propertyAddress = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyDeviceNameCFString,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        
+        var dataSize = UInt32(MemoryLayout<CFString>.size)
+        var deviceName: CFString = "" as CFString
+        
+        let status = AudioObjectGetPropertyData(
+            deviceID,
+            &propertyAddress,
+            0,
+            nil,
+            &dataSize,
+            &deviceName
+        )
+        
+        return status == kAudioHardwareNoError ? (deviceName as String) : nil
+    }
+    
+    private func isOutputDevice(_ deviceID: AudioDeviceID) -> Bool {
+        var propertyAddress = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyStreamConfiguration,
+            mScope: kAudioDevicePropertyScopeOutput,
+            mElement: 0
+        )
+        
+        var dataSize: UInt32 = 0
+        let status = AudioObjectGetPropertyDataSize(
+            deviceID,
+            &propertyAddress,
+            0,
+            nil,
+            &dataSize
+        )
+        
+        return status == kAudioHardwareNoError && dataSize > 0
+    }
+}
+#endif

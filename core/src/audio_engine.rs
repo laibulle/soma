@@ -26,6 +26,14 @@ pub fn play_scene(
         .default_output_device()
         .context("No output device available")?;
 
+    play_scene_on_device(scene, volume, &device)
+}
+
+pub fn play_scene_on_device(
+    scene: Scene,
+    volume: f32,
+    device: &cpal::Device,
+) -> Result<cpal::Stream> {
     println!("Using audio device: {}", device.name()?);
 
     let config = device.default_output_config()?;
@@ -33,7 +41,7 @@ pub fn play_scene(
     println!("Channels: {}", config.channels());
 
     create_fundsp_stream(
-        &device,
+        device,
         &config.into(),
         scene,
         volume,
@@ -41,7 +49,7 @@ pub fn play_scene(
 }
 
 /// New FunDSP-based audio stream with high-quality synthesis
-fn create_fundsp_stream(
+pub fn create_fundsp_stream(
     device: &cpal::Device,
     config: &cpal::StreamConfig,
     scene: Scene,

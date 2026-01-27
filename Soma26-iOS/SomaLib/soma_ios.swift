@@ -458,9 +458,13 @@ fileprivate struct FfiConverterString: FfiConverter {
 
 public protocol SomaPlayerProtocol : AnyObject {
     
+    func getAvailableDevices()  -> [String]
+    
     func playDefaultFocus(volume: Float) throws 
     
     func playScene(jsonConfig: String, volume: Float) throws 
+    
+    func setOutputDevice(deviceName: String?) 
     
     func stop() 
     
@@ -523,6 +527,13 @@ public convenience init() {
     
 
     
+open func getAvailableDevices() -> [String] {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_soma_ios_fn_method_somaplayer_get_available_devices(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
 open func playDefaultFocus(volume: Float)throws  {try rustCallWithError(FfiConverterTypePlayerError.lift) {
     uniffi_soma_ios_fn_method_somaplayer_play_default_focus(self.uniffiClonePointer(),
         FfiConverterFloat.lower(volume),$0
@@ -534,6 +545,13 @@ open func playScene(jsonConfig: String, volume: Float)throws  {try rustCallWithE
     uniffi_soma_ios_fn_method_somaplayer_play_scene(self.uniffiClonePointer(),
         FfiConverterString.lower(jsonConfig),
         FfiConverterFloat.lower(volume),$0
+    )
+}
+}
+    
+open func setOutputDevice(deviceName: String?) {try! rustCall() {
+    uniffi_soma_ios_fn_method_somaplayer_set_output_device(self.uniffiClonePointer(),
+        FfiConverterOptionString.lower(deviceName),$0
     )
 }
 }
@@ -607,6 +625,7 @@ public enum PlayerError {
     )
     case PlaybackFailed(String
     )
+    case DeviceNotFound
 }
 
 
@@ -629,6 +648,7 @@ public struct FfiConverterTypePlayerError: FfiConverterRustBuffer {
         case 2: return .PlaybackFailed(
             try FfiConverterString.read(from: &buf)
             )
+        case 3: return .DeviceNotFound
 
          default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -650,6 +670,10 @@ public struct FfiConverterTypePlayerError: FfiConverterRustBuffer {
             writeInt(&buf, Int32(2))
             FfiConverterString.write(v1, into: &buf)
             
+        
+        case .DeviceNotFound:
+            writeInt(&buf, Int32(3))
+        
         }
     }
 }
@@ -660,6 +684,55 @@ extension PlayerError: Equatable, Hashable {}
 extension PlayerError: Foundation.LocalizedError {
     public var errorDescription: String? {
         String(reflecting: self)
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
+    typealias SwiftType = String?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterString.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterString.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
+    typealias SwiftType = [String]
+
+    public static func write(_ value: [String], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterString.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [String]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
     }
 }
 
@@ -678,10 +751,16 @@ private var initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
+    if (uniffi_soma_ios_checksum_method_somaplayer_get_available_devices() != 16536) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_soma_ios_checksum_method_somaplayer_play_default_focus() != 49145) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_soma_ios_checksum_method_somaplayer_play_scene() != 16442) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_soma_ios_checksum_method_somaplayer_set_output_device() != 44767) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_soma_ios_checksum_method_somaplayer_stop() != 38800) {
