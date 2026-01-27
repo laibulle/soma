@@ -58,9 +58,22 @@
 		16ED9D8C2F283DFE00C6CC29 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		16ED9D982F284B3D00C6CC29 /* Exceptions for "Soma26" folder in "Soma26" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 16ED9D482F28388E00C6CC29 /* Soma26 */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		16ED9D4B2F28388E00C6CC29 /* Soma26 */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				16ED9D982F284B3D00C6CC29 /* Exceptions for "Soma26" folder in "Soma26" target */,
+			);
 			path = Soma26;
 			sourceTree = "<group>";
 		};
@@ -457,6 +470,7 @@
 				DEVELOPMENT_TEAM = 986VZQX8W4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Soma26/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -489,6 +503,7 @@
 				DEVELOPMENT_TEAM = 986VZQX8W4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Soma26/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
