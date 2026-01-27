@@ -22,9 +22,72 @@ pub enum Motif {
     },
     Blanket,
 }
-// ... (keep SessionManager struct as is)
 
-// ... (keep SessionManager impl block until schedule_motifs)
+/// SessionManager: controls global intensity, density, and motif scheduling
+pub struct SessionManager {
+    pub current_time: f64,
+    pub intensity: f32, // 0.0 to 1.0
+    pub bpm: f32,
+    pub motifs: Vec<Motif>,
+    pub last_sparkle_time: f64,
+    pub last_pad_time: f64,
+    pub next_pad_time: f64,
+    
+    // Grid alignment state
+    pub current_beat: f64,
+    pub current_measure: u32,
+    pub last_processed_measure: u32,
+
+    // Musical content
+    pub chord_progression: Vec<[f32; 4]>,
+    pub current_chord_index: usize,
+}
+
+impl SessionManager {
+    pub fn new(bpm: f32, progression: Vec<[f32; 4]>) -> Self {
+        Self {
+            current_time: 0.0,
+            intensity: 0.0,
+            bpm,
+            motifs: Vec::new(),
+            last_sparkle_time: -10.0,
+            last_pad_time: -10.0,
+            next_pad_time: 0.0,
+            current_beat: 0.0,
+            current_measure: 0,
+            last_processed_measure: u32::MAX,
+            chord_progression: progression,
+            current_chord_index: 0,
+        }
+    }
+
+    /// Update session state by delta time
+    pub fn update(&mut self, dt: f64, root_freq: f32) {
+        self.current_time += dt;
+        
+        // Calculate musical grid
+        let beat_duration = 60.0 / self.bpm as f64;
+        self.current_beat = self.current_time / beat_duration;
+        self.current_measure = (self.current_beat / 4.0).floor() as u32; // 4/4 time
+
+        self.update_intensity();
+        self.schedule_motifs(root_freq);
+    }
+
+    /// Update global intensity based on elapsed time (circadian/ultradian logic)
+    fn update_intensity(&mut self) {
+        let elapsed = self.current_time as f32; // Cast to f32 for intensity calcs
+        self.intensity = if elapsed < 300.0 {
+            // Warm up (0-5 min): Ramp 0.0 -> 0.5
+            elapsed / 300.0 * 0.5
+        } else if elapsed < 1200.0 {
+            // Deep work (5-20 min): Ramp 0.5 -> 1.0
+            0.5 + ((elapsed - 300.0) / 900.0) * 0.5
+        } else {
+            // After 20 min, slowly decrease
+            (1.0 - ((elapsed - 1200.0) / 600.0)).max(0.2)
+        };
+    }
 
     /// Schedule motifs probabilistically based on intensity
     fn schedule_motifs(&mut self, root_freq: f32) {

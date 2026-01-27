@@ -193,28 +193,24 @@ impl DspEngine {
                 // Sub voice: Sine wave one octave down for body
                 let sub = vnet.push(Box::new((var(&f) * 0.5) >> sine()));
                 
-                // Texture: Noise passed through a very narrow bandpass tracking the frequency
-                let texture = vnet.push(Box::new(pink() >> bandpass_hz(400.0, 10.0)));
-                
-                // Filter LFO: slow movement
-                let lfo = vnet.push(Box::new(sine_hz(0.13) * 300.0 + 700.0));
-                let lp = vnet.push(Box::new(lowpass_q(1.5))); // More resonant
+                // Filter LFO: slow movement (200Hz to 800Hz)
+                let lfo = vnet.push(Box::new(sine_hz(0.13) * 300.0 + 500.0));
+                let lp = vnet.push(Box::new(lowpass_q(1.0))); // Gentle resonance
                 
                 vnet.connect(osc1, 0, lp, 0);
                 vnet.connect(osc2, 0, lp, 0);
                 vnet.connect(osc3, 0, lp, 0);
                 vnet.connect(sub, 0, lp, 0);
-                vnet.connect(texture, 0, lp, 0);
                 vnet.connect(lfo, 0, lp, 1);
                 
                 vnet.pipe_output(lp);
-                vnet * 0.25 // Reduce individual osc gain to avoid clipping
+                vnet * 0.1 // Much lower gain to prevent chord distortion
             };
 
-            let v1 = make_osc(freqs[0].clone()) * 0.4;
-            let v2 = make_osc(freqs[1].clone()) * 0.4;
-            let v3 = make_osc(freqs[2].clone()) * 0.4;
-            let v4 = make_osc(freqs[3].clone()) * 0.4;
+            let v1 = make_osc(freqs[0].clone()) * 0.5;
+            let v2 = make_osc(freqs[1].clone()) * 0.5;
+            let v3 = make_osc(freqs[2].clone()) * 0.5;
+            let v4 = make_osc(freqs[3].clone()) * 0.5;
             
             v1 + v2 + v3 + v4
         };
