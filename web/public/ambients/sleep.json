@@ -14,7 +14,9 @@
     "type": "Brown",
     "filters": [
       { "type": "lowpass", "freq": 200.0 }
-    ]
+    ],
+    "file": "sounds/nature/white-rain-white.mp3",
+    "level": 0.15
   },
   "musical": {
     "enabled": true,

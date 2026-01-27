@@ -14,7 +14,9 @@
     "type": "Pink",
     "filters": [
       { "type": "lowpass", "freq": 400.0 }
-    ]
+    ],
+    "file": "sounds/nature/pink-garage-water.mp3",
+    "level": 0.3
   },
   "musical": {
     "enabled": true,
