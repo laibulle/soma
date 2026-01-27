@@ -6,3 +6,7 @@ members = [
     "ios",
     "wasm",
 ]
+
+# Optimize dependencies even in debug builds (crucial for real-time audio)
+[profile.dev.package."*"]
+opt-level = 3

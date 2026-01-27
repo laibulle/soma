@@ -66,6 +66,8 @@ impl DspEngine {
         _chord_interval: f64, // Deprecated, controlled by AI
         modulation_depth: f64,
         music_level: f64,
+        atmosphere_enabled: bool,
+        entrainment_enabled: bool,
     ) -> Self {
         // Shared parameters for real-time control
         // Default to first chord or C Major
@@ -108,6 +110,8 @@ impl DspEngine {
             sparkle_gate.clone(),
             mod_depth_shared.clone(),
             music_shared.clone(),
+            atmosphere_enabled,
+            entrainment_enabled,
         );
 
         let mut engine = Self {
@@ -151,6 +155,8 @@ impl DspEngine {
             scene.musical.chord_interval_sec,
             scene.entrainment.modulation_depth,
             scene.musical.base_level,
+            scene.atmosphere.enabled,
+            scene.entrainment.enabled,
         );
         
         engine
@@ -167,6 +173,8 @@ impl DspEngine {
         sparkle_gate: Shared,
         mod_depth: Shared,
         music_level: Shared,
+        atmosphere_enabled: bool,
+        entrainment_enabled: bool,
     ) -> Box<dyn AudioUnit> {
         // =====================================================================
         // LAYER 1: ATMOSPHERE (Stereo Filtered noise)
@@ -174,8 +182,8 @@ impl DspEngine {
         // Pink noise with independent seeds for true stereo width
         // Filtered: Highpass 100Hz (remove mud) -> Lowpass 400Hz (warmth)
         let atm_filter = highpass_hz(100.0, 1.0) >> lowpole_hz(400.0) >> lowpole_hz(350.0);
-        let atmosphere = (pink() >> atm_filter.clone()) | (pink() >> atm_filter);
-        let atmosphere = atmosphere * 0.5;
+        let atm_gain = if atmosphere_enabled { 0.5 } else { 0.0 };
+        let atmosphere = ((pink() >> atm_filter.clone()) | (pink() >> atm_filter)) * atm_gain;
 
         // =====================================================================
         // LAYER 2: HARMONIC PADS (Rich Analog-style Pad) with Dual Voice Crossfade
@@ -204,7 +212,7 @@ impl DspEngine {
                 vnet.connect(lfo, 0, lp, 1);
                 
                 vnet.pipe_output(lp);
-                vnet * 0.2 // Slightly more gain per voice
+                vnet * 0.4 // Boosted gain per voice (was 0.2)
             };
 
             // Create 4 voices with different LFO rates and pan them
@@ -259,7 +267,11 @@ impl DspEngine {
         let q = 0.707;
 
         // Modulator: Sine LFO scaled by depth
-        let modulator = sine_hz(beat_freq) * var(&mod_depth) * 0.5 + (1.0 - var(&mod_depth) * 0.5);
+        // If entrainment disabled, force depth to 0 (effectively 1.0 amplitude)
+        let entrainment_gain = if entrainment_enabled { 1.0 } else { 0.0 };
+        let effective_mod_depth = var(&mod_depth) * entrainment_gain;
+
+        let modulator = sine_hz(beat_freq) * effective_mod_depth.clone() * 0.5 + (1.0 - effective_mod_depth * 0.5);
         let modulator_stereo = modulator.clone() | modulator;
 
         // 1. Low/Mid Band (<1000Hz) -> Modulated
@@ -288,8 +300,9 @@ impl DspEngine {
         // =====================================================================
         // BINAURAL CARRIER (subtle background)
         // =====================================================================
-        let binaural_left = sine_hz(carrier_freq - beat_freq / 2.0) * 0.02;
-        let binaural_right = sine_hz(carrier_freq + beat_freq / 2.0) * 0.02;
+        let binaural_gain = if entrainment_enabled { 0.02 } else { 0.0 };
+        let binaural_left = sine_hz(carrier_freq - beat_freq / 2.0) * binaural_gain;
+        let binaural_right = sine_hz(carrier_freq + beat_freq / 2.0) * binaural_gain;
         let binaural_stereo = binaural_left | binaural_right;
 
         // =====================================================================

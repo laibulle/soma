@@ -14,10 +14,16 @@ pub struct Scene {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EntrainmentConfig {
+    #[serde(default = "default_true")]
+    pub enabled: bool,
     pub carrier_hz: f64,
     pub beat_hz: f64,
     pub wave_type: BrainwaveType,
     pub modulation_depth: f64,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -200,6 +206,7 @@ impl Scene {
             description: "Standard beta entrainment for focus.".to_string(),
             tags: vec!["focus".to_string(), "beta".to_string()],
             entrainment: EntrainmentConfig {
+                enabled: true,
                 carrier_hz: 200.0,
                 beat_hz: 16.0,
                 wave_type: BrainwaveType::Beta,

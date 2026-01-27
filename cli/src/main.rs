@@ -16,12 +16,16 @@ struct Cli {
     /// Volume (0.0 to 1.0)
     #[arg(short, long, default_value_t = 0.5)]
     volume: f32,
+
+    /// Play only the musical layer (disable atmosphere and entrainment)
+    #[arg(long, default_value_t = false)]
+    musical_only: bool,
 }
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
 
-    let scene = if let Some(path) = cli.input {
+    let mut scene = if let Some(path) = cli.input {
         if path.to_str() == Some("-") {
             read_scene_from_stdin()?
         } else {
@@ -36,6 +40,17 @@ fn main() -> Result<()> {
         println!("No input provided. Using default Focus scene.");
         Scene::default_focus()
     };
+
+    if cli.musical_only {
+        println!("Mode: Musical Only (Atmosphere & Entrainment Disabled)");
+        scene.atmosphere.enabled = false;
+        scene.entrainment.enabled = false;
+        scene.sparkle.enabled = false; // Also disable sparkles for pure musical chords? 
+                                       // The prompt said "play only this section" referring to "musical".
+                                       // Sparkle is separate "sparkle" section.
+                                       // Let's assume musical-only means ONLY "musical" section.
+                                       // So yes, disable sparkle too.
+    }
 
     println!("SOMA - Neural Entrainment Audio Generator");
     println!("=========================================");
