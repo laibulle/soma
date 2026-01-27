@@ -58,6 +58,9 @@
   "sparkle": {
     "enabled": false,
     "scale": [],
-    "interval_range": []
+    "interval_range": [
+      0.0,
+      0.0
+    ]
   }
 }
