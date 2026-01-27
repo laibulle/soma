@@ -2,15 +2,39 @@
 
 import { useEffect, useState, useRef } from "react";
 import type { SomaPlayer } from "soma-wasm";
-import { SCENES, Scene } from "../data/scenes";
+import { SCENE_FILES, Scene } from "../data/scenes";
 
 export default function SomaController() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isReady, setIsReady] = useState(false);
-  const [selectedScene, setSelectedScene] = useState<Scene>(SCENES[0]);
+  const [scenes, setScenes] = useState<Scene[]>([]);
+  const [selectedScene, setSelectedScene] = useState<Scene | null>(null);
   const playerRef = useRef<SomaPlayer | null>(null);
 
+  // Load Scenes
+  useEffect(() => {
+    const loadScenes = async () => {
+      try {
+        const loadedScenes = await Promise.all(
+          SCENE_FILES.map(async (file) => {
+            const res = await fetch(`/ambients/${file}`);
+            if (!res.ok) throw new Error(`Failed to load ${file}`);
+            return await res.json() as Scene;
+          })
+        );
+        setScenes(loadedScenes);
+        if (loadedScenes.length > 0) {
+          setSelectedScene(loadedScenes[0]);
+        }
+      } catch (err) {
+        console.error("Failed to load scenes:", err);
+      }
+    };
+    loadScenes();
+  }, []);
+
+  // Load WASM
   useEffect(() => {
     const loadWasm = async () => {
       try {
@@ -43,9 +67,6 @@ export default function SomaController() {
     
     setIsLoading(true);
     try {
-      // If already playing, stop first? 
-      // Depending on implementation, play_scene_json might handle restart.
-      // But let's be safe.
       if (isPlaying) {
         playerRef.current.stop();
       }
@@ -71,7 +92,7 @@ export default function SomaController() {
     if (isPlaying) {
       stopScene();
     } else {
-      playScene(selectedScene);
+      if (selectedScene) playScene(selectedScene);
     }
   };
 
@@ -82,13 +103,21 @@ export default function SomaController() {
     }
   };
 
+  if (!selectedScene) {
+    return (
+      <div className="flex items-center justify-center w-full h-64 text-slate-400">
+        Loading scenes...
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col md:flex-row gap-8 w-full max-w-4xl">
       {/* Scene Selector */}
       <div className="flex-1 flex flex-col gap-4">
         <h3 className="text-xl font-semibold text-slate-200 px-2">Scenes</h3>
         <div className="grid gap-3">
-          {SCENES.map((scene) => (
+          {scenes.map((scene) => (
             <button
               key={scene.id}
               onClick={() => handleSceneSelect(scene)}
