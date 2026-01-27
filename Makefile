@@ -12,6 +12,11 @@ build-wasm: update-ambiances
 
 build-xcframework:
 	./build_xcframework.sh
-	./install_xcframework.sh Soma26-iOS/
+	./install_ios_lib.sh Soma26-iOS/
+
+add-arch:
+	rustup target add aarch64-apple-darwin
+	rustup target add aarch64-apple-ios
+	rustup target add aarch64-apple-ios-sim
 
 .PHONY: update-ambiances build-xcframework

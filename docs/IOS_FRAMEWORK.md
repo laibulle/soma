@@ -11,6 +11,7 @@ This guide details how to build the `soma-ios` Rust crate as a static library, g
     rustup target add aarch64-apple-ios-sim  # For iOS Simulator (Apple Silicon)
     rustup target add x86_64-apple-ios       # For iOS Simulator (Intel)
     rustup target add aarch64-apple-darwin   # For macOS (Apple Silicon)
+    rustup target add x86_64-apple-darwin    # For macOS (Intel)
     ```
 3.  **UniFFI Bindgen**: No global installation is required. The project includes a local binary wrapper to ensure version compatibility.
 
