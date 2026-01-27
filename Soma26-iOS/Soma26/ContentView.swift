@@ -71,10 +71,12 @@ class PlayerViewModel: ObservableObject {
             let audioSession = AVAudioSession.sharedInstance()
             
             // Configure for playback with AirPlay support
+            // Using .longFormAudio policy for continuous audio apps (meditation/focus)
             try audioSession.setCategory(
                 .playback,
                 mode: .default,
-                options: [.allowAirPlay, .allowBluetooth, .allowBluetoothA2DP]
+                policy: .longFormAudio,
+                options: []
             )
             
             // Activate the audio session
@@ -88,10 +90,10 @@ class PlayerViewModel: ObservableObject {
                 object: audioSession
             )
             
-            print("Audio session configured successfully")
+            print("✅ AVAudioSession configured successfully with .longFormAudio policy")
             logCurrentAudioRoute()
         } catch {
-            print("Failed to configure audio session: \(error)")
+            print("❌ Failed to configure audio session: \(error)")
         }
     }
     
