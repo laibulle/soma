@@ -399,6 +399,22 @@ fileprivate class UniffiHandleMap<T> {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterFloat: FfiConverterPrimitive {
+    typealias FfiType = Float
+    typealias SwiftType = Float
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Float {
+        return try lift(readFloat(&buf))
+    }
+
+    public static func write(_ value: Float, into buf: inout [UInt8]) {
+        writeFloat(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterString: FfiConverter {
     typealias SwiftType = String
     typealias FfiType = RustBuffer
@@ -442,7 +458,9 @@ fileprivate struct FfiConverterString: FfiConverter {
 
 public protocol SomaPlayerProtocol : AnyObject {
     
-    func playDefaultFocus() throws 
+    func playDefaultFocus(volume: Float) throws 
+    
+    func playScene(jsonConfig: String, volume: Float) throws 
     
     func stop() 
     
@@ -505,8 +523,17 @@ public convenience init() {
     
 
     
-open func playDefaultFocus()throws  {try rustCallWithError(FfiConverterTypePlayerError.lift) {
-    uniffi_soma_ios_fn_method_somaplayer_play_default_focus(self.uniffiClonePointer(),$0
+open func playDefaultFocus(volume: Float)throws  {try rustCallWithError(FfiConverterTypePlayerError.lift) {
+    uniffi_soma_ios_fn_method_somaplayer_play_default_focus(self.uniffiClonePointer(),
+        FfiConverterFloat.lower(volume),$0
+    )
+}
+}
+    
+open func playScene(jsonConfig: String, volume: Float)throws  {try rustCallWithError(FfiConverterTypePlayerError.lift) {
+    uniffi_soma_ios_fn_method_somaplayer_play_scene(self.uniffiClonePointer(),
+        FfiConverterString.lower(jsonConfig),
+        FfiConverterFloat.lower(volume),$0
     )
 }
 }
@@ -576,6 +603,8 @@ public enum PlayerError {
 
     
     
+    case InvalidConfiguration(String
+    )
     case PlaybackFailed(String
     )
 }
@@ -594,7 +623,10 @@ public struct FfiConverterTypePlayerError: FfiConverterRustBuffer {
         
 
         
-        case 1: return .PlaybackFailed(
+        case 1: return .InvalidConfiguration(
+            try FfiConverterString.read(from: &buf)
+            )
+        case 2: return .PlaybackFailed(
             try FfiConverterString.read(from: &buf)
             )
 
@@ -609,8 +641,13 @@ public struct FfiConverterTypePlayerError: FfiConverterRustBuffer {
 
         
         
-        case let .PlaybackFailed(v1):
+        case let .InvalidConfiguration(v1):
             writeInt(&buf, Int32(1))
+            FfiConverterString.write(v1, into: &buf)
+            
+        
+        case let .PlaybackFailed(v1):
+            writeInt(&buf, Int32(2))
             FfiConverterString.write(v1, into: &buf)
             
         }
@@ -641,7 +678,10 @@ private var initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
-    if (uniffi_soma_ios_checksum_method_somaplayer_play_default_focus() != 12493) {
+    if (uniffi_soma_ios_checksum_method_somaplayer_play_default_focus() != 49145) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_soma_ios_checksum_method_somaplayer_play_scene() != 16442) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_soma_ios_checksum_method_somaplayer_stop() != 38800) {

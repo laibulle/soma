@@ -74,7 +74,44 @@ class PlayerViewModel: ObservableObject {
     
     func playFocus() {
         do {
-            try player.playDefaultFocus()
+            let jsonConfig = """
+                     {
+                       "id": "creativity_flow_01",
+                       "name": "Creative Flow",
+                       "description": "Theta waves (6Hz) for insight and creative visualization. Rich, jazzy harmonies.",
+                       "tags": ["creativity", "theta", "flow", "art"],
+                       "entrainment": {
+                         "carrier_hz": 180.0,
+                         "beat_hz": 6.0,
+                         "wave_type": "Theta",
+                         "modulation_depth": 0.35
+                       },
+                       "atmosphere": {
+                         "enabled": true,
+                         "type": "Pink",
+                         "filters": [
+                           { "type": "lowpass", "freq": 500.0 }
+                         ]
+                       },
+                       "musical": {
+                         "enabled": true,
+                         "base_level": 0.6,
+                         "chord_interval_sec": 8.0,
+                         "progression": [
+                           [146.83, 174.61, 220.00, 261.63],
+                           [98.00, 123.47, 146.83, 174.61],
+                           [130.81, 164.81, 196.00, 246.94],
+                           [87.31, 110.00, 130.81, 164.81]
+                         ]
+                       },
+                       "sparkle": {
+                         "enabled": true,
+                         "scale": [329.63, 392.00, 440.00, 493.88, 523.25, 659.25, 783.99],
+                         "interval_range": [3.0, 6.0]
+                       }
+                     }
+            """
+            try player.playScene(jsonConfig: jsonConfig, volume: 0.5)
             isPlaying = true
             startTimer()
         } catch {

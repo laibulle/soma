@@ -269,7 +269,12 @@ void*_Nonnull uniffi_soma_ios_fn_constructor_somaplayer_new(RustCallStatus *_Non
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_SOMA_IOS_FN_METHOD_SOMAPLAYER_PLAY_DEFAULT_FOCUS
 #define UNIFFI_FFIDEF_UNIFFI_SOMA_IOS_FN_METHOD_SOMAPLAYER_PLAY_DEFAULT_FOCUS
-void uniffi_soma_ios_fn_method_somaplayer_play_default_focus(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_soma_ios_fn_method_somaplayer_play_default_focus(void*_Nonnull ptr, float volume, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_SOMA_IOS_FN_METHOD_SOMAPLAYER_PLAY_SCENE
+#define UNIFFI_FFIDEF_UNIFFI_SOMA_IOS_FN_METHOD_SOMAPLAYER_PLAY_SCENE
+void uniffi_soma_ios_fn_method_somaplayer_play_scene(void*_Nonnull ptr, RustBuffer json_config, float volume, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_SOMA_IOS_FN_METHOD_SOMAPLAYER_STOP
@@ -560,6 +565,12 @@ void ffi_soma_ios_rust_future_complete_void(uint64_t handle, RustCallStatus *_No
 #ifndef UNIFFI_FFIDEF_UNIFFI_SOMA_IOS_CHECKSUM_METHOD_SOMAPLAYER_PLAY_DEFAULT_FOCUS
 #define UNIFFI_FFIDEF_UNIFFI_SOMA_IOS_CHECKSUM_METHOD_SOMAPLAYER_PLAY_DEFAULT_FOCUS
 uint16_t uniffi_soma_ios_checksum_method_somaplayer_play_default_focus(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_SOMA_IOS_CHECKSUM_METHOD_SOMAPLAYER_PLAY_SCENE
+#define UNIFFI_FFIDEF_UNIFFI_SOMA_IOS_CHECKSUM_METHOD_SOMAPLAYER_PLAY_SCENE
+uint16_t uniffi_soma_ios_checksum_method_somaplayer_play_scene(void
     
 );
 #endif
