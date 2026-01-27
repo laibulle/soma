@@ -5,17 +5,37 @@ This guide details how to build the `soma-ios` Rust crate as a static library, g
 ## Prerequisites
 
 1.  **Rust Toolchain**: Ensure you have Rust installed.
-2.  **iOS Targets**: Install the iOS build targets for Rust.
+2.  **Apple Targets**: Install the build targets for Rust.
     ```bash
     rustup target add aarch64-apple-ios      # For physical iOS devices
     rustup target add aarch64-apple-ios-sim  # For iOS Simulator (Apple Silicon)
     rustup target add x86_64-apple-ios       # For iOS Simulator (Intel)
+    rustup target add aarch64-apple-darwin   # For macOS (Apple Silicon)
     ```
 3.  **UniFFI Bindgen**: No global installation is required. The project includes a local binary wrapper to ensure version compatibility.
 
 ## Building the Library
 
-To build the library for a physical iOS device (arm64):
+### All Targets (Recommended)
+
+Use the build script to compile for iOS device, iOS simulator, and macOS, then package everything into a single XCFramework:
+
+```bash
+./build_xcframework.sh
+# or
+make build-xcframework
+```
+
+This builds for:
+- `aarch64-apple-ios` — physical iOS devices
+- `aarch64-apple-ios-sim` — iOS Simulator (Apple Silicon)
+- `aarch64-apple-darwin` — macOS (Apple Silicon)
+
+The resulting XCFramework and Swift bindings are placed in `ios_dist/`.
+
+### Single Target (Manual)
+
+To build only for a physical iOS device (arm64):
 
 ```bash
 cargo build -p soma-ios --release --target aarch64-apple-ios
@@ -24,9 +44,11 @@ cargo build -p soma-ios --release --target aarch64-apple-ios
 The resulting static library will be located at:
 `target/aarch64-apple-ios/release/libsoma_ios.a`
 
-### Universal Binary (Optional but Recommended)
+For macOS:
 
-For development comfort (supporting both Simulator and Device), it is recommended to create a universal binary (xcframework) or manually `lipo` libraries together. For simplicity in this guide, we will focus on the device target or a single simulator target.
+```bash
+cargo build -p soma-ios --release --target aarch64-apple-darwin
+```
 
 ## Generating Swift Bindings
 

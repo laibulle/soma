@@ -6,4 +6,7 @@ update-ambiances:
 build-wasm: update-ambiances
 	cd web && npm run build:wasm
 
-.PHONY: update-ambiances
+build-xcframework:
+	./build_xcframework.sh
+
+.PHONY: update-ambiances build-xcframework

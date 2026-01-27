@@ -16,6 +16,10 @@
 		16ED9D8D2F283DFE00C6CC29 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D8C2F283DFE00C6CC29 /* AVFoundation.framework */; };
 		16ED9DEC2F295DB600C6CC29 /* SomaIos.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */; };
 		16ED9DED2F295DC600C6CC29 /* SomaIos.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */; };
+		16ED9DF52F2961B800C6CC29 /* soma_ios.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16ED9D7F2F283CDB00C6CC29 /* soma_ios.swift */; };
+		16ED9DF72F2961E600C6CC29 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9DF62F2961E600C6CC29 /* AVFoundation.framework */; };
+		16ED9DF92F2961EC00C6CC29 /* CoreAudio.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9DF82F2961EC00C6CC29 /* CoreAudio.framework */; };
+		16ED9DFB2F2961F600C6CC29 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9DFA2F2961F600C6CC29 /* AudioToolbox.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -75,6 +79,9 @@
 		16ED9DB92F29592200C6CC29 /* Soma26 macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Soma26 macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		16ED9DC52F29592300C6CC29 /* Soma26 macOSTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Soma26 macOSTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		16ED9DCF2F29592300C6CC29 /* Soma26 macOSUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Soma26 macOSUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		16ED9DF62F2961E600C6CC29 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk/System/Library/Frameworks/AVFoundation.framework; sourceTree = DEVELOPER_DIR; };
+		16ED9DF82F2961EC00C6CC29 /* CoreAudio.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreAudio.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk/System/Library/Frameworks/CoreAudio.framework; sourceTree = DEVELOPER_DIR; };
+		16ED9DFA2F2961F600C6CC29 /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk/System/Library/Frameworks/AudioToolbox.framework; sourceTree = DEVELOPER_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -154,6 +161,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				16ED9DFB2F2961F600C6CC29 /* AudioToolbox.framework in Frameworks */,
+				16ED9DF92F2961EC00C6CC29 /* CoreAudio.framework in Frameworks */,
+				16ED9DF72F2961E600C6CC29 /* AVFoundation.framework in Frameworks */,
 				16ED9DED2F295DC600C6CC29 /* SomaIos.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -216,7 +226,10 @@
 		16ED9D842F283D3B00C6CC29 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				16ED9DFA2F2961F600C6CC29 /* AudioToolbox.framework */,
+				16ED9DF82F2961EC00C6CC29 /* CoreAudio.framework */,
 				16ED9D8C2F283DFE00C6CC29 /* AVFoundation.framework */,
+				16ED9DF62F2961E600C6CC29 /* AVFoundation.framework */,
 				16ED9D8A2F283DF400C6CC29 /* AudioToolbox.framework */,
 				16ED9D882F283DEA00C6CC29 /* CoreAudio.framework */,
 			);
@@ -493,6 +506,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				16ED9DF52F2961B800C6CC29 /* soma_ios.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

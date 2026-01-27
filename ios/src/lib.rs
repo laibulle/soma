@@ -94,7 +94,7 @@ impl SomaPlayer {
                 if let Some(device) = host.output_devices().ok().and_then(|mut devices| {
                     devices.find(|d| d.name().ok().as_deref() == Some(&name))
                 }) {
-                     play_scene_on_device(scene, volume, &device)
+                     play_scene_on_device(scene, volume, &device, None)
                 } else {
                      // Fallback to default if preferred not found, or error out?
                      // For robustness, let's error so user knows
