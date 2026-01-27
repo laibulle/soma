@@ -182,7 +182,7 @@ impl DspEngine {
         // =====================================================================
         // Helper to create a rich oscillator voice
         let make_voice_bank = |freqs: &[Shared; 4]| {
-            let make_osc = |f: Shared| {
+            let make_osc = |f: Shared, lfo_rate: f32| {
                 let mut vnet = Net::new(0, 1);
                 
                 // Main voices: Detuned Sawtooths
@@ -193,9 +193,9 @@ impl DspEngine {
                 // Sub voice: Sine wave one octave down for body
                 let sub = vnet.push(Box::new((var(&f) * 0.5) >> sine()));
                 
-                // Filter LFO: slow movement (200Hz to 800Hz)
-                let lfo = vnet.push(Box::new(sine_hz(0.13) * 300.0 + 500.0));
-                let lp = vnet.push(Box::new(lowpass_q(1.0))); // Gentle resonance
+                // Filter LFO: slow movement (400Hz to 1200Hz)
+                let lfo = vnet.push(Box::new(sine_hz(lfo_rate) * 400.0 + 800.0));
+                let lp = vnet.push(Box::new(lowpass_q(1.0))); 
                 
                 vnet.connect(osc1, 0, lp, 0);
                 vnet.connect(osc2, 0, lp, 0);
@@ -204,13 +204,14 @@ impl DspEngine {
                 vnet.connect(lfo, 0, lp, 1);
                 
                 vnet.pipe_output(lp);
-                vnet * 0.1 // Much lower gain to prevent chord distortion
+                vnet * 0.2 // Slightly more gain per voice
             };
 
-            let v1 = make_osc(freqs[0].clone()) * 0.5;
-            let v2 = make_osc(freqs[1].clone()) * 0.5;
-            let v3 = make_osc(freqs[2].clone()) * 0.5;
-            let v4 = make_osc(freqs[3].clone()) * 0.5;
+            // Create 4 voices with different LFO rates and pan them
+            let v1 = make_osc(freqs[0].clone(), 0.11) >> pan(-0.6);
+            let v2 = make_osc(freqs[1].clone(), 0.13) >> pan(0.6);
+            let v3 = make_osc(freqs[2].clone(), 0.17) >> pan(-0.2);
+            let v4 = make_osc(freqs[3].clone(), 0.19) >> pan(0.2);
             
             v1 + v2 + v3 + v4
         };
@@ -218,23 +219,12 @@ impl DspEngine {
         let bank_a = make_voice_bank(&freqs_a);
         let bank_b = make_voice_bank(&freqs_b);
 
-        // Crossfade Logic (Equal Power ideally, but Linear is okay for pads)
-        // mix = A * (1-t) + B * t
         let t = var(&crossfader);
-        
-        // To save CPU, we might want to avoid running both full banks always, 
-        // but fundsp graphs are static. We rely on the fact that unused branches 
-        // might be optimized or just accept the CPU load (it's rust, it's fast).
-        // A better crossfade for constant power:
-        // A * cos(t * pi/2) + B * sin(t * pi/2)
-        // We'll use a simple linear mix for now to ensure stability.
-        
-        let pad_mix_mono = (bank_a * (1.0 - t.clone())) + (bank_b * t);
+        let t_stereo = t.clone() | t;
+        let pad_stereo = (bank_a * (1.0 - t_stereo.clone())) + (bank_b * t_stereo);
 
-        // Convert mono pad to stereo with subtle chorus/widening
-        let chorus_l = chorus(0, 0.0, 0.01, 0.2); 
-        let chorus_r = chorus(1, 0.0, 0.012, 0.2); 
-        let pad_stereo = (pad_mix_mono.clone() >> chorus_l) | (pad_mix_mono >> chorus_r);
+        // Since pad_stereo is now already stereo, we just add the chorus/widening on top
+        let pad_stereo = pad_stereo >> (chorus(0, 0.0, 0.01, 0.2) | chorus(1, 0.0, 0.012, 0.2));
 
         // =====================================================================
         // LAYER 3: SPARKLE (FM Bell)
@@ -247,7 +237,7 @@ impl DspEngine {
         
         let sparkle = ((sparkle_f + modulator) >> sine())
             * gate_env
-            * 0.25; 
+            * 0.4; // Slightly boosted for clarity
             
         let sparkle_stereo = sparkle.clone() | sparkle;
 
@@ -256,57 +246,56 @@ impl DspEngine {
         // =====================================================================
         let music_gain = var(&music_level);
         let music_gain_stereo = music_gain.clone() | music_gain;
-        let source_stereo = atmosphere * 0.8 + pad_stereo * music_gain_stereo; 
+        // Atmosphere reduced significantly to let chords shine
+        let source_stereo = atmosphere * 0.05 + pad_stereo * music_gain_stereo; 
 
         // =====================================================================
         // SPECTRAL GATING & MODULATION (Stereo)
         // =====================================================================
-        // Split into 3 bands: Low (<200Hz), Mid (200-1000Hz), High (>1000Hz)
+        // Brain.fm Strategy: Modulate Low/Mid frequencies, keep Highs steady to avoid roughness.
+        // We split at 1000Hz to preserve air, but avoid splitting at 200Hz to protect chords.
         
-        let split_freq_low = 200.0;
-        let split_freq_high = 1000.0;
+        let split_freq = 1000.0;
+        let q = 0.707;
 
+        // Modulator: Sine LFO scaled by depth
         let modulator = sine_hz(beat_freq) * var(&mod_depth) * 0.5 + (1.0 - var(&mod_depth) * 0.5);
         let modulator_stereo = modulator.clone() | modulator;
 
-        let q = 0.707;
+        // 1. Low/Mid Band (<1000Hz) -> Modulated
+        // We use a lowpass filter. Chords (150-300Hz) will pass through here safely.
+        let band_lower = lowpass_hz(split_freq, q) | lowpass_hz(split_freq, q);
+        let band_lower_mod = band_lower * modulator_stereo;
         
-        // 1. Low Band (Stereo)
-        let band_low = lowpass_hz(split_freq_low, q) | lowpass_hz(split_freq_low, q);
+        // 2. High Band (>1000Hz) -> Unmodulated
+        let band_upper = highpass_hz(split_freq, q) | highpass_hz(split_freq, q);
         
-        // 2. Mid Band (Stereo) -> Modulated
-        let band_mid_filter = (highpass_hz(split_freq_low, q) >> lowpass_hz(split_freq_high, q)) 
-                            | (highpass_hz(split_freq_low, q) >> lowpass_hz(split_freq_high, q));
-        let band_mid = band_mid_filter * modulator_stereo;
-        
-        // 3. High Band (Stereo)
-        let band_high = highpass_hz(split_freq_high, q) | highpass_hz(split_freq_high, q);
-        
+        // Sum bands using a Net to handle routing correctly (Split 2->2+2 and Sum 2+2->2)
         let mut net = Net::new(2, 2);
-        let id_low = net.push(Box::new(band_low));
-        let id_mid = net.push(Box::new(band_mid));
-        let id_high = net.push(Box::new(band_high));
+        let id_lower = net.push(Box::new(band_lower_mod));
+        let id_upper = net.push(Box::new(band_upper));
         
-        net.pipe_input(id_low);
-        net.pipe_input(id_mid);
-        net.pipe_input(id_high);
+        // Route Input (Stereo) to both bands
+        net.pipe_input(id_lower);
+        net.pipe_input(id_upper);
         
-        net.pipe_output(id_low);
-        net.pipe_output(id_mid);
-        net.pipe_output(id_high);
+        // Route both bands to Output (Stereo) - Net sums them
+        net.pipe_output(id_lower);
+        net.pipe_output(id_upper);
         
         let processed_stereo = source_stereo >> net;
 
         // =====================================================================
         // BINAURAL CARRIER (subtle background)
         // =====================================================================
-        let binaural_left = sine_hz(carrier_freq - beat_freq / 2.0) * 0.06;
-        let binaural_right = sine_hz(carrier_freq + beat_freq / 2.0) * 0.06;
+        let binaural_left = sine_hz(carrier_freq - beat_freq / 2.0) * 0.02;
+        let binaural_right = sine_hz(carrier_freq + beat_freq / 2.0) * 0.02;
         let binaural_stereo = binaural_left | binaural_right;
 
         // =====================================================================
         // FINAL MIX & SPATIALIZATION
         // =====================================================================
+        // Mix processed pads/atmos with Sparkle (unmodulated) and Binaural
         let mix_stereo = processed_stereo + sparkle_stereo + binaural_stereo;
 
         // Final Polish: Reverb + Limiter
@@ -349,10 +338,13 @@ impl DspEngine {
         // 4. Process Generated Motifs
         while let Some(motif) = self.session_manager.pop_motif() {
             match motif {
-                Motif::Pad { root: _, chord, duration: _ } => {
+                Motif::Pad { root: _, chord, duration } => {
+                    println!(" [DSP] New Chord: {:?} (Duration: {:.1}s)", chord, duration);
+                    
                     // Trigger Crossfade
                     match self.active_voice {
                         ActiveVoice::A => {
+                            println!(" [DSP] Switching to Voice B (Crossfading 0.0 -> 1.0)");
                             // Currently A, Switch to B
                             self.voice_b_freqs[0].set(chord[0]);
                             self.voice_b_freqs[1].set(chord[1]);
@@ -363,6 +355,7 @@ impl DspEngine {
                             self.active_voice = ActiveVoice::B;
                         },
                         ActiveVoice::B => {
+                            println!(" [DSP] Switching to Voice A (Crossfading 1.0 -> 0.0)");
                             // Currently B, Switch to A
                             self.voice_a_freqs[0].set(chord[0]);
                             self.voice_a_freqs[1].set(chord[1]);
@@ -375,6 +368,7 @@ impl DspEngine {
                     }
                 },
                 Motif::Sparkle { freq, velocity: _, start_time: _ } => {
+                    println!(" [DSP] Sparkle Triggered: {:.1} Hz", freq);
                     self.sparkle_freq.set(freq);
                     self.sparkle_gate.set(1.0); 
                     self.sparkle_note_duration = 3.0; 
