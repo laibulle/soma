@@ -1,6 +1,7 @@
 import SwiftUI
 import Combine
 import AVFoundation
+import AVKit
 import MediaPlayer
 
 struct ContentView: View {
@@ -56,6 +57,19 @@ class PlayerViewModel: ObservableObject {
     init() {
         // Initialize with current system volume
         volume = Double(AVAudioSession.sharedInstance().outputVolume)
+        
+        // Configure audio session for AirPlay
+        configureAudioSession()
+    }
+    
+    private func configureAudioSession() {
+        do {
+            let audioSession = AVAudioSession.sharedInstance()
+            try audioSession.setCategory(.playback, mode: .default, options: [.allowAirPlay, .allowBluetooth, .allowBluetoothA2DP])
+            try audioSession.setActive(true)
+        } catch {
+            print("Failed to configure audio session: \(error)")
+        }
     }
     
     func playFocus() {
@@ -340,20 +354,16 @@ struct ControlsView: View {
                     .buttonStyle(ScaleButtonStyle())
                 }
                 
-                // Settings placeholder button (for symmetry)
-                Button {
-                    // Add settings functionality later
-                } label: {
-                    Image(systemName: "gearshape.fill")
-                        .font(.system(size: 24))
-                        .foregroundStyle(.white)
+                // AirPlay button
+                ZStack {
+                    Circle()
+                        .fill(.ultraThinMaterial)
                         .frame(width: 60, height: 60)
-                        .background {
-                            Circle()
-                                .fill(.ultraThinMaterial)
-                        }
+                    
+                    AirPlayButton()
+                        .frame(width: 44, height: 44)
                 }
-                .buttonStyle(ScaleButtonStyle())
+                .frame(width: 60, height: 60)
             }
         }
     }
@@ -437,6 +447,35 @@ struct ScaleButtonStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.9 : 1.0)
             .animation(.spring(response: 0.3, dampingFraction: 0.6), value: configuration.isPressed)
+    }
+}
+
+// MARK: - AirPlay Button
+struct AirPlayButton: UIViewRepresentable {
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let routePickerView = AVRoutePickerView()
+        routePickerView.backgroundColor = .clear
+        routePickerView.activeTintColor = .white
+        routePickerView.tintColor = .white.withAlphaComponent(0.8)
+        
+        // Set priority for AirPlay and Bluetooth
+        routePickerView.prioritizesVideoDevices = false
+        
+        // Enable user interaction
+        routePickerView.isUserInteractionEnabled = true
+        
+        // Customize the button appearance
+        if let button = routePickerView.subviews.first(where: { $0 is UIButton }) as? UIButton {
+            button.tintColor = .white
+        }
+        
+        return routePickerView
+    }
+    
+    func updateUIView(_ uiView: AVRoutePickerView, context: Context) {
+        // Update tint colors if needed
+        uiView.activeTintColor = .white
+        uiView.tintColor = .white.withAlphaComponent(0.8)
     }
 }
 
