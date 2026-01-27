@@ -59,7 +59,7 @@ SOMA includes a `soma-ios` crate that exposes the core audio engine to iOS via U
 ### Quick Start
 ```bash
 # Focus mode (default)
-cargo run --release --bin soma -- creative.json
+cargo run --release --bin soma -- ambients/creative.json
 ```
 
 ### Command Line Options
@@ -93,21 +93,6 @@ Options:
           Print help
 ```
 
-### Examples
-
-```bash
-# Deep focus session with beta waves
-cargo run --release -- --mode focus --volume 0.4
-
-# Meditation with custom alpha frequency
-cargo run --release -- --mode relax --beat 9.5 --noise-type brown
-
-# Sleep mode with delta waves and brown noise
-cargo run --release -- --mode sleep --noise-type brown --volume 0.2
-
-# Creative flow state with theta waves
-cargo run --release -- --mode creativity --volume 0.35
-```
 
 ## Preset Modes
 
