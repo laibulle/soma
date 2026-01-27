@@ -2,34 +2,55 @@
   "id": "sleep_deep_01",
   "name": "Deep Sleep",
   "description": "Delta waves (2.5Hz) for restorative sleep. Minimal melodic movement and dark timbre.",
-  "tags": ["sleep", "delta", "rest", "night"],
+  "tags": [
+    "sleep",
+    "delta",
+    "rest",
+    "night"
+  ],
   "entrainment": {
     "carrier_hz": 150.0,
     "beat_hz": 2.5,
     "wave_type": "Delta",
-    "modulation_depth": 0.15
+    "modulation_depth": 0.3
   },
   "atmosphere": {
     "enabled": true,
     "type": "Brown",
     "filters": [
-      { "type": "lowpass", "freq": 200.0 }
+      {
+        "type": "lowpass",
+        "freq": 200.0
+      }
     ],
-    "file": "sounds/nature/white-rain-white.mp3",
-    "level": 0.15
+    "file": "sounds/nature/brown-noise-soft.mp3",
+    "level": 0.03
   },
   "musical": {
     "enabled": true,
-    "base_level": 0.2,
+    "base_level": 0.8,
     "chord_interval_sec": 30.0,
     "progression": [
-      ["C2", "E2", "G2", "C3"],
-      ["E2", "G2", "B2", "E3"]
+      [
+        "C2",
+        "E2",
+        "G2",
+        "C3"
+      ],
+      [
+        "E2",
+        "G2",
+        "B2",
+        "E3"
+      ]
     ]
   },
   "sparkle": {
     "enabled": false,
     "scale": [],
-    "interval_range": [0.0, 0.0]
+    "interval_range": [
+      0.0,
+      0.0
+    ]
   }
 }

@@ -22,7 +22,9 @@
         "type": "lowpass",
         "freq": 500.0
       }
-    ]
+    ],
+    "file": "sounds/nature/green-water-drop.mp3",
+    "level": 0.05
   },
   "musical": {
     "enabled": true,
