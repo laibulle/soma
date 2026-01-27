@@ -8,8 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		16ED9D822F283CDB00C6CC29 /* soma_ios.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16ED9D7F2F283CDB00C6CC29 /* soma_ios.swift */; };
-		16ED9D852F283D3B00C6CC29 /* SomaIos.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */; };
-		16ED9D862F283D3B00C6CC29 /* SomaIos.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		16ED9D892F283DEA00C6CC29 /* CoreAudio.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D882F283DEA00C6CC29 /* CoreAudio.framework */; };
 		16ED9D8B2F283DF400C6CC29 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D8A2F283DF400C6CC29 /* AudioToolbox.framework */; };
 		16ED9D8D2F283DFE00C6CC29 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D8C2F283DFE00C6CC29 /* AVFoundation.framework */; };
@@ -20,6 +18,7 @@
 		16ED9DFB2F2961F600C6CC29 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9DFA2F2961F600C6CC29 /* AudioToolbox.framework */; };
 		16ED9E542F296DFA00C6CC29 /* SomaIos.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */; };
 		16ED9E552F296FFB00C6CC29 /* SomaIos.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */; };
+		16ED9E562F29848900C6CC29 /* SomaIos.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -60,7 +59,6 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
-				16ED9D862F283D3B00C6CC29 /* SomaIos.xcframework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -135,10 +133,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				16ED9E562F29848900C6CC29 /* SomaIos.xcframework in Frameworks */,
 				16ED9D8D2F283DFE00C6CC29 /* AVFoundation.framework in Frameworks */,
 				16ED9D8B2F283DF400C6CC29 /* AudioToolbox.framework in Frameworks */,
 				16ED9D892F283DEA00C6CC29 /* CoreAudio.framework in Frameworks */,
-				16ED9D852F283D3B00C6CC29 /* SomaIos.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -691,7 +689,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LIBRARY_SEARCH_PATHS = "$(PROJECT_DIR)/SomaLib/**";
 				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = "-lsoma_ios";
 				PRODUCT_BUNDLE_IDENTIFIER = dev.base59.Soma26;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -724,7 +724,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LIBRARY_SEARCH_PATHS = "$(PROJECT_DIR)/SomaLib/**";
 				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = "-lsoma_ios";
 				PRODUCT_BUNDLE_IDENTIFIER = dev.base59.Soma26;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
