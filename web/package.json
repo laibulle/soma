@@ -4,9 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
+    "prepare": "rustup target add wasm32-unknown-unknown",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "build:soma-wasm": "cd ../wasm && wasm-pack build --target web --out-dir ../web/soma-wasm-pkg",
+    "build:all": "npm run prepare && npm run build:soma-wasm && npm run build"
   },
   "dependencies": {
     "next": "16.1.5",
