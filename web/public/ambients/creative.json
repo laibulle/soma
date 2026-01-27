@@ -2,7 +2,12 @@
   "id": "creativity_flow_01",
   "name": "Creative Flow",
   "description": "Theta waves (6Hz) for insight and creative visualization. Rich, jazzy harmonies.",
-  "tags": ["creativity", "theta", "flow", "art"],
+  "tags": [
+    "creativity",
+    "theta",
+    "flow",
+    "art"
+  ],
   "entrainment": {
     "carrier_hz": 180.0,
     "beat_hz": 6.0,
@@ -13,7 +18,10 @@
     "enabled": true,
     "type": "Pink",
     "filters": [
-      { "type": "lowpass", "freq": 500.0 }
+      {
+        "type": "lowpass",
+        "freq": 500.0
+      }
     ]
   },
   "musical": {
@@ -21,15 +29,35 @@
     "base_level": 0.6,
     "chord_interval_sec": 8.0,
     "progression": [
-      ["D3", "F3", "A3", "C4"],
-      ["G2", "B2", "D3", "F3"],
-      ["C3", "E3", "G3", "B3"],
-      ["F2", "A2", "C3", "E3"]
+      [
+        "D3",
+        "F3",
+        "A3",
+        "C4"
+      ],
+      [
+        "G2",
+        "B2",
+        "D3",
+        "F3"
+      ],
+      [
+        "C3",
+        "E3",
+        "G3",
+        "B3"
+      ],
+      [
+        "F2",
+        "A2",
+        "C3",
+        "E3"
+      ]
     ]
   },
   "sparkle": {
-    "enabled": true,
-    "scale": ["E4", "G4", "A4", "B4", "C5", "E5", "G5"],
-    "interval_range": [3.0, 6.0]
+    "enabled": false,
+    "scale": [],
+    "interval_range": []
   }
 }
