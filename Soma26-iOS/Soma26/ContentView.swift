@@ -73,45 +73,13 @@ class PlayerViewModel: ObservableObject {
     }
     
     func playFocus() {
+        guard let jsonConfig = selectedActivity.loadSceneJSON() else {
+            print("Error: Could not load scene configuration for \(selectedActivity.rawValue)")
+            return
+        }
+        
         do {
-            let jsonConfig = """
-                     {
-                       "id": "creativity_flow_01",
-                       "name": "Creative Flow",
-                       "description": "Theta waves (6Hz) for insight and creative visualization. Rich, jazzy harmonies.",
-                       "tags": ["creativity", "theta", "flow", "art"],
-                       "entrainment": {
-                         "carrier_hz": 180.0,
-                         "beat_hz": 6.0,
-                         "wave_type": "Theta",
-                         "modulation_depth": 0.35
-                       },
-                       "atmosphere": {
-                         "enabled": true,
-                         "type": "Pink",
-                         "filters": [
-                           { "type": "lowpass", "freq": 500.0 }
-                         ]
-                       },
-                       "musical": {
-                         "enabled": true,
-                         "base_level": 0.6,
-                         "chord_interval_sec": 8.0,
-                         "progression": [
-                           [146.83, 174.61, 220.00, 261.63],
-                           [98.00, 123.47, 146.83, 174.61],
-                           [130.81, 164.81, 196.00, 246.94],
-                           [87.31, 110.00, 130.81, 164.81]
-                         ]
-                       },
-                       "sparkle": {
-                         "enabled": true,
-                         "scale": [329.63, 392.00, 440.00, 493.88, 523.25, 659.25, 783.99],
-                         "interval_range": [3.0, 6.0]
-                       }
-                     }
-            """
-            try player.playScene(jsonConfig: jsonConfig, volume: 0.5)
+            try player.playScene(jsonConfig: jsonConfig, volume: Float(volume))
             isPlaying = true
             startTimer()
         } catch {
@@ -132,15 +100,19 @@ class PlayerViewModel: ObservableObject {
     }
     
     private func updateVolume() {
-        // Note: Direct system volume control is restricted on iOS
-        // This sets the MPVolumeView volume programmatically
-        // For actual app volume control, you need to add a volume parameter
-        // to the Rust SomaPlayer.playDefaultFocus() method
-        
-        DispatchQueue.main.async {
-            let volumeView = MPVolumeView()
-            if let slider = volumeView.subviews.first(where: { $0 is UISlider }) as? UISlider {
-                slider.value = Float(self.volume)
+        // If playing, restart with new volume
+        if isPlaying {
+            let wasPlaying = isPlaying
+            let currentActivity = selectedActivity
+            let currentTime = sessionTime
+            
+            // Stop current playback
+            player.stop()
+            
+            // Restart with new volume
+            if wasPlaying, let jsonConfig = currentActivity.loadSceneJSON() {
+                try? player.playScene(jsonConfig: jsonConfig, volume: Float(volume))
+                sessionTime = currentTime // Preserve session time
             }
         }
     }
@@ -181,6 +153,25 @@ enum FocusActivity: String, CaseIterable {
         case .study: return .green
         case .relax: return .cyan
         }
+    }
+    
+    var jsonFileName: String {
+        switch self {
+        case .deepWork: return "focus"
+        case .creative: return "creative"
+        case .study: return "sleep"
+        case .relax: return "relax"
+        }
+    }
+    
+    func loadSceneJSON() -> String? {
+        guard let url = Bundle.main.url(forResource: jsonFileName, withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let jsonString = String(data: data, encoding: .utf8) else {
+            print("Failed to load \(jsonFileName).json")
+            return nil
+        }
+        return jsonString
     }
 }
 
