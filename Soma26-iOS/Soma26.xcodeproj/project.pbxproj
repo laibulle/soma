@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		16ED9D822F283CDB00C6CC29 /* soma_ios.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16ED9D7F2F283CDB00C6CC29 /* soma_ios.swift */; };
+		16ED9D832F283CDB00C6CC29 /* SomaIos.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		16ED9D572F28388F00C6CC29 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -27,6 +32,8 @@
 		16ED9D492F28388E00C6CC29 /* Soma26.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Soma26.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		16ED9D562F28388F00C6CC29 /* Soma26Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Soma26Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		16ED9D602F28388F00C6CC29 /* Soma26UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Soma26UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		16ED9D7F2F283CDB00C6CC29 /* soma_ios.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = soma_ios.swift; sourceTree = "<group>"; };
+		16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = SomaIos.xcframework; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -52,6 +59,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				16ED9D832F283CDB00C6CC29 /* SomaIos.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -79,6 +87,7 @@
 				16ED9D592F28388F00C6CC29 /* Soma26Tests */,
 				16ED9D632F28388F00C6CC29 /* Soma26UITests */,
 				16ED9D4A2F28388E00C6CC29 /* Products */,
+				16ED9D812F283CDB00C6CC29 /* SomaLib */,
 			);
 			sourceTree = "<group>";
 		};
@@ -90,6 +99,15 @@
 				16ED9D602F28388F00C6CC29 /* Soma26UITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		16ED9D812F283CDB00C6CC29 /* SomaLib */ = {
+			isa = PBXGroup;
+			children = (
+				16ED9D7F2F283CDB00C6CC29 /* soma_ios.swift */,
+				16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */,
+			);
+			path = SomaLib;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -236,6 +254,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				16ED9D822F283CDB00C6CC29 /* soma_ios.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
