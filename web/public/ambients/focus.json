@@ -2,7 +2,12 @@
   "id": "focus_deep_work_01",
   "name": "Deep Work Flow",
   "description": "High-beta entrainment for intense concentration with minimal melodic distraction.",
-  "tags": ["focus", "beta", "productivity", "coding"],
+  "tags": [
+    "focus",
+    "beta",
+    "productivity",
+    "coding"
+  ],
   "entrainment": {
     "carrier_hz": 200.0,
     "beat_hz": 16.0,
@@ -13,23 +18,39 @@
     "enabled": true,
     "type": "Pink",
     "filters": [
-      { "type": "lowpass", "freq": 400.0 }
+      {
+        "type": "lowpass",
+        "freq": 400.0
+      }
     ],
-    "file": "sounds/nature/pink-garage-water.mp3",
-    "level": 0.3
+    "file": "sounds/nature/white-rainy-day-in-town-with-birds-singing-194011.mp3",
+    "level": 0.05
   },
   "musical": {
     "enabled": true,
     "base_level": 0.3,
     "chord_interval_sec": 20.0,
     "progression": [
-      ["C2", "E2", "G2", "C3"],
-      ["A2", "C3", "E3", "G3"]
+      [
+        "C2",
+        "E2",
+        "G2",
+        "C3"
+      ],
+      [
+        "A2",
+        "C3",
+        "E3",
+        "G3"
+      ]
     ]
   },
   "sparkle": {
     "enabled": false,
     "scale": [],
-    "interval_range": [10.0, 20.0]
+    "interval_range": [
+      10.0,
+      20.0
+    ]
   }
 }
