@@ -1,0 +1,35 @@
+{
+  "id": "relax_meditation_01",
+  "name": "Deep Relaxation",
+  "description": "Alpha waves (10Hz) for calm awareness and meditation. Slower harmonic rhythm.",
+  "tags": ["relax", "alpha", "meditation", "calm"],
+  "entrainment": {
+    "carrier_hz": 200.0,
+    "beat_hz": 10.0,
+    "wave_type": "Alpha",
+    "modulation_depth": 0.3
+  },
+  "atmosphere": {
+    "enabled": true,
+    "type": "Pink",
+    "filters": [
+      { "type": "lowpass", "freq": 300.0 }
+    ]
+  },
+  "musical": {
+    "enabled": true,
+    "base_level": 0.5,
+    "chord_interval_sec": 12.0,
+    "progression": [
+      [87.31, 110.00, 130.81, 164.81],
+      [130.81, 164.81, 196.00, 246.94],
+      [110.00, 130.81, 164.81, 196.00],
+      [98.00, 123.47, 146.83, 185.00]
+    ]
+  },
+  "sparkle": {
+    "enabled": true,
+    "scale": [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33],
+    "interval_range": [4.0, 8.0]
+  }
+}

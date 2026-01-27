@@ -109,6 +109,7 @@
 		16ED9D402F28388E00C6CC29 = {
 			isa = PBXGroup;
 			children = (
+				16ED9D8E2F28463100C6CC29 /* Ambiants */,
 				16ED9D4B2F28388E00C6CC29 /* Soma26 */,
 				16ED9D592F28388F00C6CC29 /* Soma26Tests */,
 				16ED9D632F28388F00C6CC29 /* Soma26UITests */,
@@ -145,6 +146,13 @@
 				16ED9D882F283DEA00C6CC29 /* CoreAudio.framework */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		16ED9D8E2F28463100C6CC29 /* Ambiants */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Ambiants;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
