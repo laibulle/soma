@@ -16,3 +16,5 @@ Cargo.lock
 Thumbs.db
 
 ios_dist/
+.vercel
+.env*.local
