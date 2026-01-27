@@ -5,6 +5,7 @@ members = [
     "cli",
     "ios",
     "wasm",
+    "stream",
 ]
 
 # Optimize dependencies even in debug builds (crucial for real-time audio)
