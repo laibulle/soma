@@ -62,17 +62,79 @@ class PlayerViewModel: ObservableObject {
         configureAudioSession()
     }
     
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+    
     private func configureAudioSession() {
         do {
             let audioSession = AVAudioSession.sharedInstance()
-            try audioSession.setCategory(.playback, mode: .default, options: [.allowAirPlay, .allowBluetooth, .allowBluetoothA2DP])
-            try audioSession.setActive(true)
+            
+            // Configure for playback with AirPlay support
+            try audioSession.setCategory(
+                .playback,
+                mode: .default,
+                options: [.allowAirPlay, .allowBluetooth, .allowBluetoothA2DP]
+            )
+            
+            // Activate the audio session
+            try audioSession.setActive(true, options: [])
+            
+            // Listen for route changes
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(handleRouteChange),
+                name: AVAudioSession.routeChangeNotification,
+                object: audioSession
+            )
+            
+            print("Audio session configured successfully")
+            logCurrentAudioRoute()
         } catch {
             print("Failed to configure audio session: \(error)")
         }
     }
     
+    @objc private func handleRouteChange(notification: Notification) {
+        guard let userInfo = notification.userInfo,
+              let reasonValue = userInfo[AVAudioSessionRouteChangeReasonKey] as? UInt,
+              let reason = AVAudioSession.RouteChangeReason(rawValue: reasonValue) else {
+            return
+        }
+        
+        print("Audio route changed: \(reason)")
+        logCurrentAudioRoute()
+        
+        // If route changes while playing, might need to restart playback
+        if isPlaying {
+            switch reason {
+            case .newDeviceAvailable, .oldDeviceUnavailable:
+                // Route changed, audio should automatically route to new device
+                print("Route changed while playing - audio routing updated")
+            default:
+                break
+            }
+        }
+    }
+    
+    private func logCurrentAudioRoute() {
+        let session = AVAudioSession.sharedInstance()
+        let currentRoute = session.currentRoute
+        print("Current audio route:")
+        for output in currentRoute.outputs {
+            print("  - Output: \(output.portName) (\(output.portType.rawValue))")
+        }
+    }
+    
     func playFocus() {
+        // Ensure audio session is active before playing
+        do {
+            try AVAudioSession.sharedInstance().setActive(true)
+            logCurrentAudioRoute()
+        } catch {
+            print("Failed to activate audio session: \(error)")
+        }
+        
         guard let jsonConfig = selectedActivity.loadSceneJSON() else {
             print("Error: Could not load scene configuration for \(selectedActivity.rawValue)")
             return
@@ -82,6 +144,7 @@ class PlayerViewModel: ObservableObject {
             try player.playScene(jsonConfig: jsonConfig, volume: Float(volume))
             isPlaying = true
             startTimer()
+            print("Started playing \(selectedActivity.rawValue)")
         } catch {
             print("Error playing: \(error)")
         }
