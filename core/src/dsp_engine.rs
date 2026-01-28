@@ -246,10 +246,10 @@ impl DspEngine {
         let melody_f = var(&melody_freq);
         
         let (attack, decay, mod_level, timbre_sine) = match melody_config.instrument.as_str() {
-            "marimba" => (0.01, 0.5, 0.5, true),
-            "glass" => (0.01, 2.0, 2.0, false),
-            "soft_sine" => (0.2, 3.0, 0.0, true),
-            _ => (0.05, 1.0, 1.0, false),
+            "marimba" => (0.05, 0.5, 0.5, true), // Swell: 0.01 -> 0.05
+            "glass" => (0.1, 2.0, 2.0, false),   // Swell: 0.01 -> 0.1
+            "soft_sine" => (0.3, 3.0, 0.0, true), // Even softer
+            _ => (0.1, 1.0, 1.0, false),
         };
 
         let gate_env = var(&melody_gate) >> adsr_live(attack, 0.1, 0.8, decay);
@@ -269,7 +269,7 @@ impl DspEngine {
 
         // Use configured volume (default 0.5) * gain correction (0.3)
         let vol = melody_config.volume as f32 * 0.3;
-        let melody_filtered = melody_final * vol >> lowpass_hz(4000.0, 1.0);
+        let melody_filtered = melody_final * vol >> lowpass_hz(2000.0, 1.0);
         let melody_stereo = melody_filtered.clone() | melody_filtered;
 
         // =====================================================================
