@@ -7,7 +7,8 @@ use clap::Parser;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use fundsp::hacker::*;
 use harmonic_grammar::{GeneratorConfig, PitchClass, Progression, ProgressionGenerator};
-use rand::Rng;
+use rand::{Rng, SeedableRng};
+use rand::seq::SliceRandom;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -24,11 +25,11 @@ struct Args {
     length: usize,
 
     /// Beats per minute
-    #[arg(short, long, default_value_t = 80)]
+    #[arg(short, long, default_value_t = 60)]
     bpm: u32,
 
     /// Beats per chord
-    #[arg(short = 'c', long, default_value_t = 4)]
+    #[arg(short = 'c', long, default_value_t = 32)]
     beats_per_chord: u32,
 
     /// Random seed (for reproducibility)
@@ -42,6 +43,14 @@ struct Args {
     /// Generate new progression every N bars
     #[arg(short = 'r', long, default_value_t = 4)]
     regenerate_bars: u32,
+
+    /// Enable melody layer
+    #[arg(short = 'm', long, default_value_t = false)]
+    melody: bool,
+
+    /// Melody note interval in beats
+    #[arg(long, default_value_t = 4.0)]
+    melody_interval: f32,
 }
 
 /// Shared state between audio thread and main thread
@@ -54,6 +63,12 @@ struct GenerativeState {
     last_regeneration: Instant,
     generator: ProgressionGenerator,
     tonic: PitchClass,
+    // Melody state
+    melody_enabled: bool,
+    melody_interval: Duration,
+    last_melody_time: Instant,
+    current_melody_note: Option<f32>,
+    melody_rng: rand::rngs::StdRng,
 }
 
 impl GenerativeState {
@@ -64,10 +79,14 @@ impl GenerativeState {
         regenerate_bars: u32,
         generator: ProgressionGenerator,
         tonic: PitchClass,
+        melody_enabled: bool,
+        melody_interval_beats: f32,
+        seed: u64,
     ) -> Self {
         let beat_duration = Duration::from_secs_f64(60.0 / bpm as f64);
         let chord_duration = beat_duration * beats_per_chord;
         let regenerate_interval = chord_duration * (4 * regenerate_bars); // 4 beats per bar
+        let melody_interval = Duration::from_secs_f64((60.0 / bpm as f64) * melody_interval_beats as f64);
 
         GenerativeState {
             progression,
@@ -78,6 +97,11 @@ impl GenerativeState {
             last_regeneration: Instant::now(),
             generator,
             tonic,
+            melody_enabled,
+            melody_interval,
+            last_melody_time: Instant::now(),
+            current_melody_note: None,
+            melody_rng: rand::rngs::StdRng::seed_from_u64(seed),
         }
     }
 
@@ -112,6 +136,71 @@ impl GenerativeState {
     fn current_chord_name(&self) -> String {
         self.progression.chords[self.current_chord_index].to_string()
     }
+
+    fn update_melody(&mut self) -> bool {
+        if !self.melody_enabled {
+            return false;
+        }
+
+        let now = Instant::now();
+        if now.duration_since(self.last_melody_time) >= self.melody_interval {
+            self.last_melody_time = now;
+
+            // Generate a new melody note from the current chord or pentatonic scale
+            let chord_freqs = self.current_chord_frequencies();
+
+            // Use pentatonic scale based on tonic for more melodic variety
+            let pentatonic_notes = self.get_pentatonic_notes();
+
+            // Mix chord tones and scale tones (60% chord, 40% scale)
+            let note = if self.melody_rng.gen::<f32>() < 0.6 {
+                // Choose from chord tones
+                *chord_freqs.choose(&mut self.melody_rng).unwrap_or(&440.0)
+            } else {
+                // Choose from pentatonic scale
+                *pentatonic_notes.choose(&mut self.melody_rng).unwrap_or(&440.0)
+            };
+
+            // Transpose to higher octave for melody
+            let melody_note = note * 2.0;
+            self.current_melody_note = Some(melody_note);
+
+            return true;
+        }
+
+        false
+    }
+
+    fn get_pentatonic_notes(&self) -> Vec<f32> {
+        // Pentatonic major scale: 1, 2, 3, 5, 6
+        let tonic_freq = match self.tonic {
+            PitchClass::C => 261.63,
+            PitchClass::Db => 277.18,
+            PitchClass::D => 293.66,
+            PitchClass::Eb => 311.13,
+            PitchClass::E => 329.63,
+            PitchClass::F => 349.23,
+            PitchClass::Gb => 369.99,
+            PitchClass::G => 392.00,
+            PitchClass::Ab => 415.30,
+            PitchClass::A => 440.00,
+            PitchClass::Bb => 466.16,
+            PitchClass::B => 493.88,
+        };
+
+        // Pentatonic intervals: 1, 9/8, 5/4, 3/2, 5/3
+        vec![
+            tonic_freq,
+            tonic_freq * 9.0/8.0,
+            tonic_freq * 5.0/4.0,
+            tonic_freq * 3.0/2.0,
+            tonic_freq * 5.0/3.0,
+            // Add next octave
+            tonic_freq * 2.0,
+            tonic_freq * 2.0 * 9.0/8.0,
+            tonic_freq * 2.0 * 5.0/4.0,
+        ]
+    }
 }
 
 /// Creates a simple pad synth for a chord
@@ -137,6 +226,23 @@ fn create_pad_synth(frequencies: &[f32]) -> Box<dyn AudioUnit> {
         >> reverb_stereo(40.0, 3.0, 0.5)
         >> limiter_stereo(0.5, 5.0)
         * 0.4;
+
+    Box::new(synth)
+}
+
+/// Creates a melody synth for a single note
+fn create_melody_synth(frequency: f32) -> Box<dyn AudioUnit> {
+    // Bell-like melody sound with sine waves
+    let synth = (
+        // Main sine tone
+        sine_hz(frequency) * 0.25
+        // Harmonic overtone for brightness
+        + sine_hz(frequency * 2.0) * 0.08
+        + sine_hz(frequency * 3.0) * 0.04
+    ) >> lowpole_hz(3000.0)
+    >> split::<U2>()
+    >> reverb_stereo(20.0, 2.0, 0.4)
+    * 0.15;
 
     Box::new(synth)
 }
@@ -203,6 +309,9 @@ fn main() -> Result<()> {
         args.regenerate_bars,
         generator,
         tonic,
+        args.melody,
+        args.melody_interval,
+        seed,
     )));
 
     // Setup audio output
@@ -235,6 +344,9 @@ fn main() -> Result<()> {
     let crossfade_samples = (sample_rate * crossfade_duration) as usize;
     let mut crossfade_counter = 0;
 
+    // For melody
+    let mut melody_synth: Option<Box<dyn AudioUnit>> = None;
+
     // Audio callback
     let stream = match config.sample_format() {
         cpal::SampleFormat::F32 => device.build_output_stream(
@@ -243,7 +355,10 @@ fn main() -> Result<()> {
                 for frame in data.chunks_mut(2) {
                     // Check if chord changed
                     let mut state_lock = state_clone.lock().unwrap();
-                    if state_lock.update() {
+                    let chord_changed = state_lock.update();
+                    let melody_changed = state_lock.update_melody();
+
+                    if chord_changed {
                         let new_freqs = state_lock.current_chord_frequencies();
                         let chord_name = state_lock.current_chord_name();
                         drop(state_lock);
@@ -258,6 +373,17 @@ fn main() -> Result<()> {
                         crossfade_counter = 0;
 
                         println!("🎵 → {}", chord_name);
+                    } else if melody_changed {
+                        let melody_note = state_lock.current_melody_note;
+                        drop(state_lock);
+
+                        // Create new melody synth
+                        if let Some(freq) = melody_note {
+                            let mut new_melody = create_melody_synth(freq);
+                            new_melody.reset();
+                            new_melody.set_sample_rate(sample_rate);
+                            melody_synth = Some(new_melody);
+                        }
                     } else {
                         drop(state_lock);
                     }
@@ -287,8 +413,16 @@ fn main() -> Result<()> {
                         current_synth.get_stereo()
                     };
 
-                    frame[0] = left as f32;
-                    frame[1] = right as f32;
+                    // Mix in melody if present
+                    let (final_left, final_right) = if let Some(ref mut melody) = melody_synth {
+                        let melody_sample = melody.get_stereo();
+                        (left + melody_sample.0, right + melody_sample.1)
+                    } else {
+                        (left, right)
+                    };
+
+                    frame[0] = final_left as f32;
+                    frame[1] = final_right as f32;
                 }
             },
             |err| eprintln!("Audio stream error: {}", err),
