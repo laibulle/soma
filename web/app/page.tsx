@@ -16,9 +16,9 @@ export default async function Home() {
         <SomaController locale={locale} />
       </main>
       <InstallPWA locale={locale} />
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center text-slate-500 text-sm">
+      <footer className="row-start-3 flex flex-col gap-4 items-center justify-center text-slate-500 text-sm">
         <p>
-          {t.craftedWithLove}{" "}
+          © 2026 — {t.craftedWithLove}{" "}
           <a
             href="https://www.base59.dev"
             target="_blank"
@@ -28,13 +28,15 @@ export default async function Home() {
             Base59
           </a>
         </p>
-        <a
-          href="/privacy"
-          className="text-slate-500 hover:text-slate-300 transition-colors"
-        >
-          {t.privacy}
-        </a>
-        <ScienceExplanation locale={locale} />
+        <div className="flex gap-6 items-center">
+          <a
+            href="/privacy"
+            className="text-slate-500 hover:text-slate-300 transition-colors"
+          >
+            {t.privacy}
+          </a>
+          <ScienceExplanation locale={locale} />
+        </div>
       </footer>
     </div>
   );
