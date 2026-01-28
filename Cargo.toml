@@ -6,6 +6,8 @@ members = [
     "ios",
     "wasm",
     "stream",
+    "harmonic-grammar",
+    "experimental",
 ]
 
 # Optimize dependencies even in debug builds (crucial for real-time audio)
