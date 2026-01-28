@@ -1,4 +1,5 @@
 import SomaController from "./components/SomaPlayer";
+import InstallPWA from "./components/InstallPWA";
 
 export default function Home() {
   return (
@@ -6,6 +7,7 @@ export default function Home() {
       <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
         <SomaController />
       </main>
+      <InstallPWA />
       <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center text-slate-500 text-sm">
         <p>
           Crafted with love ❤️ by{" "}

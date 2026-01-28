@@ -17,6 +17,18 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Soma",
   description: "Brain stimulation through music.",
+  icons: {
+    apple: "/favicon/apple-touch-icon.png",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Soma",
+  },
+};
+
+export const viewport = {
+  themeColor: "#000000",
 };
 
 export default function RootLayout({
@@ -48,6 +60,27 @@ export default function RootLayout({
           />
         </noscript>
         {children}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function() {
+                  console.log('Registering Service Worker...');
+                  navigator.serviceWorker.register('/sw.js').then(
+                    function(registration) {
+                      console.log('Service Worker registration successful with scope: ', registration.scope);
+                    },
+                    function(err) {
+                      console.error('Service Worker registration failed: ', err);
+                    }
+                  );
+                });
+              } else {
+                console.warn('Service Workers are not supported in this browser.');
+              }
+            `,
+          }}
+        />
       </body>
     </html>
   );
