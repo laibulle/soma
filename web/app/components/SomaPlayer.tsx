@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import type { SomaPlayer } from "soma-wasm";
 import { SCENE_FILES, Scene } from "../data/scenes";
 import { Locale, translations } from "../data/translations";
@@ -16,6 +16,7 @@ export default function SomaController({ locale }: { locale: Locale }) {
   const [selectedScene, setSelectedScene] = useState<Scene | null>(null);
   const [isSceneMenuOpen, setIsSceneMenuOpen] = useState(false);
   const playerRef = useRef<SomaPlayer | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   
   const t = translations[locale];
 
@@ -68,14 +69,28 @@ export default function SomaController({ locale }: { locale: Locale }) {
     };
   }, []);
 
-  const playScene = async (scene: Scene) => {
+  const stopScene = useCallback(() => {
+    if (!playerRef.current) return;
+    playerRef.current.stop();
+    setIsPlaying(false);
+
+    if (audioRef.current) {
+      audioRef.current.pause();
+    }
+    
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.playbackState = 'paused';
+    }
+  }, []);
+
+  const playScene = useCallback(async (scene: Scene) => {
     if (!playerRef.current) return;
     
     setIsLoading(true);
     try {
-      if (isPlaying) {
-        playerRef.current.stop();
-      }
+      // Use the functional update or local variable to avoid stale isPlaying
+      playerRef.current.stop();
+      if (audioRef.current) audioRef.current.pause();
       
       let atmosphereData: Uint8Array | undefined = undefined;
 
@@ -97,6 +112,25 @@ export default function SomaController({ locale }: { locale: Locale }) {
 
       await playerRef.current.play_scene_json(JSON.stringify(scene), atmosphereData);
       setIsPlaying(true);
+      
+      // Play hidden silent audio to trigger MediaSession 'playing' state
+      if (audioRef.current) {
+        audioRef.current.play().catch(e => console.warn("Silent audio play failed:", e));
+      }
+
+      // Update System Media Controls
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: scene.name,
+          artist: 'Soma',
+          album: scene.description,
+          artwork: [
+            { src: '/favicon/web-app-manifest-192x192.png', sizes: '192x192', type: 'image/png' },
+            { src: '/favicon/web-app-manifest-512x512.png', sizes: '512x512', type: 'image/png' },
+          ]
+        });
+        navigator.mediaSession.playbackState = 'playing';
+      }
     } catch (e) {
       console.error("Playback failed:", e);
       alert("Playback failed: " + e);
@@ -104,13 +138,17 @@ export default function SomaController({ locale }: { locale: Locale }) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const stopScene = () => {
-    if (!playerRef.current) return;
-    playerRef.current.stop();
-    setIsPlaying(false);
-  };
+  useEffect(() => {
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.setActionHandler('play', () => {
+        if (selectedScene) playScene(selectedScene);
+      });
+      navigator.mediaSession.setActionHandler('pause', stopScene);
+      navigator.mediaSession.setActionHandler('stop', stopScene);
+    }
+  }, [selectedScene, playScene, stopScene]);
 
   const handleTogglePlay = () => {
     if (isPlaying) {
@@ -140,6 +178,15 @@ export default function SomaController({ locale }: { locale: Locale }) {
     <div className="w-full max-w-lg relative px-4">
       
       <InstallPWA locale={locale} />
+
+      {/* Hidden audio to keep MediaSession alive */}
+      <audio 
+        ref={audioRef} 
+        loop 
+        playsInline
+        src="data:audio/wav;base64,UklGRigAAABXQVZFRm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAP8A/w=="
+        className="hidden"
+      />
 
       {/* Player Card */}
       <div className="relative flex flex-col items-center gap-8 p-8 md:p-10 bg-slate-900/90 backdrop-blur-sm rounded-[2.5rem] shadow-2xl border border-slate-800/50">
