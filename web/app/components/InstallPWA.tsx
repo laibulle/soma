@@ -7,16 +7,13 @@ export default function InstallPWA() {
   const [isInstallable, setIsInstallable] = useState(false);
 
   useEffect(() => {
-    console.log('InstallPWA component mounted');
     // Check if already installed
     if (window.matchMedia('(display-mode: standalone)').matches) {
-      console.log('App is already running in standalone mode');
       setIsInstallable(false);
       return;
     }
 
     const handleBeforeInstallPrompt = (e: Event) => {
-      console.log('beforeinstallprompt event fired');
       // Prevent the mini-infobar from appearing on mobile
       e.preventDefault();
       // Stash the event so it can be triggered later.
@@ -26,7 +23,6 @@ export default function InstallPWA() {
     };
 
     const handleAppInstalled = () => {
-      console.log('PWA was installed');
       setDeferredPrompt(null);
       setIsInstallable(false);
     };
@@ -49,12 +45,6 @@ export default function InstallPWA() {
     // Wait for the user to respond to the prompt
     const { outcome } = await deferredPrompt.userChoice;
     
-    if (outcome === 'accepted') {
-      console.log('User accepted the install prompt');
-    } else {
-      console.log('User dismissed the install prompt');
-    }
-
     // We've used the prompt, and can't use it again
     setDeferredPrompt(null);
     setIsInstallable(false);
@@ -64,29 +54,29 @@ export default function InstallPWA() {
     return null;
   }
 
-  console.log('Rendering the install button');
-
   return (
-    <button
-      onClick={handleInstallClick}
-      className="fixed bottom-8 right-8 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-6 rounded-full shadow-2xl transition-all transform hover:scale-110 active:scale-95 z-[9999] flex items-center gap-2 border-4 border-yellow-400"
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] animate-in fade-in slide-in-from-top-4 duration-500">
+      <button
+        onClick={handleInstallClick}
+        className="flex items-center gap-2 px-4 py-2 bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-full text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 hover:border-indigo-500/50 transition-all shadow-xl shadow-black/20"
       >
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-        <polyline points="7 10 12 15 17 10" />
-        <line x1="12" x2="12" y1="15" y2="3" />
-      </svg>
-      Install Soma
-    </button>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" x2="12" y1="15" y2="3" />
+        </svg>
+        Install Soma App
+      </button>
+    </div>
   );
 }

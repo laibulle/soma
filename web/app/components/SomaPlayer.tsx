@@ -10,6 +10,7 @@ export default function SomaController() {
   const [isReady, setIsReady] = useState(false);
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [selectedScene, setSelectedScene] = useState<Scene | null>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const playerRef = useRef<SomaPlayer | null>(null);
 
   // Load Scenes
@@ -73,23 +74,16 @@ export default function SomaController() {
       
       let atmosphereData: Uint8Array | undefined = undefined;
 
-      // Fetch atmosphere file if defined
-      // We assume the file path in scene (e.g., "sounds/nature/rain.mp3") 
-      // is accessible relative to the public folder.
       if (scene.atmosphere && scene.atmosphere.enabled && scene.atmosphere.file) {
            try {
-               // Ensure path starts with / if not present (assuming public root)
                const path = scene.atmosphere.file.startsWith('/') 
                    ? scene.atmosphere.file 
                    : `/${scene.atmosphere.file}`;
                    
-               console.log(`Fetching atmosphere: ${path}`);
                const res = await fetch(path);
                if (res.ok) {
                    const buffer = await res.arrayBuffer();
                    atmosphereData = new Uint8Array(buffer);
-               } else {
-                   console.warn(`Failed to fetch atmosphere file: ${path} (${res.status})`);
                }
            } catch (err) {
                console.warn("Error fetching atmosphere:", err);
@@ -123,6 +117,7 @@ export default function SomaController() {
 
   const handleSceneSelect = (scene: Scene) => {
     setSelectedScene(scene);
+    setIsMenuOpen(false);
     if (isPlaying) {
       playScene(scene);
     }
@@ -137,10 +132,39 @@ export default function SomaController() {
   }
 
   return (
-    <div className="flex flex-col md:flex-row gap-8 w-full max-w-4xl">
+    <div className="flex flex-col md:flex-row gap-8 w-full max-w-4xl relative">
+      
+      {/* Mobile Menu Toggle */}
+      <div className="md:hidden flex justify-end mb-4">
+        <button 
+          onClick={() => setIsMenuOpen(!isMenuOpen)}
+          className="flex items-center gap-2 px-4 py-2 bg-slate-900 border border-slate-800 rounded-lg text-slate-300 hover:text-white transition-colors"
+        >
+          <svg className={`w-5 h-5 transition-transform ${isMenuOpen ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16m-7 6h7" />
+          </svg>
+          {isMenuOpen ? "Close Menu" : "Change Scene"}
+        </button>
+      </div>
+
       {/* Scene Selector */}
-      <div className="flex-1 flex flex-col gap-4">
-        <h3 className="text-xl font-semibold text-slate-200 px-2">Scenes</h3>
+      <div className={`
+        ${isMenuOpen ? "fixed inset-0 z-50 bg-slate-950/95 p-6 overflow-y-auto" : "hidden"}
+        md:flex md:relative md:inset-auto md:z-auto md:bg-transparent md:p-0 md:overflow-visible
+        flex-1 flex flex-col gap-4
+      `}>
+        <div className="flex items-center justify-between md:mb-0 mb-4">
+          <h3 className="text-xl font-semibold text-slate-200 px-2">Scenes</h3>
+          <button 
+            onClick={() => setIsMenuOpen(false)}
+            className="md:hidden p-2 text-slate-400 hover:text-white"
+          >
+            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
         <div className="grid gap-3">
           {scenes.map((scene) => (
             <button
@@ -181,7 +205,7 @@ export default function SomaController() {
       </div>
 
       {/* Player Control */}
-      <div className="flex-1">
+      <div className="flex-1 order-first md:order-last">
         <div className="sticky top-8 flex flex-col items-center gap-6 p-8 bg-slate-900/90 backdrop-blur-sm rounded-2xl shadow-xl border border-slate-800/50">
           <div className="text-center space-y-1">
             <h2 className="text-2xl font-bold text-slate-100">Soma Audio Engine</h2>
