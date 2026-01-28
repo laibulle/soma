@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "../globals.css";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+import NeuralBackground from "../components/NeuralBackground";
 import { Locale, translations } from "../data/translations";
 
 const geistSans = Geist({
@@ -69,6 +70,7 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-black text-white min-h-screen flex flex-col`}
       >
+        <NeuralBackground />
         <Header locale={locale} />
         <div className="flex-grow">{children}</div>
         <Footer locale={locale} />

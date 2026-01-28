@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { GlassCard } from "../../components/ui/GlassCard";
 import { Locale, translations } from "../../data/translations";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
@@ -15,7 +16,7 @@ export default async function SciencePage({ params }: { params: Promise<{ locale
   const t = translations[locale].science;
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen p-8 sm:p-20 font-[family-name:var(--font-geist-sans)]">
+    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-140px)] p-8 sm:p-20 font-[family-name:var(--font-geist-sans)]">
       <main className="flex flex-col gap-16 items-center max-w-4xl w-full z-10">
         <div className="text-center space-y-6">
           <h1 className="text-4xl sm:text-6xl font-bold tracking-tight text-white">
@@ -30,11 +31,11 @@ export default async function SciencePage({ params }: { params: Promise<{ locale
           <section className="flex flex-col md:flex-row gap-8 items-center">
             <div className="flex-1 space-y-4">
               <h2 className="text-2xl font-bold text-white">{t.howItWorksTitle}</h2>
-              <p className="text-slate-400 leading-relaxed">
+              <p className="text-slate-300 leading-relaxed">
                 {t.howItWorksDesc}
               </p>
             </div>
-            <div className="flex-1 p-8 rounded-2xl border border-slate-800 bg-slate-900/30">
+            <GlassCard className="flex-1 p-8 h-full flex items-center justify-center">
                {/* Abstract visual for entrainment */}
                <div className="flex items-center justify-center gap-2 h-32">
                  <div className="w-2 h-16 bg-slate-600 rounded-full animate-pulse" style={{ animationDuration: '1s' }}></div>
@@ -43,13 +44,13 @@ export default async function SciencePage({ params }: { params: Promise<{ locale
                  <div className="w-2 h-20 bg-emerald-500 rounded-full animate-pulse" style={{ animationDuration: '1s' }}></div>
                  <div className="w-2 h-14 bg-slate-700 rounded-full animate-pulse" style={{ animationDuration: '0.9s' }}></div>
                </div>
-            </div>
+            </GlassCard>
           </section>
 
           <section className="flex flex-col md:flex-row-reverse gap-8 items-center">
             <div className="flex-1 space-y-4">
               <h2 className="text-2xl font-bold text-white">{t.frequenciesTitle}</h2>
-              <ul className="space-y-4 text-slate-400">
+              <ul className="space-y-4 text-slate-300">
                 <li className="flex gap-3">
                   <span className="w-12 font-bold text-indigo-400">Beta</span>
                   <span>{t.beta}</span>
@@ -68,13 +69,13 @@ export default async function SciencePage({ params }: { params: Promise<{ locale
                 </li>
               </ul>
             </div>
-            <div className="flex-1 p-8 rounded-2xl border border-slate-800 bg-slate-900/30">
+            <GlassCard className="flex-1 p-8 h-full flex items-center justify-center">
                {/* Frequency visual */}
                 <svg viewBox="0 0 200 100" className="w-full h-full stroke-current text-indigo-500/50" fill="none" strokeWidth="2">
                     <path d="M0 50 Q 25 10, 50 50 T 100 50 T 150 50 T 200 50" />
                     <path d="M0 50 Q 25 90, 50 50 T 100 50 T 150 50 T 200 50" className="text-teal-500/50" style={{ transform: 'translateY(10px)' }}/>
                 </svg>
-            </div>
+            </GlassCard>
           </section>
         </div>
       </main>
