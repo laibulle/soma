@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://soma.base59.dev"),
+  metadataBase: new URL("https://app.soma26.com"),
   title: "Soma26",
   description: "Brain stimulation through music.",
   openGraph: {

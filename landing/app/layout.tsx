@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import Header from "./components/Header";
+import Footer from "./components/Footer";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -13,9 +15,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://soma.base59.dev"),
+  metadataBase: new URL("https://app.soma26.com"),
   title: "Soma26 | Brain Stimulation through Music",
-  description: "Unlock your full potential with science-backed audio frequencies. Soma26 helps you focus, relax, and sleep better.",
+  description:
+    "Unlock your full potential with science-backed audio frequencies. Soma26 helps you focus, relax, and sleep better.",
   openGraph: {
     title: "Soma26",
     description: "Brain stimulation through music.",
@@ -51,9 +54,11 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-black text-white`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-black text-white min-h-screen flex flex-col`}
       >
-        {children}
+        <Header />
+        <div className="flex-grow">{children}</div>
+        <Footer />
       </body>
     </html>
   );
