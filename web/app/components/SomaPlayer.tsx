@@ -226,16 +226,18 @@ export default function SomaController({ locale }: { locale: Locale }) {
                       </div>
             
                       <div className="w-full aspect-square max-w-[200px] relative flex items-center justify-center">
-                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                          <BrainWaveVisualizer isPlaying={isPlaying} />
-                        </div>
+                                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                      <BrainWaveVisualizer isPlaying={isPlaying} />
+                                    </div>
+                                    
+                                    {/* Pulsing Outer Ring */}
+                                    <div className={`
+                                      absolute inset-0 rounded-full border border-indigo-500/20 transition-all duration-1000
+                                      ${isPlaying ? "scale-110 opacity-100 animate-pulse-slow" : "scale-100 opacity-0"}
+                                    `} />
+                                    
+                                    <button
                         
-                         {/* Visualizer Placeholder */}
-            
-            <div className={`absolute inset-0 rounded-full border-2 border-slate-800 ${isPlaying ? "animate-pulse-slow" : ""}`} />
-            <div className={`absolute inset-4 rounded-full border border-slate-800 ${isPlaying ? "animate-spin-slow" : ""}`} />
-            
-            <button
               onClick={handleTogglePlay}
               disabled={isLoading || !isReady}
               className={`
