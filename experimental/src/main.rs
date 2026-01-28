@@ -67,7 +67,9 @@ struct GenerativeState {
     melody_enabled: bool,
     melody_interval: Duration,
     last_melody_time: Instant,
-    current_melody_note: Option<f32>,
+    current_melody_phrase: Vec<(f32, Duration)>, // (frequency, duration) pairs
+    melody_phrase_index: usize,
+    last_melody_note_time: Instant,
     melody_rng: rand::rngs::StdRng,
 }
 
@@ -100,7 +102,9 @@ impl GenerativeState {
             melody_enabled,
             melody_interval,
             last_melody_time: Instant::now(),
-            current_melody_note: None,
+            current_melody_phrase: Vec::new(),
+            melody_phrase_index: 0,
+            last_melody_note_time: Instant::now(),
             melody_rng: rand::rngs::StdRng::seed_from_u64(seed),
         }
     }
@@ -137,38 +141,79 @@ impl GenerativeState {
         self.progression.chords[self.current_chord_index].to_string()
     }
 
-    fn update_melody(&mut self) -> bool {
+    fn update_melody(&mut self) -> Option<(f32, f32)> {
         if !self.melody_enabled {
-            return false;
+            return None;
         }
 
         let now = Instant::now();
-        if now.duration_since(self.last_melody_time) >= self.melody_interval {
-            self.last_melody_time = now;
 
-            // Generate a new melody note from the current chord or pentatonic scale
-            let chord_freqs = self.current_chord_frequencies();
+        // Check if we need to generate a new phrase
+        if self.current_melody_phrase.is_empty() || self.melody_phrase_index >= self.current_melody_phrase.len() {
+            if now.duration_since(self.last_melody_time) >= self.melody_interval {
+                self.generate_melody_phrase();
+                self.melody_phrase_index = 0;
+                self.last_melody_time = now;
+                self.last_melody_note_time = now;
+            } else {
+                return None;
+            }
+        }
 
-            // Use pentatonic scale based on tonic for more melodic variety
-            let pentatonic_notes = self.get_pentatonic_notes();
+        // Check if it's time for the next note in the phrase
+        if self.melody_phrase_index < self.current_melody_phrase.len() {
+            let (_, duration) = self.current_melody_phrase[self.melody_phrase_index];
+            if now.duration_since(self.last_melody_note_time) >= duration {
+                self.last_melody_note_time = now;
+                let (freq, dur) = self.current_melody_phrase[self.melody_phrase_index];
+                self.melody_phrase_index += 1;
+                // Return (frequency, note_duration_seconds)
+                return Some((freq, dur.as_secs_f32()));
+            }
+        }
 
-            // Mix chord tones and scale tones (60% chord, 40% scale)
-            let note = if self.melody_rng.gen::<f32>() < 0.6 {
-                // Choose from chord tones
+        None
+    }
+
+    fn generate_melody_phrase(&mut self) {
+        let chord_freqs = self.current_chord_frequencies();
+        let pentatonic_notes = self.get_pentatonic_notes();
+
+        // Generate a 4-8 note phrase
+        let phrase_length = self.melody_rng.gen_range(4..=8);
+        let mut phrase = Vec::new();
+
+        let beat_duration = Duration::from_secs_f64(60.0 / 60.0); // Assuming 60 BPM for melody
+
+        for _ in 0..phrase_length {
+            // Mix chord tones and scale tones
+            let note = if self.melody_rng.gen::<f32>() < 0.7 {
                 *chord_freqs.choose(&mut self.melody_rng).unwrap_or(&440.0)
             } else {
-                // Choose from pentatonic scale
                 *pentatonic_notes.choose(&mut self.melody_rng).unwrap_or(&440.0)
             };
 
-            // Transpose to higher octave for melody
+            // Transpose to higher octave
             let melody_note = note * 2.0;
-            self.current_melody_note = Some(melody_note);
 
-            return true;
+            // Varied note durations (quarter, half, whole notes)
+            let duration_multiplier = match self.melody_rng.gen_range(0..4) {
+                0 => 0.5,  // Eighth note
+                1 => 1.0,  // Quarter note
+                2 => 2.0,  // Half note
+                _ => 1.5,  // Dotted quarter
+            };
+
+            let duration = Duration::from_secs_f64(beat_duration.as_secs_f64() * duration_multiplier);
+            phrase.push((melody_note, duration));
         }
 
-        false
+        // Add some rests (20% chance)
+        if self.melody_rng.gen::<f32>() < 0.2 {
+            phrase.push((0.0, beat_duration)); // 0.0 = rest
+        }
+
+        self.current_melody_phrase = phrase;
     }
 
     fn get_pentatonic_notes(&self) -> Vec<f32> {
@@ -230,19 +275,36 @@ fn create_pad_synth(frequencies: &[f32]) -> Box<dyn AudioUnit> {
     Box::new(synth)
 }
 
-/// Creates a melody synth for a single note
-fn create_melody_synth(frequency: f32) -> Box<dyn AudioUnit> {
-    // Bell-like melody sound with sine waves
+/// Creates a melody synth for a single note with exponential decay
+fn create_melody_synth(frequency: f32, duration_secs: f32) -> Box<dyn AudioUnit> {
+    if frequency == 0.0 {
+        // Rest/silence
+        return Box::new(dc(0.0) >> split::<U2>());
+    }
+
+    // Use exponential decay envelope
+    let decay_time = duration_secs.max(0.3) as f64;
+
+    // Bell-like melody sound with decay envelope
     let synth = (
         // Main sine tone
-        sine_hz(frequency) * 0.25
-        // Harmonic overtone for brightness
-        + sine_hz(frequency * 2.0) * 0.08
-        + sine_hz(frequency * 3.0) * 0.04
-    ) >> lowpole_hz(3000.0)
+        sine_hz(frequency) * 0.3
+        // Harmonic overtones for brightness
+        + sine_hz(frequency * 2.0) * 0.1
+        + sine_hz(frequency * 3.0) * 0.05
+    ) * envelope(move |t| {
+        // Quick attack, exponential decay
+        let attack_time = 0.01;
+        if t < attack_time {
+            t / attack_time
+        } else {
+            (-3.0 * (t - attack_time) / decay_time).exp()
+        }
+    })
+    >> lowpole_hz(3000.0)
     >> split::<U2>()
-    >> reverb_stereo(20.0, 2.0, 0.4)
-    * 0.15;
+    >> reverb_stereo(15.0, 1.5, 0.3)
+    * 0.2;
 
     Box::new(synth)
 }
@@ -356,7 +418,7 @@ fn main() -> Result<()> {
                     // Check if chord changed
                     let mut state_lock = state_clone.lock().unwrap();
                     let chord_changed = state_lock.update();
-                    let melody_changed = state_lock.update_melody();
+                    let melody_note = state_lock.update_melody();
 
                     if chord_changed {
                         let new_freqs = state_lock.current_chord_frequencies();
@@ -373,19 +435,16 @@ fn main() -> Result<()> {
                         crossfade_counter = 0;
 
                         println!("🎵 → {}", chord_name);
-                    } else if melody_changed {
-                        let melody_note = state_lock.current_melody_note;
-                        drop(state_lock);
-
-                        // Create new melody synth
-                        if let Some(freq) = melody_note {
-                            let mut new_melody = create_melody_synth(freq);
-                            new_melody.reset();
-                            new_melody.set_sample_rate(sample_rate);
-                            melody_synth = Some(new_melody);
-                        }
                     } else {
                         drop(state_lock);
+                    }
+
+                    // Trigger new melody note
+                    if let Some((freq, duration)) = melody_note {
+                        let mut new_melody = create_melody_synth(freq, duration);
+                        new_melody.reset();
+                        new_melody.set_sample_rate(sample_rate);
+                        melody_synth = Some(new_melody);
                     }
 
                     // Generate audio with crossfading
