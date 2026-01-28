@@ -19,10 +19,10 @@ export default function Home() {
           </a>
         </p>
         <a
-          href="/privacy"
+          href="/en/privacy"
           className="text-slate-500 hover:text-slate-300 transition-colors"
         >
-          Politique de confidentialité
+          Privacy
         </a>
       </footer>
     </div>
