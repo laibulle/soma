@@ -24,11 +24,11 @@
       }
     ],
     "file": "sounds/nature/white-rainy-day-in-town-with-birds-singing-194011.mp3",
-    "level": 0.05
+    "level": 0.3
   },
   "musical": {
     "enabled": true,
-    "base_level": 0.3,
+    "base_level": 0.8,
     "chord_interval_sec": 20.0,
     "progression": [
       [
@@ -50,6 +50,7 @@
     "instrument": "marimba",
     "scale": "pentatonic_c",
     "complexity": "low",
-    "algorithm": "motif_loop"
+    "algorithm": "motif_loop",
+    "volume": 0.2
   }
 }

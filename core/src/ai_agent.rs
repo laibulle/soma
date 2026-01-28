@@ -52,15 +52,16 @@ impl MelodyAgent {
         let mut rng = rand::thread_rng();
 
         // Timing based on BPM and intensity
-        // Focus (motif_loop): 8th or 16th notes
-        // Relax (sparse_pings): random intervals
+        // Focus (motif_loop): Quarter or Half notes (slower)
+        // Relax (sparse_pings): random intervals (very slow)
         let beat_duration = 60.0 / bpm as f64;
         
         let interval = match self.config.algorithm.as_str() {
-            "motif_loop" => beat_duration * 0.5, // 8th notes
-            "sparse_pings" => beat_duration * (4.0 + rng.gen_range(0.0..8.0)),
-            "wandering" => beat_duration * (1.0 + if rng.gen_bool(0.2) { 1.0 } else { 0.0 }), // Quarter or half notes
-            _ => beat_duration,
+            // Slower: Quarter notes (1.0) or Half notes (2.0)
+            "motif_loop" => beat_duration * 2.0, 
+            "sparse_pings" => beat_duration * (8.0 + rng.gen_range(0.0..16.0)), // Much sparser
+            "wandering" => beat_duration * (2.0 + if rng.gen_bool(0.3) { 2.0 } else { 0.0 }), 
+            _ => beat_duration * 2.0,
         };
 
         if current_time - self.last_note_time > interval {
@@ -69,21 +70,26 @@ impl MelodyAgent {
                 self.generate_phrase(root_freq);
             }
 
-            if let Some(&freq) = self.current_phrase.get(self.phrase_index) {
-                motifs.push(Motif::Melody {
-                    freq,
-                    velocity: 0.2 + (intensity * 0.2),
-                    duration: interval * 0.8,
-                });
+            // 30% chance to play a rest (silence) in low complexity mode to reduce density
+            let play_rest = self.config.complexity == "low" && rng.gen_bool(0.3);
 
-                self.phrase_index = (self.phrase_index + 1) % self.current_phrase.len();
-                
-                // Brain.fm style: occasionally mutate the loop in Focus mode
-                if self.config.algorithm == "motif_loop" && self.phrase_index == 0 && rng.gen_bool(0.2) {
-                    let mutate_idx = rng.gen_range(0..self.current_phrase.len());
-                    let new_note = self.get_random_note(root_freq);
-                    self.current_phrase[mutate_idx] = new_note;
+            if !play_rest {
+                if let Some(&freq) = self.current_phrase.get(self.phrase_index) {
+                    motifs.push(Motif::Melody {
+                        freq,
+                        velocity: 0.2 + (intensity * 0.15), // Lower velocity cap
+                        duration: interval * 1.5, // Longer, smoother notes
+                    });
                 }
+            }
+
+            self.phrase_index = (self.phrase_index + 1) % self.current_phrase.len();
+            
+            // Brain.fm style: occasionally mutate the loop in Focus mode
+            if self.config.algorithm == "motif_loop" && self.phrase_index == 0 && rng.gen_bool(0.1) {
+                let mutate_idx = rng.gen_range(0..self.current_phrase.len());
+                let new_note = self.get_random_note(root_freq);
+                self.current_phrase[mutate_idx] = new_note;
             }
 
             self.last_note_time = current_time;
@@ -110,7 +116,8 @@ impl MelodyAgent {
     fn get_random_note(&self, root_freq: f32) -> f32 {
         let mut rng = rand::thread_rng();
         // Simplified scale selection (could be more complex based on self.config.scale)
-        let octave = rng.gen_range(1..3) as f32; // Octave 4, 5
+        // Lowered octave range: 0 or 1 (Octave 3 or 4) to be less piercing
+        let octave = rng.gen_range(0..2) as f32; 
         let ratio = PENTATONIC_RATIOS[rng.gen_range(0..5)];
         root_freq * ratio * (2.0_f32.powf(octave))
     }

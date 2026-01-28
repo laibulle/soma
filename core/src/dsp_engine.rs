@@ -267,7 +267,9 @@ impl DspEngine {
         
         let melody_final = (sine_branch * dc(s_sine)) + (analog_branch * dc(s_analog));
 
-        let melody_filtered = melody_final * 0.3 >> lowpass_hz(4000.0, 1.0);
+        // Use configured volume (default 0.5) * gain correction (0.3)
+        let vol = melody_config.volume as f32 * 0.3;
+        let melody_filtered = melody_final * vol >> lowpass_hz(4000.0, 1.0);
         let melody_stereo = melody_filtered.clone() | melody_filtered;
 
         // =====================================================================

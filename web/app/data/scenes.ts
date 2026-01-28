@@ -26,6 +26,7 @@ export interface SceneMelody {
   scale: string;
   complexity: string;
   algorithm: string;
+  volume?: number;
 }
 
 export interface Scene {

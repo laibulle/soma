@@ -24,11 +24,11 @@
       }
     ],
     "file": "sounds/nature/green-water-drop.mp3",
-    "level": 0.05
+    "level": 0.1
   },
   "musical": {
     "enabled": true,
-    "base_level": 0.6,
+    "base_level": 0.8,
     "chord_interval_sec": 8.0,
     "progression": [
       [
@@ -58,10 +58,11 @@
     ]
   },
   "melody": {
-    "enabled": false,
+    "enabled": true,
     "instrument": "glass",
     "scale": "pentatonic_c",
     "complexity": "low",
-    "algorithm": "wandering"
+    "algorithm": "wandering",
+    "volume": 0.2
   }
 }

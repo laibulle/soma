@@ -24,11 +24,11 @@
       }
     ],
     "file": "sounds/nature/green-relaxing-rain-water.mp3",
-    "level": 0.2
+    "level": 0.3
   },
   "musical": {
     "enabled": true,
-    "base_level": 0.5,
+    "base_level": 0.8,
     "chord_interval_sec": 12.0,
     "progression": [
       [
@@ -58,10 +58,11 @@
     ]
   },
   "melody": {
-    "enabled": false,
+    "enabled": true,
     "instrument": "soft_sine",
     "scale": "pentatonic_c",
     "complexity": "medium",
-    "algorithm": "sparse_pings"
+    "algorithm": "sparse_pings",
+    "volume": 0.2
   }
 }

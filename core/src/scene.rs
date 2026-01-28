@@ -83,6 +83,12 @@ pub struct MelodyConfig {
     pub scale: String,
     pub complexity: String,
     pub algorithm: String,
+    #[serde(default = "default_melody_volume")]
+    pub volume: f64,
+}
+
+fn default_melody_volume() -> f64 {
+    0.5
 }
 
 // --- Deserialization Helpers ---
@@ -222,6 +228,7 @@ impl Scene {
                 scale: "pentatonic_c".to_string(),
                 complexity: "low".to_string(),
                 algorithm: "motif_loop".to_string(),
+                volume: 0.3,
             },
         }
     }
