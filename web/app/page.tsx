@@ -1,6 +1,7 @@
 import SomaController from "./components/SomaPlayer";
 import InstallPWA from "./components/InstallPWA";
 import ScienceExplanation from "./components/ScienceExplanation";
+import SynapticBackground from "./components/SynapticBackground";
 import { getLocale } from "./data/get-locale";
 import { translations } from "./data/translations";
 
@@ -9,7 +10,8 @@ export default async function Home() {
   const t = translations[locale];
 
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)] bg-slate-950 text-slate-100">
+    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)] text-slate-100">
+      <SynapticBackground />
       <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
         <SomaController locale={locale} />
       </main>
