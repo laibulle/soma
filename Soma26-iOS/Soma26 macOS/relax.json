@@ -58,7 +58,7 @@
     ]
   },
   "melody": {
-    "enabled": true,
+    "enabled": false,
     "instrument": "soft_sine",
     "scale": "pentatonic_c",
     "complexity": "medium",

@@ -46,7 +46,7 @@
     ]
   },
   "melody": {
-    "enabled": true,
+    "enabled": false,
     "instrument": "marimba",
     "scale": "pentatonic_c",
     "complexity": "low",

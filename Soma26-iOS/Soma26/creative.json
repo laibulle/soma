@@ -58,7 +58,7 @@
     ]
   },
   "melody": {
-    "enabled": true,
+    "enabled": false,
     "instrument": "glass",
     "scale": "pentatonic_c",
     "complexity": "low",
