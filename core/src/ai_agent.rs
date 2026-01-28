@@ -31,6 +31,7 @@ pub struct MelodyAgent {
     pub current_phrase: Vec<f32>,
     pub phrase_index: usize,
     pub last_note_time: f64,
+    pub current_chord: Option<[f32; 4]>,
 }
 
 impl MelodyAgent {
@@ -40,6 +41,7 @@ impl MelodyAgent {
             current_phrase: Vec::new(),
             phrase_index: 0,
             last_note_time: -10.0,
+            current_chord: None,
         }
     }
 
@@ -74,28 +76,76 @@ impl MelodyAgent {
             let play_rest = self.config.complexity == "low" && rng.gen_bool(0.3);
 
             if !play_rest {
-                if let Some(&freq) = self.current_phrase.get(self.phrase_index) {
-                    motifs.push(Motif::Melody {
-                        freq,
-                        velocity: 0.2 + (intensity * 0.15), // Lower velocity cap
-                        duration: interval * 1.5, // Longer, smoother notes
-                    });
-                }
+                // Determine if this is a "smart" note generation
+                let note = if self.config.algorithm == "motif_loop" {
+                     // Reuse phrase
+                     if let Some(&freq) = self.current_phrase.get(self.phrase_index) {
+                         freq
+                     } else {
+                         // Fallback
+                         let beat_pos = (current_time * (bpm as f64 / 60.0)) % 4.0;
+                         self.get_smart_note(root_freq, beat_pos)
+                     }
+                } else {
+                     // Generative / Wandering: Use Harmony Awareness
+                     let beat_pos = (current_time * (bpm as f64 / 60.0)) % 4.0;
+                     self.get_smart_note(root_freq, beat_pos)
+                };
+                
+                motifs.push(Motif::Melody {
+                    freq: note,
+                    velocity: 0.2 + (intensity * 0.15), // Lower velocity cap
+                    duration: interval * 1.5, // Longer, smoother notes
+                });
             }
 
             self.phrase_index = (self.phrase_index + 1) % self.current_phrase.len();
             
-            // Brain.fm style: occasionally mutate the loop in Focus mode
+            // Brain.fm style: occasionally mutate the loop in Focus mode (Smart Mutation)
             if self.config.algorithm == "motif_loop" && self.phrase_index == 0 && rng.gen_bool(0.1) {
-                let mutate_idx = rng.gen_range(0..self.current_phrase.len());
-                let new_note = self.get_random_note(root_freq);
-                self.current_phrase[mutate_idx] = new_note;
+                 let mutate_idx = rng.gen_range(0..self.current_phrase.len());
+                 // Use smart generation for mutation too
+                 let beat_pos = (mutate_idx as f64 * 0.5) % 4.0; // Assume 8th note grid roughly
+                 let new_note = self.get_smart_note(root_freq, beat_pos);
+                 self.current_phrase[mutate_idx] = new_note;
             }
 
             self.last_note_time = current_time;
         }
 
         motifs
+    }
+    
+    fn get_smart_note(&self, root_freq: f32, beat_pos: f64) -> f32 {
+        let mut rng = rand::thread_rng();
+        
+        // 1. Identify Context
+        let chord_tones = if let Some(chord) = self.current_chord {
+            chord.to_vec()
+        } else {
+            // Fallback to Pentatonic Chord Tones
+            vec![
+                root_freq, 
+                root_freq * PENTATONIC_RATIOS[1], // "Third"ish 
+                root_freq * PENTATONIC_RATIOS[3]  // Fifth
+            ] 
+        };
+
+        // 2. Strong Beat Rule (Beats 1.0, 3.0 +/- tolerance)
+        let is_strong_beat = (beat_pos - 1.0).abs() < 0.2 || (beat_pos - 3.0).abs() < 0.2 || beat_pos < 0.2;
+        
+        if is_strong_beat {
+            // Strict Rule: Must be a Chord Tone (Root, 3rd, 5th, 7th)
+            // Bias towards lower chord tones for stability
+             *chord_tones.choose(&mut rng).unwrap_or(&root_freq)
+        } else {
+            // Weak Beat: Passing tones allowed
+            // Select from full pentatonic scale or chord tones
+            // 70% chance of stepwise motion if we had a previous note (not implemented yet, so just random pentatonic for now)
+            let octave = rng.gen_range(0..2) as f32; 
+            let ratio = PENTATONIC_RATIOS[rng.gen_range(0..5)];
+            root_freq * ratio * (2.0_f32.powf(octave))
+        }
     }
 
     fn generate_phrase(&mut self, root_freq: f32) {
@@ -107,19 +157,12 @@ impl MelodyAgent {
         };
 
         self.current_phrase.clear();
-        for _ in 0..len {
-            self.current_phrase.push(self.get_random_note(root_freq));
+        for i in 0..len {
+            // Assume simple 8th note spacing for phrase generation context
+            let beat_pos = (i as f64 * 0.5) % 4.0;
+            self.current_phrase.push(self.get_smart_note(root_freq, beat_pos));
         }
         self.phrase_index = 0;
-    }
-
-    fn get_random_note(&self, root_freq: f32) -> f32 {
-        let mut rng = rand::thread_rng();
-        // Simplified scale selection (could be more complex based on self.config.scale)
-        // Lowered octave range: 0 or 1 (Octave 3 or 4) to be less piercing
-        let octave = rng.gen_range(0..2) as f32; 
-        let ratio = PENTATONIC_RATIOS[rng.gen_range(0..5)];
-        root_freq * ratio * (2.0_f32.powf(octave))
     }
 }
 
@@ -141,10 +184,13 @@ pub struct SessionManager {
     // Musical content
     pub chord_progression: Vec<[f32; 4]>,
     pub current_chord_index: usize,
+    pub current_chord_freqs: Option<[f32; 4]>,
 }
 
 impl SessionManager {
     pub fn new(bpm: f32, progression: Vec<[f32; 4]>, melody_config: MelodyConfig) -> Self {
+        let initial_chord = if !progression.is_empty() { Some(progression[0]) } else { None };
+        
         Self {
             current_time: 0.0,
             intensity: 0.0,
@@ -158,6 +204,7 @@ impl SessionManager {
             last_processed_measure: u32::MAX,
             chord_progression: progression,
             current_chord_index: 0,
+            current_chord_freqs: initial_chord,
         }
     }
 
@@ -172,7 +219,10 @@ impl SessionManager {
 
         self.update_intensity();
         self.schedule_motifs(root_freq);
-
+        
+        // Update Melody Agent Context
+        self.melody_agent.current_chord = self.current_chord_freqs;
+        
         let melody_motifs = self.melody_agent.update(self.current_time, self.intensity, root_freq, self.bpm);
         self.motifs.extend(melody_motifs);
     }
@@ -222,6 +272,8 @@ impl SessionManager {
                             root_freq * 2.0, // Add octave root as 4th voice
                         ]
                     };
+                    
+                    self.current_chord_freqs = Some(chord);
 
                     self.motifs.push(Motif::Pad {
                         root: root_freq,
