@@ -20,10 +20,12 @@ export interface SceneMusical {
   progression: (number | string)[][];
 }
 
-export interface SceneSparkle {
+export interface SceneMelody {
   enabled: boolean;
-  scale: (number | string)[];
-  interval_range: number[];
+  instrument: string;
+  scale: string;
+  complexity: string;
+  algorithm: string;
 }
 
 export interface Scene {
@@ -34,7 +36,7 @@ export interface Scene {
   entrainment: SceneEntrainment;
   atmosphere: SceneAtmosphere;
   musical: SceneMusical;
-  sparkle: SceneSparkle;
+  melody: SceneMelody;
 }
 
 export const SCENE_FILES = [

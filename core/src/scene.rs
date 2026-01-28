@@ -9,7 +9,7 @@ pub struct Scene {
     pub entrainment: EntrainmentConfig,
     pub atmosphere: AtmosphereConfig,
     pub musical: MusicalConfig,
-    pub sparkle: SparkleConfig,
+    pub melody: MelodyConfig,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -77,11 +77,12 @@ pub struct MusicalConfig {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SparkleConfig {
+pub struct MelodyConfig {
     pub enabled: bool,
-    #[serde(deserialize_with = "deserialize_notes")]
-    pub scale: Vec<f32>,
-    pub interval_range: (f64, f64),
+    pub instrument: String,
+    pub scale: String,
+    pub complexity: String,
+    pub algorithm: String,
 }
 
 // --- Deserialization Helpers ---
@@ -136,32 +137,6 @@ fn parse_note_or_freq(s: &str) -> Result<f32, String> {
     let freq = 440.0 * 2.0_f32.powf((midi_note as f32 - 69.0) / 12.0);
 
     Ok(freq)
-}
-
-fn deserialize_notes<'de, D>(deserializer: D) -> Result<Vec<f32>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    #[derive(Deserialize)]
-    #[serde(untagged)]
-    enum NoteValue {
-        Float(f32),
-        String(String),
-    }
-
-    let values: Vec<NoteValue> = Vec::deserialize(deserializer)?;
-    let mut freqs = Vec::new();
-
-    for v in values {
-        match v {
-            NoteValue::Float(f) => freqs.push(f),
-            NoteValue::String(s) => {
-                let f = parse_note_or_freq(&s).map_err(serde::de::Error::custom)?;
-                freqs.push(f);
-            }
-        }
-    }
-    Ok(freqs)
 }
 
 fn deserialize_chord_progression<'de, D>(deserializer: D) -> Result<Vec<[f32; 4]>, D::Error>
@@ -241,10 +216,12 @@ impl Scene {
                     [110.00, 130.81, 164.81, 196.00], // A Minor
                 ],
             },
-            sparkle: SparkleConfig {
+            melody: MelodyConfig {
                 enabled: false,
-                scale: vec![],
-                interval_range: (10.0, 20.0),
+                instrument: "glass".to_string(),
+                scale: "pentatonic_c".to_string(),
+                complexity: "low".to_string(),
+                algorithm: "motif_loop".to_string(),
             },
         }
     }

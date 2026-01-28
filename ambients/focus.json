@@ -45,12 +45,11 @@
       ]
     ]
   },
-  "sparkle": {
+  "melody": {
     "enabled": false,
-    "scale": [],
-    "interval_range": [
-      10.0,
-      20.0
-    ]
+    "instrument": "marimba",
+    "scale": "pentatonic_c",
+    "complexity": "low",
+    "algorithm": "motif_loop"
   }
 }

@@ -4,23 +4,116 @@
 use rand::Rng;
 use rand::seq::SliceRandom;
 
+use crate::scene::MelodyConfig;
+
 /// Pentatonic major scale ratios (relative to root)
 pub const PENTATONIC_RATIOS: [f32; 5] = [1.0, 9.0 / 8.0, 5.0 / 4.0, 3.0 / 2.0, 5.0 / 3.0];
 
-/// Represents a musical motif/block (predefined pad, noise, or sparkle event)
+/// Represents a musical motif/block (predefined pad, noise, or melody event)
 #[derive(Debug, Clone)]
 pub enum Motif {
     Pad {
         root: f32,
-        chord: [f32; 4], // Changed to 4 notes for 7th chords
+        chord: [f32; 4],
         duration: f64,
     },
-    Sparkle {
+    Melody {
         freq: f32,
         velocity: f32,
-        start_time: f64,
+        duration: f64,
     },
     Blanket,
+}
+
+/// MelodyAgent: generates musical phrases based on configuration
+pub struct MelodyAgent {
+    pub config: MelodyConfig,
+    pub current_phrase: Vec<f32>,
+    pub phrase_index: usize,
+    pub last_note_time: f64,
+}
+
+impl MelodyAgent {
+    pub fn new(config: MelodyConfig) -> Self {
+        Self {
+            config,
+            current_phrase: Vec::new(),
+            phrase_index: 0,
+            last_note_time: -10.0,
+        }
+    }
+
+    pub fn update(&mut self, current_time: f64, intensity: f32, root_freq: f32, bpm: f32) -> Vec<Motif> {
+        if !self.config.enabled {
+            return Vec::new();
+        }
+
+        let mut motifs = Vec::new();
+        let mut rng = rand::thread_rng();
+
+        // Timing based on BPM and intensity
+        // Focus (motif_loop): 8th or 16th notes
+        // Relax (sparse_pings): random intervals
+        let beat_duration = 60.0 / bpm as f64;
+        
+        let interval = match self.config.algorithm.as_str() {
+            "motif_loop" => beat_duration * 0.5, // 8th notes
+            "sparse_pings" => beat_duration * (4.0 + rng.gen_range(0.0..8.0)),
+            "wandering" => beat_duration * (1.0 + if rng.gen_bool(0.2) { 1.0 } else { 0.0 }), // Quarter or half notes
+            _ => beat_duration,
+        };
+
+        if current_time - self.last_note_time > interval {
+            // Generate or continue phrase
+            if self.current_phrase.is_empty() || (self.config.algorithm == "wandering" && rng.gen_bool(0.1)) {
+                self.generate_phrase(root_freq);
+            }
+
+            if let Some(&freq) = self.current_phrase.get(self.phrase_index) {
+                motifs.push(Motif::Melody {
+                    freq,
+                    velocity: 0.2 + (intensity * 0.2),
+                    duration: interval * 0.8,
+                });
+
+                self.phrase_index = (self.phrase_index + 1) % self.current_phrase.len();
+                
+                // Brain.fm style: occasionally mutate the loop in Focus mode
+                if self.config.algorithm == "motif_loop" && self.phrase_index == 0 && rng.gen_bool(0.2) {
+                    let mutate_idx = rng.gen_range(0..self.current_phrase.len());
+                    let new_note = self.get_random_note(root_freq);
+                    self.current_phrase[mutate_idx] = new_note;
+                }
+            }
+
+            self.last_note_time = current_time;
+        }
+
+        motifs
+    }
+
+    fn generate_phrase(&mut self, root_freq: f32) {
+        let len = match self.config.complexity.as_str() {
+            "low" => 4,
+            "medium" => 8,
+            "high" => 16,
+            _ => 8,
+        };
+
+        self.current_phrase.clear();
+        for _ in 0..len {
+            self.current_phrase.push(self.get_random_note(root_freq));
+        }
+        self.phrase_index = 0;
+    }
+
+    fn get_random_note(&self, root_freq: f32) -> f32 {
+        let mut rng = rand::thread_rng();
+        // Simplified scale selection (could be more complex based on self.config.scale)
+        let octave = rng.gen_range(1..3) as f32; // Octave 4, 5
+        let ratio = PENTATONIC_RATIOS[rng.gen_range(0..5)];
+        root_freq * ratio * (2.0_f32.powf(octave))
+    }
 }
 
 /// SessionManager: controls global intensity, density, and motif scheduling
@@ -29,7 +122,7 @@ pub struct SessionManager {
     pub intensity: f32, // 0.0 to 1.0
     pub bpm: f32,
     pub motifs: Vec<Motif>,
-    pub last_sparkle_time: f64,
+    pub melody_agent: MelodyAgent,
     pub last_pad_time: f64,
     pub next_pad_time: f64,
     
@@ -44,13 +137,13 @@ pub struct SessionManager {
 }
 
 impl SessionManager {
-    pub fn new(bpm: f32, progression: Vec<[f32; 4]>) -> Self {
+    pub fn new(bpm: f32, progression: Vec<[f32; 4]>, melody_config: MelodyConfig) -> Self {
         Self {
             current_time: 0.0,
             intensity: 0.0,
             bpm,
             motifs: Vec::new(),
-            last_sparkle_time: -10.0,
+            melody_agent: MelodyAgent::new(melody_config),
             last_pad_time: -10.0,
             next_pad_time: 0.0,
             current_beat: 0.0,
@@ -72,6 +165,9 @@ impl SessionManager {
 
         self.update_intensity();
         self.schedule_motifs(root_freq);
+
+        let melody_motifs = self.melody_agent.update(self.current_time, self.intensity, root_freq, self.bpm);
+        self.motifs.extend(melody_motifs);
     }
 
     /// Update global intensity based on elapsed time (circadian/ultradian logic)
@@ -131,25 +227,6 @@ impl SessionManager {
                 }
             }
             self.last_processed_measure = self.current_measure;
-        }
-
-        // 2. Sparkle Scheduling
-        // Density increases with intensity
-        let sparkle_interval = (8.0 - 6.0 * self.intensity) as f64; // Cast to f64
-        if self.current_time - self.last_sparkle_time > sparkle_interval {
-            // 30% chance to skip if low intensity
-            if self.intensity > 0.3 || rng.gen_bool(0.5) {
-                 let freq_mult = PENTATONIC_RATIOS[rng.gen_range(0..5)] * rng.gen_range(2.0..4.0); // High pitch
-                 let freq = root_freq * freq_mult;
-                 
-                 self.motifs.push(Motif::Sparkle {
-                    freq,
-                    velocity: rng.gen_range(0.1..0.3),
-                    start_time: self.current_time,
-                 });
-            }
-            // Add some jitter to the interval
-            self.last_sparkle_time = self.current_time + rng.gen_range(-1.0..1.0);
         }
     }
 

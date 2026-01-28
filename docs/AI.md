@@ -30,11 +30,15 @@ This is the most important layer where the neuroscience applies.
 • The "Active Ingredient": This is where you apply the Amplitude Modulation (AM).
     ◦ Target: Apply the 16 Hz tremolo effect only to this layer, and specifically restricted to the frequency range of 200 Hz to 1 kHz.
     ◦ Sync: This layer must be strictly quantized to the grid (120 BPM) so the 16 Hz modulation aligns as a 1/32 note,.
-Layer C: The "Sparkle" (Low-Salience Events)
+Layer C: The "Melody Engine" (Structured Low-Salience Motifs)
 This layer prevents the user from falling asleep (in Focus mode) or feeling bored, without breaking concentration.
-• Source: Plucks, bells, or piano-like sounds with very long reverb.
-• Behavior: Sparse, stochastic events. The "Small AI" triggers these notes randomly but ensures they are never loud and have slow attacks (no sharp transients) to avoid startling the user.
-• Restriction: High frequencies must be rolled off to avoid "harshness".
+• Source: Flexible synth (Marimba, Glass, Analog Pluck) with long reverb.
+• Behavior: Instead of random pings, it uses a **Motif-Based Arranger**. It generates short 4-16 note phrases and loops them with subtle mutations. This creates the "human-composed" feel Brain.fm emphasizes.
+• Modes:
+    ◦ **Focus:** High repetition, strict 8th/16th note rhythmic locking. Minimal variation.
+    ◦ **Relax:** Sparse "call and response" phrasing with slow attacks.
+    ◦ **Creative:** Longer, wandering melodies that resolve naturally across multiple measures.
+• Restriction: High frequencies are filtered (>4kHz) and sharp transients are avoided using ADSR envelopes.
 Summary Prompt for your Agent (Technical Specs)
 "Implement a fundsp Audio Graph with a Procedural Director:
 1. The Director (Small AI): Create a struct SessionManager that varies a global intensity float (0.0 to 1.0) over time. This drives the density of notes.

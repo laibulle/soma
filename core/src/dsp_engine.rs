@@ -1,4 +1,4 @@
-use crate::scene::Scene;
+use crate::scene::{Scene, MelodyConfig};
 use crate::ai_agent::{SessionManager, Motif};
 use fundsp::hacker::*;
 
@@ -40,9 +40,9 @@ pub struct DspEngine {
     // Entrainment modulation depth control
     mod_depth: Shared,
     base_mod_depth: f32,
-    // Sparkle layer control
-    sparkle_freq: Shared,
-    sparkle_gate: Shared,
+    // Melody layer control
+    melody_freq: Shared,
+    melody_gate: Shared,
     // Atmosphere level control
     atmosphere_level: Shared,
     // The compiled audio graph
@@ -51,10 +51,10 @@ pub struct DspEngine {
     // AI Session Manager
     session_manager: SessionManager,
     
-    // Sparkle State
-    sparkle_note_duration: f64,
-    is_sparkle_playing: bool,
-    sparkle_enabled: bool,
+    // Melody State
+    melody_note_duration: f64,
+    is_melody_playing: bool,
+    melody_enabled: bool,
     
     // Config
     carrier_freq: f32,
@@ -71,7 +71,7 @@ impl DspEngine {
         music_level: f64,
         atmosphere_enabled: bool,
         entrainment_enabled: bool,
-        sparkle_enabled: bool,
+        melody_config: MelodyConfig,
     ) -> Self {
         // Shared parameters for real-time control
         // Default to first chord or C Major
@@ -100,9 +100,9 @@ impl DspEngine {
         // Crossfader starts at 0.0 (Voice A)
         let crossfader = shared(0.0);
 
-        // Sparkle layer shared parameters
-        let sparkle_freq = shared(PENTATONIC_NOTES[0]);
-        let sparkle_gate = shared(0.0); // Start silent
+        // Melody layer shared parameters
+        let melody_freq = shared(PENTATONIC_NOTES[0]);
+        let melody_gate = shared(0.0); // Start silent
 
         // Build the audio graph
         let graph = Self::build_graph(
@@ -112,15 +112,17 @@ impl DspEngine {
             [freq_a1.clone(), freq_a2.clone(), freq_a3.clone(), freq_a4.clone()],
             [freq_b1.clone(), freq_b2.clone(), freq_b3.clone(), freq_b4.clone()],
             crossfader.clone(),
-            sparkle_freq.clone(),
-            sparkle_gate.clone(),
+            melody_freq.clone(),
+            melody_gate.clone(),
             mod_depth_shared.clone(),
             music_shared.clone(),
             atm_level_shared.clone(),
             atmosphere_enabled,
             entrainment_enabled,
+            &melody_config,
         );
 
+        let melody_enabled = melody_config.enabled;
         let mut engine = Self {
             voice_a_freqs: [freq_a1, freq_a2, freq_a3, freq_a4],
             voice_b_freqs: [freq_b1, freq_b2, freq_b3, freq_b4],
@@ -133,14 +135,14 @@ impl DspEngine {
             base_music_level: music_level as f32,
             mod_depth: mod_depth_shared,
             base_mod_depth: modulation_depth as f32,
-            sparkle_freq,
-            sparkle_gate,
+            melody_freq,
+            melody_gate,
             atmosphere_level: atm_level_shared,
             graph,
-            session_manager: SessionManager::new(120.0, initial_chords.clone()), // Default 120 BPM
-            sparkle_note_duration: 0.0,
-            is_sparkle_playing: false,
-            sparkle_enabled,
+            session_manager: SessionManager::new(120.0, initial_chords.clone(), melody_config), // Default 120 BPM
+            melody_note_duration: 0.0,
+            is_melody_playing: false,
+            melody_enabled,
             carrier_freq: carrier_freq as f32,
         };
 
@@ -166,7 +168,7 @@ impl DspEngine {
             scene.musical.base_level,
             scene.atmosphere.enabled,
             scene.entrainment.enabled,
-            scene.sparkle.enabled,
+            scene.melody.clone(),
         );
         
         engine.atmosphere_level.set(scene.atmosphere.level as f32);
@@ -182,13 +184,14 @@ impl DspEngine {
         freqs_a: [Shared; 4],
         freqs_b: [Shared; 4],
         crossfader: Shared,
-        sparkle_freq: Shared,
-        sparkle_gate: Shared,
+        melody_freq: Shared,
+        melody_gate: Shared,
         _mod_depth: Shared,
         music_level: Shared,
         atmosphere_level: Shared,
         atmosphere_enabled: bool,
         entrainment_enabled: bool,
+        melody_config: &MelodyConfig,
     ) -> Box<dyn AudioUnit> {
         println!("[DSP] Build Graph: Sample Rate = {:.1} Hz", sample_rate);
 
@@ -238,23 +241,34 @@ impl DspEngine {
         let pad_stereo = pad_stereo >> (chorus(0, 0.0, 0.01, 0.2) | chorus(1, 0.0, 0.012, 0.2));
 
         // =====================================================================
-        // LAYER 3: SPARKLE (FM Bell -> Soft Pluck)
+        // LAYER 3: MELODY (Flexible Synth)
         // =====================================================================
-        let sparkle_f = var(&sparkle_freq);
-        // Slower attack/release (was 0.01) to reduce transient sharpness
-        let gate_env = var(&sparkle_gate) >> follow(0.1); 
+        let melody_f = var(&melody_freq);
         
-        // Reduced modulation index (was 2.0) for less "metallic" sound
-        let mod_idx = gate_env.clone() * 1.0; 
-        let modulator = ((sparkle_f.clone() * 2.0) >> sine()) * mod_idx * sparkle_f.clone();
+        let (attack, decay, mod_level, timbre_sine) = match melody_config.instrument.as_str() {
+            "marimba" => (0.01, 0.5, 0.5, true),
+            "glass" => (0.01, 2.0, 2.0, false),
+            "soft_sine" => (0.2, 3.0, 0.0, true),
+            _ => (0.05, 1.0, 1.0, false),
+        };
+
+        let gate_env = var(&melody_gate) >> adsr_live(attack, 0.1, 0.8, decay);
         
-        let sparkle = ((sparkle_f + modulator) >> sine())
-            * gate_env
-            * 0.3; // Slightly reduced gain (was 0.4)
+        let mod_idx = gate_env.clone() * mod_level;
+        let modulator = ((melody_f.clone() * 2.0) >> sine()) * mod_idx * melody_f.clone();
+        let sine_branch = ((melody_f.clone() + modulator) >> sine()) * gate_env.clone();
+        
+        let analog_branch = (melody_f.clone() >> saw() + (melody_f.clone() * 1.002 >> saw())) 
+            >> lowpass_hz(2000.0, 1.0) 
+            * gate_env;
             
-        // Filter out harsh highs (> 2.5kHz)
-        let sparkle_filtered = sparkle >> lowpass_hz(2500.0, 1.0);
-        let sparkle_stereo = sparkle_filtered.clone() | sparkle_filtered;
+        let s_sine = if timbre_sine { 1.0 } else { 0.0 };
+        let s_analog = 1.0 - s_sine;
+        
+        let melody_final = (sine_branch * dc(s_sine)) + (analog_branch * dc(s_analog));
+
+        let melody_filtered = melody_final * 0.3 >> lowpass_hz(4000.0, 1.0);
+        let melody_stereo = melody_filtered.clone() | melody_filtered;
 
         // =====================================================================
         // COMBINED SOURCE
@@ -276,7 +290,7 @@ impl DspEngine {
         // =====================================================================
         // FINAL MIX
         // =====================================================================
-        let mix_stereo = source_stereo + sparkle_stereo + binaural_stereo;
+        let mix_stereo = source_stereo + melody_stereo + binaural_stereo;
 
         // Final Polish: Reverb + Limiter
         let stereo_out = mix_stereo
@@ -361,25 +375,25 @@ impl DspEngine {
                         }
                     }
                 },
-                Motif::Sparkle { freq, velocity: _, start_time: _ } => {
-                    if self.sparkle_enabled {
-                        println!(" [DSP] Sparkle Triggered: {:.1} Hz", freq);
-                        self.sparkle_freq.set(freq);
-                        self.sparkle_gate.set(1.0); 
-                        self.sparkle_note_duration = 3.0; 
-                        self.is_sparkle_playing = true;
+                Motif::Melody { freq, velocity: _, duration } => {
+                    if self.melody_enabled {
+                        println!(" [DSP] Melody Triggered: {:.1} Hz", freq);
+                        self.melody_freq.set(freq);
+                        self.melody_gate.set(1.0); 
+                        self.melody_note_duration = duration; 
+                        self.is_melody_playing = true;
                     }
                 },
                 Motif::Blanket => {}
             }
         }
 
-        // 5. Handle Sparkle Decay
-        if self.is_sparkle_playing {
-            self.sparkle_note_duration -= delta_time;
-            if self.sparkle_note_duration <= 0.0 {
-                self.sparkle_gate.set(0.0);
-                self.is_sparkle_playing = false;
+        // 5. Handle Melody Decay
+        if self.is_melody_playing {
+            self.melody_note_duration -= delta_time;
+            if self.melody_note_duration <= 0.0 {
+                self.melody_gate.set(0.0);
+                self.is_melody_playing = false;
             }
         }
     }

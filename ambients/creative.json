@@ -57,12 +57,11 @@
       ]
     ]
   },
-  "sparkle": {
+  "melody": {
     "enabled": false,
-    "scale": [],
-    "interval_range": [
-      0.0,
-      0.0
-    ]
+    "instrument": "glass",
+    "scale": "pentatonic_c",
+    "complexity": "low",
+    "algorithm": "wandering"
   }
 }

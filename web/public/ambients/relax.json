@@ -57,12 +57,11 @@
       ]
     ]
   },
-  "sparkle": {
-    "enabled": false,
-    "scale": [],
-    "interval_range": [
-      4.0,
-      8.0
-    ]
+  "melody": {
+    "enabled": true,
+    "instrument": "soft_sine",
+    "scale": "pentatonic_c",
+    "complexity": "medium",
+    "algorithm": "sparse_pings"
   }
 }

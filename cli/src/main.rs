@@ -45,11 +45,11 @@ fn main() -> Result<()> {
         println!("Mode: Musical Only (Atmosphere & Entrainment Disabled)");
         scene.atmosphere.enabled = false;
         scene.entrainment.enabled = false;
-        scene.sparkle.enabled = false; // Also disable sparkles for pure musical chords? 
+        scene.melody.enabled = false; // Also disable melody for pure musical chords? 
                                        // The prompt said "play only this section" referring to "musical".
-                                       // Sparkle is separate "sparkle" section.
+                                       // Melody is separate "melody" section.
                                        // Let's assume musical-only means ONLY "musical" section.
-                                       // So yes, disable sparkle too.
+                                       // So yes, disable melody too.
     }
 
     println!("SOMA - Neural Entrainment Audio Generator");
