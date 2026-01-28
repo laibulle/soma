@@ -3,8 +3,9 @@ import { GlassCard } from "../../components/ui/GlassCard";
 import { Locale, translations } from "../../data/translations";
 import Link from "next/link";
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
-  const { locale } = await params;
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale: localeStr } = await params;
+  const locale = localeStr as Locale;
   const t = translations[locale].metadata.features;
   return {
     title: t.title,
@@ -12,8 +13,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
   };
 }
 
-export default async function FeaturesPage({ params }: { params: Promise<{ locale: Locale }> }) {
-  const { locale } = await params;
+export default async function FeaturesPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale: localeStr } = await params;
+  const locale = localeStr as Locale;
   const t = translations[locale].features;
 
   const features = [
