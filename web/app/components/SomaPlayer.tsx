@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import type { SomaPlayer } from "soma-wasm";
 import { SCENE_FILES, Scene } from "../data/scenes";
+import ScienceExplanation from "./ScienceExplanation";
 
 export default function SomaController() {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -206,7 +207,10 @@ export default function SomaController() {
 
       {/* Player Control */}
       <div className="flex-1 order-first md:order-last">
-        <div className="sticky top-8 flex flex-col items-center gap-6 p-8 bg-slate-900/90 backdrop-blur-sm rounded-2xl shadow-xl border border-slate-800/50">
+        <div className="sticky top-8 flex flex-col items-center gap-6 p-8 bg-slate-900/90 backdrop-blur-sm rounded-2xl shadow-xl border border-slate-800/50 relative">
+          <div className="absolute top-4 right-4">
+            <ScienceExplanation iconOnly={true} />
+          </div>
           <div className="text-center space-y-1">
             <h2 className="text-2xl font-bold text-slate-100">Soma Audio Engine</h2>
             <p className="text-slate-500 text-xs tracking-widest uppercase">WebAssembly Synthesis</p>

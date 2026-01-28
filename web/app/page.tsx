@@ -1,5 +1,6 @@
 import SomaController from "./components/SomaPlayer";
 import InstallPWA from "./components/InstallPWA";
+import ScienceExplanation from "./components/ScienceExplanation";
 
 export default function Home() {
   return (
@@ -26,6 +27,7 @@ export default function Home() {
         >
           Privacy
         </a>
+        <ScienceExplanation />
       </footer>
     </div>
   );
