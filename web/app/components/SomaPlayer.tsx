@@ -3,9 +3,10 @@
 import { useEffect, useState, useRef } from "react";
 import type { SomaPlayer } from "soma-wasm";
 import { SCENE_FILES, Scene } from "../data/scenes";
-import ScienceExplanation from "./ScienceExplanation";
+import { Locale, translations } from "../data/translations";
+import InstallPWA from "./InstallPWA";
 
-export default function SomaController() {
+export default function SomaController({ locale }: { locale: Locale }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isReady, setIsReady] = useState(false);
@@ -13,6 +14,8 @@ export default function SomaController() {
   const [selectedScene, setSelectedScene] = useState<Scene | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const playerRef = useRef<SomaPlayer | null>(null);
+  
+  const t = translations[locale];
 
   // Load Scenes
   useEffect(() => {
@@ -127,7 +130,7 @@ export default function SomaController() {
   if (!selectedScene) {
     return (
       <div className="flex items-center justify-center w-full h-64 text-slate-400">
-        Loading scenes...
+        {t.loadingScenes}
       </div>
     );
   }
@@ -135,6 +138,8 @@ export default function SomaController() {
   return (
     <div className="flex flex-col md:flex-row gap-8 w-full max-w-4xl relative">
       
+      <InstallPWA locale={locale} />
+
       {/* Mobile Menu Toggle */}
       <div className="md:hidden flex justify-end mb-4">
         <button 
@@ -144,7 +149,7 @@ export default function SomaController() {
           <svg className={`w-5 h-5 transition-transform ${isMenuOpen ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16m-7 6h7" />
           </svg>
-          {isMenuOpen ? "Close Menu" : "Change Scene"}
+          {isMenuOpen ? t.closeMenu : t.changeScene}
         </button>
       </div>
 
@@ -155,7 +160,7 @@ export default function SomaController() {
         flex-1 flex flex-col gap-4
       `}>
         <div className="flex items-center justify-between md:mb-0 mb-4">
-          <h3 className="text-xl font-semibold text-slate-200 px-2">Scenes</h3>
+          <h3 className="text-xl font-semibold text-slate-200 px-2">{t.scenesTitle}</h3>
           <button 
             onClick={() => setIsMenuOpen(false)}
             className="md:hidden p-2 text-slate-400 hover:text-white"
@@ -207,13 +212,10 @@ export default function SomaController() {
 
       {/* Player Control */}
       <div className="flex-1 order-first md:order-last">
-        <div className="sticky top-8 flex flex-col items-center gap-6 p-8 bg-slate-900/90 backdrop-blur-sm rounded-2xl shadow-xl border border-slate-800/50 relative">
-          <div className="absolute top-4 right-4">
-            <ScienceExplanation iconOnly={true} />
-          </div>
+        <div className="sticky top-8 flex flex-col items-center gap-6 p-8 bg-slate-900/90 backdrop-blur-sm rounded-2xl shadow-xl border border-slate-800/50">
           <div className="text-center space-y-1">
-            <h2 className="text-2xl font-bold text-slate-100">Soma Audio Engine</h2>
-            <p className="text-slate-500 text-xs tracking-widest uppercase">WebAssembly Synthesis</p>
+            <h2 className="text-2xl font-bold text-slate-100">{t.engineName}</h2>
+            <p className="text-slate-500 text-xs tracking-widest uppercase">{t.engineType}</p>
           </div>
 
           <div className="w-full aspect-square max-w-[200px] relative flex items-center justify-center">
@@ -249,25 +251,25 @@ export default function SomaController() {
           </div>
 
           <div className="w-full text-center space-y-2">
-            <div className="text-xs uppercase tracking-wider text-slate-500">Currently Selected</div>
+            <div className="text-xs uppercase tracking-wider text-slate-500">{t.currentlySelected}</div>
             <div className="text-xl font-medium text-emerald-400">{selectedScene.name}</div>
             <div className="text-sm text-slate-400 max-w-xs mx-auto leading-relaxed">
               {selectedScene.description}
             </div>
             <div className="pt-4 grid grid-cols-2 gap-4 text-xs font-mono text-slate-500">
               <div className="bg-slate-950/50 p-2 rounded">
-                <span className="block text-slate-600 mb-1">WAVE TYPE</span>
+                <span className="block text-slate-600 mb-1">{t.waveType}</span>
                 {selectedScene.entrainment.wave_type}
               </div>
               <div className="bg-slate-950/50 p-2 rounded">
-                <span className="block text-slate-600 mb-1">BEAT FREQ</span>
+                <span className="block text-slate-600 mb-1">{t.beatFreq}</span>
                 {selectedScene.entrainment.beat_hz} Hz
               </div>
             </div>
           </div>
 
           <div className="text-xs text-slate-700 font-mono">
-            {isReady ? "● Engine Ready" : "○ Initializing..."}
+            {isReady ? t.engineReady : t.initializing}
           </div>
         </div>
       </div>

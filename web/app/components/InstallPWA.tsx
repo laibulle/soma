@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Locale, translations } from '../data/translations';
 
-export default function InstallPWA() {
+export default function InstallPWA({ locale }: { locale: Locale }) {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstallable, setIsInstallable] = useState(false);
+  const t = translations[locale];
 
   useEffect(() => {
     // Check if already installed
@@ -75,7 +77,7 @@ export default function InstallPWA() {
           <polyline points="7 10 12 15 17 10" />
           <line x1="12" x2="12" y1="15" y2="3" />
         </svg>
-        Install Soma App
+        {t.installApp}
       </button>
     </div>
   );
