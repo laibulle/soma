@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Soma",
+  title: "Soma26",
   description: "Brain stimulation through music.",
   icons: {
     apple: "/favicon/apple-touch-icon.png",
