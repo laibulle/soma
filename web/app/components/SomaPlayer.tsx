@@ -6,6 +6,7 @@ import { SCENE_FILES, Scene } from "../data/scenes";
 import { Locale, translations } from "../data/translations";
 import InstallPWA from "./InstallPWA";
 import ScienceExplanation from "./ScienceExplanation";
+import BrainWaveVisualizer from "./BrainWaveVisualizer";
 
 export default function SomaController({ locale }: { locale: Locale }) {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -221,11 +222,16 @@ export default function SomaController({ locale }: { locale: Locale }) {
 
           <div className="text-center space-y-1">
             <h2 className="text-2xl font-bold text-slate-100">{t.engineName}</h2>
-            <p className="text-slate-500 text-xs tracking-widest uppercase">{t.engineType}</p>
-          </div>
-
-          <div className="w-full aspect-square max-w-[200px] relative flex items-center justify-center">
-             {/* Visualizer Placeholder */}
+                        <p className="text-slate-500 text-xs tracking-widest uppercase">{t.engineType}</p>
+                      </div>
+            
+                      <div className="w-full aspect-square max-w-[200px] relative flex items-center justify-center">
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                          <BrainWaveVisualizer isPlaying={isPlaying} />
+                        </div>
+                        
+                         {/* Visualizer Placeholder */}
+            
             <div className={`absolute inset-0 rounded-full border-2 border-slate-800 ${isPlaying ? "animate-pulse-slow" : ""}`} />
             <div className={`absolute inset-4 rounded-full border border-slate-800 ${isPlaying ? "animate-spin-slow" : ""}`} />
             
