@@ -1,7 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
+import { Locale, translations } from "../data/translations";
 
-export default function Home() {
+export default async function Home({ params }: { params: Promise<{ locale: Locale }> }) {
+  const { locale } = await params;
+  const t = translations[locale].hero;
+
   return (
     <div className="relative flex flex-col items-center justify-center min-h-[calc(100vh-140px)] p-8 sm:p-20 font-[family-name:var(--font-geist-sans)] overflow-hidden">
       {/* Decorative background element */}
@@ -13,18 +16,16 @@ export default function Home() {
       <main className="flex flex-col gap-12 items-center text-center max-w-4xl z-10">
         <div className="space-y-4">
           <div className="inline-block px-3 py-1 rounded-full border border-indigo-500/30 bg-indigo-500/5 text-indigo-400 text-xs font-semibold tracking-wide uppercase">
-            Brain Stimulation through Music
+            {t.badge}
           </div>
           <h1 className="text-5xl sm:text-7xl font-bold tracking-tight text-white leading-[1.1]">
-            Unlock your{" "}
+            {t.title}{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">
-              full potential
+              {t.titleHighlight}
             </span>
           </h1>
           <p className="text-lg sm:text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed">
-            Soma26 uses advanced psychoacoustic algorithms to stimulate your
-            brain frequencies. Achieve deep focus, restful sleep, and ultimate
-            relaxation.
+            {t.description}
           </p>
         </div>
 
@@ -33,13 +34,13 @@ export default function Home() {
             className="flex h-14 items-center justify-center rounded-xl bg-white text-black px-10 text-base font-bold transition-all hover:bg-slate-200 active:scale-95 shadow-xl shadow-white/5"
             href="https://app.soma26.com"
           >
-            Start Listening Now
+            {t.ctaStart}
           </a>
           <Link
             className="flex h-14 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/50 backdrop-blur-sm text-white px-10 text-base font-semibold transition-all hover:bg-slate-800 active:scale-95"
-            href="/science"
+            href={`/${locale}/science`}
           >
-            Learn the Science
+            {t.ctaScience}
           </Link>
         </div>
 

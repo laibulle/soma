@@ -1,31 +1,37 @@
 import { Metadata } from "next";
+import { Locale, translations } from "../../data/translations";
 
-export const metadata: Metadata = {
-  title: "Science | Soma26",
-  description: "The science behind Soma26's brainwave entrainment technology.",
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = translations[locale].metadata.science;
+  return {
+    title: t.title,
+    description: t.description,
+  };
+}
 
-export default function SciencePage() {
+export default async function SciencePage({ params }: { params: Promise<{ locale: Locale }> }) {
+  const { locale } = await params;
+  const t = translations[locale].science;
+
   return (
     <div className="flex flex-col items-center justify-center min-h-screen p-8 sm:p-20 font-[family-name:var(--font-geist-sans)]">
       <main className="flex flex-col gap-16 items-center max-w-4xl w-full z-10">
         <div className="text-center space-y-6">
           <h1 className="text-4xl sm:text-6xl font-bold tracking-tight text-white">
-            Backed by <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-emerald-400">Neuroscience</span>
+            {t.title} <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-emerald-400">{t.titleHighlight}</span>
           </h1>
           <p className="text-xl text-slate-400 max-w-2xl mx-auto">
-            Soma26 leverages the principle of <strong>Brainwave Entrainment</strong> to guide your mental state.
+            {t.subtitle}
           </p>
         </div>
 
         <div className="grid gap-12 w-full">
           <section className="flex flex-col md:flex-row gap-8 items-center">
             <div className="flex-1 space-y-4">
-              <h2 className="text-2xl font-bold text-white">How it Works</h2>
+              <h2 className="text-2xl font-bold text-white">{t.howItWorksTitle}</h2>
               <p className="text-slate-400 leading-relaxed">
-                Your brain operates at different frequencies depending on what you are doing. 
-                When you listen to rhythmic stimuli, your brain naturally synchronizes its electrical cycles to that rhythm. 
-                This is called the <em>Frequency Following Response (FFR)</em>.
+                {t.howItWorksDesc}
               </p>
             </div>
             <div className="flex-1 p-8 rounded-2xl border border-slate-800 bg-slate-900/30">
@@ -42,23 +48,23 @@ export default function SciencePage() {
 
           <section className="flex flex-col md:flex-row-reverse gap-8 items-center">
             <div className="flex-1 space-y-4">
-              <h2 className="text-2xl font-bold text-white">The Frequencies</h2>
+              <h2 className="text-2xl font-bold text-white">{t.frequenciesTitle}</h2>
               <ul className="space-y-4 text-slate-400">
                 <li className="flex gap-3">
                   <span className="w-12 font-bold text-indigo-400">Beta</span>
-                  <span>14-30Hz. For focus, analytical thinking, and problem solving.</span>
+                  <span>{t.beta}</span>
                 </li>
                 <li className="flex gap-3">
                   <span className="w-12 font-bold text-teal-400">Alpha</span>
-                  <span>8-14Hz. For relaxation, light meditation, and creativity.</span>
+                  <span>{t.alpha}</span>
                 </li>
                 <li className="flex gap-3">
                   <span className="w-12 font-bold text-purple-400">Theta</span>
-                  <span>4-8Hz. For deep meditation, intuition, and memory.</span>
+                  <span>{t.theta}</span>
                 </li>
                  <li className="flex gap-3">
                   <span className="w-12 font-bold text-blue-400">Delta</span>
-                  <span>0.5-4Hz. For deep, restorative sleep and healing.</span>
+                  <span>{t.delta}</span>
                 </li>
               </ul>
             </div>

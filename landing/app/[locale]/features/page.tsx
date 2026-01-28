@@ -1,16 +1,23 @@
 import { Metadata } from "next";
+import { Locale, translations } from "../../data/translations";
 
-export const metadata: Metadata = {
-  title: "Features | Soma26",
-  description: "Explore the modes of Soma26: Focus, Relax, and Sleep.",
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = translations[locale].metadata.features;
+  return {
+    title: t.title,
+    description: t.description,
+  };
+}
 
-export default function FeaturesPage() {
+export default async function FeaturesPage({ params }: { params: Promise<{ locale: Locale }> }) {
+  const { locale } = await params;
+  const t = translations[locale].features;
+
   const features = [
     {
-      title: "Deep Focus",
-      description:
-        "Enhance concentration and productivity with beta and gamma waves. Eliminate distractions and enter a flow state effortlessly.",
+      title: t.focus.title,
+      description: t.focus.description,
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -30,9 +37,8 @@ export default function FeaturesPage() {
       color: "from-blue-400 to-indigo-500",
     },
     {
-      title: "Stress Relief",
-      description:
-        "Wash away anxiety with alpha and theta waves. Promote deep relaxation and mental clarity after a long day.",
+      title: t.relax.title,
+      description: t.relax.description,
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -53,9 +59,8 @@ export default function FeaturesPage() {
       color: "from-teal-400 to-emerald-500",
     },
     {
-      title: "Better Sleep",
-      description:
-        "Drift into deep, restorative sleep with delta waves. Overcome insomnia and wake up feeling refreshed.",
+      title: t.sleep.title,
+      description: t.sleep.description,
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -79,14 +84,13 @@ export default function FeaturesPage() {
       <main className="flex flex-col gap-12 items-center text-center max-w-6xl w-full z-10">
         <div className="space-y-4 max-w-3xl">
           <h1 className="text-4xl sm:text-6xl font-bold tracking-tight text-white">
-            Tailored for your{" "}
+            {t.title}{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">
-              Mind
+              {t.titleHighlight}
             </span>
           </h1>
           <p className="text-lg text-slate-400">
-            Whether you need to crunch numbers, unwind, or sleep, Soma26 creates
-            the perfect sonic environment for your brain.
+            {t.subtitle}
           </p>
         </div>
 
@@ -118,7 +122,7 @@ export default function FeaturesPage() {
             href="https://app.soma26.com"
             className="text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-2"
           >
-            Try it now <span aria-hidden="true">&rarr;</span>
+            {t.tryNow} <span aria-hidden="true">&rarr;</span>
           </a>
         </div>
       </main>
