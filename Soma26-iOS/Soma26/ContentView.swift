@@ -760,38 +760,63 @@ struct SubtleWaveBackground: View {
     
     var body: some View {
         ZStack {
-            // First wave (slowest, largest)
-            Circle()
-                .stroke(color.opacity(0.08), lineWidth: 2)
-                .scaleEffect(1.0 + phase1 * 0.3)
-                .opacity(1 - phase1)
+            // First horizontal wave (slowest)
+            HorizontalWave(phase: phase1, amplitude: 20, frequency: 1.5)
+                .stroke(color.opacity(0.15), lineWidth: 2.5)
             
-            // Second wave (medium speed)
-            Circle()
-                .stroke(color.opacity(0.06), lineWidth: 1.5)
-                .scaleEffect(1.0 + phase2 * 0.3)
-                .opacity(1 - phase2)
+            // Second horizontal wave (medium speed)
+            HorizontalWave(phase: phase2, amplitude: 15, frequency: 2.0)
+                .stroke(color.opacity(0.12), lineWidth: 2.0)
             
-            // Third wave (fastest, smallest)
-            Circle()
-                .stroke(color.opacity(0.04), lineWidth: 1)
-                .scaleEffect(1.0 + phase3 * 0.3)
-                .opacity(1 - phase3)
+            // Third horizontal wave (fastest)
+            HorizontalWave(phase: phase3, amplitude: 10, frequency: 2.5)
+                .stroke(color.opacity(0.10), lineWidth: 1.5)
         }
         .onAppear {
             // Animate waves with different timings for organic feel
-            withAnimation(.easeOut(duration: 3.0).repeatForever(autoreverses: false)) {
-                phase1 = 1
+            withAnimation(.linear(duration: 4.0).repeatForever(autoreverses: false)) {
+                phase1 = 2.0 * .pi
             }
             
-            withAnimation(.easeOut(duration: 2.5).repeatForever(autoreverses: false).delay(0.5)) {
-                phase2 = 1
+            withAnimation(.linear(duration: 3.0).repeatForever(autoreverses: false).delay(0.5)) {
+                phase2 = 2.0 * .pi
             }
             
-            withAnimation(.easeOut(duration: 2.0).repeatForever(autoreverses: false).delay(1.0)) {
-                phase3 = 1
+            withAnimation(.linear(duration: 2.5).repeatForever(autoreverses: false).delay(1.0)) {
+                phase3 = 2.0 * .pi
             }
         }
+    }
+}
+
+// MARK: - Horizontal Wave Shape
+struct HorizontalWave: Shape {
+    var phase: CGFloat
+    let amplitude: CGFloat
+    let frequency: CGFloat
+    
+    var animatableData: CGFloat {
+        get { phase }
+        set { phase = newValue }
+    }
+    
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let width = rect.width
+        let height = rect.height
+        let midHeight = height / 2
+        
+        path.move(to: CGPoint(x: 0, y: midHeight))
+        
+        // Create smooth sine wave
+        for x in stride(from: 0, through: width, by: 2) {
+            let relativeX = x / width
+            let sine = sin((relativeX * frequency * 2 * .pi) + phase)
+            let y = midHeight + (sine * amplitude)
+            path.addLine(to: CGPoint(x: x, y: y))
+        }
+        
+        return path
     }
 }
 
