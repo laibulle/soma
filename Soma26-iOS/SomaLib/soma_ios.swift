@@ -415,6 +415,30 @@ fileprivate struct FfiConverterFloat: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterBool : FfiConverter {
+    typealias FfiType = Int8
+    typealias SwiftType = Bool
+
+    public static func lift(_ value: Int8) throws -> Bool {
+        return value != 0
+    }
+
+    public static func lower(_ value: Bool) -> Int8 {
+        return value ? 1 : 0
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Bool {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: Bool, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterString: FfiConverter {
     typealias SwiftType = String
     typealias FfiType = RustBuffer
@@ -459,6 +483,10 @@ fileprivate struct FfiConverterString: FfiConverter {
 public protocol SomaPlayerProtocol : AnyObject {
     
     func getAvailableDevices()  -> [String]
+    
+    func getMetadata()  -> PlayerMetadata
+    
+    func isPlaying()  -> Bool
     
     func playDefaultFocus(volume: Float) throws 
     
@@ -530,6 +558,20 @@ public convenience init() {
 open func getAvailableDevices() -> [String] {
     return try!  FfiConverterSequenceString.lift(try! rustCall() {
     uniffi_soma_ios_fn_method_somaplayer_get_available_devices(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func getMetadata() -> PlayerMetadata {
+    return try!  FfiConverterTypePlayerMetadata.lift(try! rustCall() {
+    uniffi_soma_ios_fn_method_somaplayer_get_metadata(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func isPlaying() -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_soma_ios_fn_method_somaplayer_is_playing(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -614,6 +656,80 @@ public func FfiConverterTypeSomaPlayer_lift(_ pointer: UnsafeMutableRawPointer) 
 #endif
 public func FfiConverterTypeSomaPlayer_lower(_ value: SomaPlayer) -> UnsafeMutableRawPointer {
     return FfiConverterTypeSomaPlayer.lower(value)
+}
+
+
+public struct PlayerMetadata {
+    public var title: String
+    public var artist: String
+    public var isPlaying: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(title: String, artist: String, isPlaying: Bool) {
+        self.title = title
+        self.artist = artist
+        self.isPlaying = isPlaying
+    }
+}
+
+
+
+extension PlayerMetadata: Equatable, Hashable {
+    public static func ==(lhs: PlayerMetadata, rhs: PlayerMetadata) -> Bool {
+        if lhs.title != rhs.title {
+            return false
+        }
+        if lhs.artist != rhs.artist {
+            return false
+        }
+        if lhs.isPlaying != rhs.isPlaying {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(title)
+        hasher.combine(artist)
+        hasher.combine(isPlaying)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePlayerMetadata: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PlayerMetadata {
+        return
+            try PlayerMetadata(
+                title: FfiConverterString.read(from: &buf), 
+                artist: FfiConverterString.read(from: &buf), 
+                isPlaying: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PlayerMetadata, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.artist, into: &buf)
+        FfiConverterBool.write(value.isPlaying, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePlayerMetadata_lift(_ buf: RustBuffer) throws -> PlayerMetadata {
+    return try FfiConverterTypePlayerMetadata.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePlayerMetadata_lower(_ value: PlayerMetadata) -> RustBuffer {
+    return FfiConverterTypePlayerMetadata.lower(value)
 }
 
 
@@ -752,6 +868,12 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.contractVersionMismatch
     }
     if (uniffi_soma_ios_checksum_method_somaplayer_get_available_devices() != 16536) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_soma_ios_checksum_method_somaplayer_get_metadata() != 14751) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_soma_ios_checksum_method_somaplayer_is_playing() != 37746) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_soma_ios_checksum_method_somaplayer_play_default_focus() != 49145) {

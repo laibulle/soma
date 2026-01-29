@@ -56,6 +56,7 @@ class PlayerViewModel: ObservableObject {
     
     let player = SomaPlayer() // Make player accessible
     private var timer: Timer?
+    private var audioSessionKeepAliveTimer: Timer? // Keep audio session active for Rust audio
     
     init() {
         // Initialize with current system volume
@@ -70,6 +71,7 @@ class PlayerViewModel: ObservableObject {
     
     deinit {
         NotificationCenter.default.removeObserver(self)
+        audioSessionKeepAliveTimer?.invalidate()
     }
     
     private func configureAudioSession() {
@@ -96,10 +98,54 @@ class PlayerViewModel: ObservableObject {
                 object: audioSession
             )
             
+            // Listen for interruptions (important for Rust audio!)
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(handleAudioInterruption),
+                name: AVAudioSession.interruptionNotification,
+                object: audioSession
+            )
+            
             print("✅ AVAudioSession configured successfully with .longFormAudio policy")
             logCurrentAudioRoute()
         } catch {
             print("❌ Failed to configure audio session: \(error)")
+        }
+    }
+    
+    @objc private func handleAudioInterruption(notification: Notification) {
+        guard let userInfo = notification.userInfo,
+              let typeValue = userInfo[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: typeValue) else {
+            return
+        }
+        
+        switch type {
+        case .began:
+            // Interruption began (phone call, etc.)
+            print("🔴 Audio interrupted - pausing")
+            if isPlaying {
+                stop()
+            }
+            
+        case .ended:
+            // Interruption ended
+            guard let optionsValue = userInfo[AVAudioSessionInterruptionOptionKey] as? UInt else { return }
+            let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue)
+            
+            if options.contains(.shouldResume) {
+                print("🟢 Audio interruption ended - can resume")
+                // Optionally auto-resume
+                do {
+                    try AVAudioSession.sharedInstance().setActive(true)
+                    playFocus()
+                } catch {
+                    print("Failed to resume after interruption: \(error)")
+                }
+            }
+            
+        @unknown default:
+            break
         }
     }
     
@@ -144,20 +190,24 @@ class PlayerViewModel: ObservableObject {
     }
     
     private func updateNowPlayingInfo() {
+        // Get metadata directly from Rust player
+        let metadata = player.getMetadata()
+        
         var nowPlayingInfo = [String: Any]()
         
-        // Set title and artist
-        nowPlayingInfo[MPMediaItemPropertyTitle] = selectedActivity.rawValue
-        nowPlayingInfo[MPMediaItemPropertyArtist] = "Soma Focus"
+        // Use Rust-provided metadata (single source of truth!)
+        nowPlayingInfo[MPMediaItemPropertyTitle] = metadata.title
+        nowPlayingInfo[MPMediaItemPropertyArtist] = metadata.artist
         nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = "Focus Sessions"
         
-        // Set playback rate
-        nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
+        // Use Rust's playback state
+        nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = metadata.isPlaying ? 1.0 : 0.0
         
         // Set elapsed time
         nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = sessionTime
         
-        // Optional: Set artwork
+        // Optional: Set artwork (iOS only)
+        #if os(iOS)
         if let image = UIImage(systemName: selectedActivity.icon) {
             // Create a larger version for better quality
             let config = UIImage.SymbolConfiguration(pointSize: 300, weight: .regular)
@@ -168,11 +218,17 @@ class PlayerViewModel: ObservableObject {
                 nowPlayingInfo[MPMediaItemPropertyArtwork] = artwork
             }
         }
+        #endif
         
         // Update the Now Playing Info Center
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
         
-        print("✅ Now Playing info updated: \(selectedActivity.rawValue)")
+        print("✅ Now Playing info updated (from Rust metadata):")
+        print("   Title: \(metadata.title)")
+        print("   Artist: \(metadata.artist)")
+        print("   Playing: \(metadata.isPlaying)")
+        print("   Elapsed: \(sessionTime)s")
+        print("   Info dict count: \(nowPlayingInfo.count)")
     }
     
     private func clearNowPlayingInfo() {
@@ -229,7 +285,23 @@ class PlayerViewModel: ObservableObject {
             try player.playScene(jsonConfig: jsonConfig, volume: Float(volume))
             isPlaying = true
             startTimer()
+            startAudioSessionKeepAlive() // CRITICAL for Rust audio!
             updateNowPlayingInfo() // Update Now Playing info when playback starts
+            
+            // Debug: Verify Now Playing info was set
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                let info = MPNowPlayingInfoCenter.default().nowPlayingInfo
+                let rustMetadata = self.player.getMetadata()
+                
+                print("🔍 Now Playing verification:")
+                print("   Is set: \(info != nil)")
+                print("   Title: \(info?[MPMediaItemPropertyTitle] as? String ?? "nil")")
+                print("   Artist: \(info?[MPMediaItemPropertyArtist] as? String ?? "nil")")
+                print("   Playback rate: \(info?[MPNowPlayingInfoPropertyPlaybackRate] as? Double ?? 0)")
+                print("   Rust isPlaying: \(rustMetadata.isPlaying)")
+                print("   Swift isPlaying: \(self.isPlaying)")
+            }
+            
             print("Started playing \(selectedActivity.rawValue)")
         } catch {
             print("Error playing: \(error)")
@@ -240,6 +312,7 @@ class PlayerViewModel: ObservableObject {
         player.stop()
         isPlaying = false
         stopTimer()
+        stopAudioSessionKeepAlive() // Stop keep-alive for Rust audio
         updateNowPlayingInfo() // Update to show paused state
     }
     
@@ -308,6 +381,32 @@ class PlayerViewModel: ObservableObject {
         timer?.invalidate()
         timer = nil
         sessionTime = 0
+    }
+    
+    /// Keep audio session active while Rust is playing
+    /// This is critical for Now Playing controls to work with native audio backends
+    private func startAudioSessionKeepAlive() {
+        // Re-activate audio session periodically to ensure iOS knows we're playing
+        audioSessionKeepAliveTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { [weak self] _ in
+            guard let self = self, self.isPlaying else { return }
+            
+            do {
+                // Keep the session active - important for Rust audio!
+                try AVAudioSession.sharedInstance().setActive(true, options: [])
+                
+                // Force update Now Playing to keep it alive
+                self.updateNowPlayingInfo()
+                
+                print("🔄 Audio session keep-alive (for Rust audio)")
+            } catch {
+                print("⚠️ Failed to keep audio session active: \(error)")
+            }
+        }
+    }
+    
+    private func stopAudioSessionKeepAlive() {
+        audioSessionKeepAliveTimer?.invalidate()
+        audioSessionKeepAliveTimer = nil
     }
 }
 

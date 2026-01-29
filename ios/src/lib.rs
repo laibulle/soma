@@ -1,7 +1,8 @@
 use soma_core::audio_engine::{play_scene, play_scene_on_device};
 use soma_core::scene::Scene;
 use std::sync::mpsc::{channel, Sender};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use cpal::traits::{HostTrait, DeviceTrait};
 
@@ -21,11 +22,21 @@ enum AudioCommand {
     Stop,
 }
 
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct PlayerMetadata {
+    pub title: String,
+    pub artist: String,
+    pub is_playing: bool,
+}
+
 #[derive(uniffi::Object)]
 pub struct SomaPlayer {
     // We hold a sender to control the background audio thread
     command_tx: Mutex<Option<Sender<AudioCommand>>>,
     preferred_device: Mutex<Option<String>>,
+    // Shared state with the background thread
+    is_playing: Arc<AtomicBool>,
+    current_title: Mutex<String>,
 }
 
 #[uniffi::export]
@@ -35,6 +46,20 @@ impl SomaPlayer {
         Self {
             command_tx: Mutex::new(None),
             preferred_device: Mutex::new(None),
+            is_playing: Arc::new(AtomicBool::new(false)),
+            current_title: Mutex::new("Soma Focus".to_string()),
+        }
+    }
+
+    pub fn is_playing(&self) -> bool {
+        self.is_playing.load(Ordering::SeqCst)
+    }
+
+    pub fn get_metadata(&self) -> PlayerMetadata {
+        PlayerMetadata {
+            title: self.current_title.lock().unwrap().clone(),
+            artist: "Soma Focus".to_string(),
+            is_playing: self.is_playing(),
         }
     }
 
@@ -57,11 +82,23 @@ impl SomaPlayer {
         let scene = Scene::from_json(&json_config)
             .map_err(|e| PlayerError::InvalidConfiguration(e.to_string()))?;
         
+        // Update metadata
+        {
+            let mut title = self.current_title.lock().unwrap();
+            *title = scene.name.clone();
+        }
+
         self.play_internal(scene, volume)
     }
 
     pub fn play_default_focus(&self, volume: f32) -> Result<(), PlayerError> {
-        self.play_internal(Scene::default_focus(), volume)
+        let scene = Scene::default_focus();
+         // Update metadata
+        {
+            let mut title = self.current_title.lock().unwrap();
+            *title = scene.name.clone();
+        }
+        self.play_internal(scene, volume)
     }
 
     pub fn stop(&self) {
@@ -70,6 +107,8 @@ impl SomaPlayer {
             // Sending the signal (or dropping the sender) will cause the receiver to unblock
             let _ = tx.send(AudioCommand::Stop);
         }
+        // State update happens in the thread, but we can optimistically set it here too if we want immediate feedback
+        // However, the thread handles the reliable transition to false.
     }
 }
 
@@ -82,6 +121,9 @@ impl SomaPlayer {
         
         // Capture preferred device name
         let device_name = self.preferred_device.lock().unwrap().clone();
+        
+        // Clone the is_playing flag for the thread
+        let is_playing_flag = self.is_playing.clone();
 
         {
             let mut guard = self.command_tx.lock().unwrap();
@@ -89,6 +131,9 @@ impl SomaPlayer {
         }
 
         thread::spawn(move || {
+            // Mark as playing
+            is_playing_flag.store(true, Ordering::SeqCst);
+
             let stream_result = if let Some(name) = device_name {
                 let host = cpal::default_host();
                 if let Some(device) = host.output_devices().ok().and_then(|mut devices| {
@@ -108,13 +153,15 @@ impl SomaPlayer {
             match stream_result {
                 Ok(_stream) => {
                     // Stream is playing. Block this thread until we receive a stop signal.
-                    // The stream is dropped when this scope ends, which stops playback.
                     let _ = rx.recv();
                 }
                 Err(e) => {
                     eprintln!("Failed to play scene: {}", e);
                 }
             }
+            
+            // Mark as stopped when thread exits (stream dropped)
+            is_playing_flag.store(false, Ordering::SeqCst);
         });
 
         Ok(())
