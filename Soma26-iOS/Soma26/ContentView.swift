@@ -63,6 +63,9 @@ class PlayerViewModel: ObservableObject {
         
         // Configure audio session for AirPlay
         configureAudioSession()
+        
+        // Setup remote control commands
+        setupRemoteCommandCenter()
     }
     
     deinit {
@@ -98,6 +101,83 @@ class PlayerViewModel: ObservableObject {
         } catch {
             print("❌ Failed to configure audio session: \(error)")
         }
+    }
+    
+    private func setupRemoteCommandCenter() {
+        let commandCenter = MPRemoteCommandCenter.shared()
+        
+        // Enable play command
+        commandCenter.playCommand.isEnabled = true
+        commandCenter.playCommand.addTarget { [weak self] _ in
+            guard let self = self else { return .commandFailed }
+            if !self.isPlaying {
+                self.playFocus()
+                return .success
+            }
+            return .commandFailed
+        }
+        
+        // Enable pause command
+        commandCenter.pauseCommand.isEnabled = true
+        commandCenter.pauseCommand.addTarget { [weak self] _ in
+            guard let self = self else { return .commandFailed }
+            if self.isPlaying {
+                self.stop()
+                return .success
+            }
+            return .commandFailed
+        }
+        
+        // Enable toggle play/pause command
+        commandCenter.togglePlayPauseCommand.isEnabled = true
+        commandCenter.togglePlayPauseCommand.addTarget { [weak self] _ in
+            guard let self = self else { return .commandFailed }
+            if self.isPlaying {
+                self.stop()
+            } else {
+                self.playFocus()
+            }
+            return .success
+        }
+        
+        print("✅ Remote Command Center configured")
+    }
+    
+    private func updateNowPlayingInfo() {
+        var nowPlayingInfo = [String: Any]()
+        
+        // Set title and artist
+        nowPlayingInfo[MPMediaItemPropertyTitle] = selectedActivity.rawValue
+        nowPlayingInfo[MPMediaItemPropertyArtist] = "Soma Focus"
+        nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = "Focus Sessions"
+        
+        // Set playback rate
+        nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
+        
+        // Set elapsed time
+        nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = sessionTime
+        
+        // Optional: Set artwork
+        if let image = UIImage(systemName: selectedActivity.icon) {
+            // Create a larger version for better quality
+            let config = UIImage.SymbolConfiguration(pointSize: 300, weight: .regular)
+            if let largeImage = image.applyingSymbolConfiguration(config) {
+                let artwork = MPMediaItemArtwork(boundsSize: largeImage.size) { _ in
+                    return largeImage
+                }
+                nowPlayingInfo[MPMediaItemPropertyArtwork] = artwork
+            }
+        }
+        
+        // Update the Now Playing Info Center
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
+        
+        print("✅ Now Playing info updated: \(selectedActivity.rawValue)")
+    }
+    
+    private func clearNowPlayingInfo() {
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        print("✅ Now Playing info cleared")
     }
     
     @objc private func handleRouteChange(notification: Notification) {
@@ -149,6 +229,7 @@ class PlayerViewModel: ObservableObject {
             try player.playScene(jsonConfig: jsonConfig, volume: Float(volume))
             isPlaying = true
             startTimer()
+            updateNowPlayingInfo() // Update Now Playing info when playback starts
             print("Started playing \(selectedActivity.rawValue)")
         } catch {
             print("Error playing: \(error)")
@@ -159,6 +240,7 @@ class PlayerViewModel: ObservableObject {
         player.stop()
         isPlaying = false
         stopTimer()
+        updateNowPlayingInfo() // Update to show paused state
     }
     
     func toggleVolumeControl() {
@@ -218,6 +300,7 @@ class PlayerViewModel: ObservableObject {
     private func startTimer() {
         timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             self?.sessionTime += 1
+            self?.updateNowPlayingInfo() // Update elapsed time in Now Playing
         }
     }
     

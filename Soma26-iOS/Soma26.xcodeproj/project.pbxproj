@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1691C5312F2B655D006A3F1F /* NOW_PLAYING_FIX.md in Resources */ = {isa = PBXBuildFile; fileRef = 1691C5302F2B655D006A3F1F /* NOW_PLAYING_FIX.md */; };
 		16ED9D822F283CDB00C6CC29 /* soma_ios.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16ED9D7F2F283CDB00C6CC29 /* soma_ios.swift */; };
 		16ED9D892F283DEA00C6CC29 /* CoreAudio.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D882F283DEA00C6CC29 /* CoreAudio.framework */; };
 		16ED9D8B2F283DF400C6CC29 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D8A2F283DF400C6CC29 /* AudioToolbox.framework */; };
@@ -66,6 +67,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		1691C5302F2B655D006A3F1F /* NOW_PLAYING_FIX.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = NOW_PLAYING_FIX.md; sourceTree = "<group>"; };
 		16ED9D492F28388E00C6CC29 /* Soma26.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Soma26.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		16ED9D562F28388F00C6CC29 /* Soma26Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Soma26Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		16ED9D602F28388F00C6CC29 /* Soma26UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Soma26UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -196,6 +198,7 @@
 				16ED9D4A2F28388E00C6CC29 /* Products */,
 				16ED9D812F283CDB00C6CC29 /* SomaLib */,
 				16ED9D842F283D3B00C6CC29 /* Frameworks */,
+				1691C5302F2B655D006A3F1F /* NOW_PLAYING_FIX.md */,
 			);
 			sourceTree = "<group>";
 		};
@@ -437,6 +440,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1691C5312F2B655D006A3F1F /* NOW_PLAYING_FIX.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
