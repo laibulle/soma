@@ -530,7 +530,7 @@ struct HeaderView: View {
     
     var body: some View {
         VStack(spacing: 8) {
-            Text("SOMA")
+            Text("Soma26")
                 .font(.system(size: 32, weight: .black, design: .rounded))
                 .foregroundStyle(.white)
             
@@ -539,6 +539,13 @@ struct HeaderView: View {
                     .font(.system(size: 18, weight: .medium, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.7))
                     .contentTransition(.numericText())
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 8)
+                    .background {
+                        Capsule()
+                            .fill(.ultraThinMaterial)
+                            .shadow(color: .black.opacity(0.2), radius: 8, y: 4)
+                    }
             }
         }
     }
@@ -560,7 +567,13 @@ struct FocusSelectionView: View {
                 .font(.system(size: 28, weight: .bold))
                 .foregroundStyle(.white)
             
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 20) {
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(), spacing: 24),
+                    GridItem(.flexible(), spacing: 24)
+                ],
+                spacing: 24
+            ) {
                 ForEach(FocusActivity.allCases, id: \.self) { activity in
                     FocusCard(
                         activity: activity,
@@ -585,23 +598,64 @@ struct FocusCard: View {
     
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: activity.icon)
-                .font(.system(size: 40))
-                .foregroundStyle(activity.color)
+            // Icon with glass effect background
+            ZStack {
+                Circle()
+                    .fill(activity.color.opacity(0.2))
+                    .frame(width: 70, height: 70)
+                    .overlay {
+                        Circle()
+                            .stroke(activity.color.opacity(0.4), lineWidth: 2)
+                    }
+                    .shadow(color: activity.color.opacity(0.3), radius: 10, y: 5)
+                
+                Image(systemName: activity.icon)
+                    .font(.system(size: 32))
+                    .foregroundStyle(activity.color)
+            }
             
             Text(activity.rawValue)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(.white)
         }
-        .frame(height: 140)
+        .frame(height: 160)
         .frame(maxWidth: .infinity)
         .background {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .stroke(isSelected ? activity.color : .white.opacity(0.1), lineWidth: 2)
-                }
+            ZStack {
+                // Layered glass effect for depth
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        activity.color.opacity(isSelected ? 0.15 : 0.05),
+                                        activity.color.opacity(isSelected ? 0.05 : 0.02)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            .stroke(
+                                LinearGradient(
+                                    colors: [
+                                        isSelected ? activity.color.opacity(0.6) : .white.opacity(0.2),
+                                        isSelected ? activity.color.opacity(0.3) : .white.opacity(0.1)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: isSelected ? 2 : 1
+                            )
+                    }
+                    .shadow(color: isSelected ? activity.color.opacity(0.3) : .black.opacity(0.1), 
+                           radius: isSelected ? 20 : 10, 
+                           y: isSelected ? 10 : 5)
+            }
         }
         .scaleEffect(isSelected ? 1.05 : 1.0)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isSelected)
@@ -614,23 +668,130 @@ struct PlayingView: View {
     
     var body: some View {
         VStack(spacing: 40) {
-            // Activity indicator
-            VStack(spacing: 16) {
-                Image(systemName: viewModel.selectedActivity.icon)
-                    .font(.system(size: 60))
-                    .foregroundStyle(viewModel.selectedActivity.color)
+            // Activity indicator with enhanced glass effect
+            VStack(spacing: 20) {
+                // Icon with multi-layered glass
+                ZStack {
+                    // Subtle wave animation behind everything
+                    SubtleWaveBackground(color: viewModel.selectedActivity.color)
+                        .frame(width: 200, height: 200)
+                    
+                    // Outer glow
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    viewModel.selectedActivity.color.opacity(0.3),
+                                    viewModel.selectedActivity.color.opacity(0.1),
+                                    .clear
+                                ],
+                                center: .center,
+                                startRadius: 40,
+                                endRadius: 80
+                            )
+                        )
+                        .frame(width: 160, height: 160)
+                        .blur(radius: 20)
+                    
+                    // Main glass container
+                    Circle()
+                        .fill(.ultraThinMaterial)
+                        .frame(width: 120, height: 120)
+                        .overlay {
+                            Circle()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [
+                                            viewModel.selectedActivity.color.opacity(0.2),
+                                            viewModel.selectedActivity.color.opacity(0.05)
+                                        ],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                        }
+                        .overlay {
+                            Circle()
+                                .stroke(
+                                    LinearGradient(
+                                        colors: [
+                                            viewModel.selectedActivity.color.opacity(0.5),
+                                            viewModel.selectedActivity.color.opacity(0.2)
+                                        ],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    ),
+                                    lineWidth: 2
+                                )
+                        }
+                        .shadow(color: viewModel.selectedActivity.color.opacity(0.3), radius: 30, y: 15)
+                    
+                    Image(systemName: viewModel.selectedActivity.icon)
+                        .font(.system(size: 50))
+                        .foregroundStyle(viewModel.selectedActivity.color)
+                }
                 
                 Text(viewModel.selectedActivity.rawValue)
                     .font(.system(size: 24, weight: .semibold))
                     .foregroundStyle(.white)
+                    .padding(.horizontal, 32)
+                    .padding(.vertical, 12)
+                    .background {
+                        Capsule()
+                            .fill(.thinMaterial)
+                            .overlay {
+                                Capsule()
+                                    .stroke(viewModel.selectedActivity.color.opacity(0.3), lineWidth: 1)
+                            }
+                            .shadow(color: .black.opacity(0.2), radius: 10, y: 5)
+                    }
             }
-            
-            // Audio visualizer
-            AudioVisualizerView(color: viewModel.selectedActivity.color)
-                .frame(height: 120)
-                .padding(.horizontal, 40)
         }
         .transition(.opacity.combined(with: .scale))
+    }
+}
+
+// MARK: - Subtle Wave Background
+struct SubtleWaveBackground: View {
+    let color: Color
+    @State private var phase1: CGFloat = 0
+    @State private var phase2: CGFloat = 0
+    @State private var phase3: CGFloat = 0
+    
+    var body: some View {
+        ZStack {
+            // First wave (slowest, largest)
+            Circle()
+                .stroke(color.opacity(0.08), lineWidth: 2)
+                .scaleEffect(1.0 + phase1 * 0.3)
+                .opacity(1 - phase1)
+            
+            // Second wave (medium speed)
+            Circle()
+                .stroke(color.opacity(0.06), lineWidth: 1.5)
+                .scaleEffect(1.0 + phase2 * 0.3)
+                .opacity(1 - phase2)
+            
+            // Third wave (fastest, smallest)
+            Circle()
+                .stroke(color.opacity(0.04), lineWidth: 1)
+                .scaleEffect(1.0 + phase3 * 0.3)
+                .opacity(1 - phase3)
+        }
+        .onAppear {
+            // Animate waves with different timings for organic feel
+            withAnimation(.easeOut(duration: 3.0).repeatForever(autoreverses: false)) {
+                phase1 = 1
+            }
+            
+            withAnimation(.easeOut(duration: 2.5).repeatForever(autoreverses: false).delay(0.5)) {
+                phase2 = 1
+            }
+            
+            withAnimation(.easeOut(duration: 2.0).repeatForever(autoreverses: false).delay(1.0)) {
+                phase3 = 1
+            }
+        }
     }
 }
 
@@ -673,74 +834,227 @@ struct ControlsView: View {
     
     var body: some View {
         VStack(spacing: 24) {
-            // Volume control
+            // Volume control with enhanced glass
             if viewModel.showVolumeControl {
                 VolumeControlView(viewModel: viewModel)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             
-            // Main controls
+            // Main controls container with glass effect
             HStack(spacing: 40) {
-                // Volume button
+                // Volume button with glass
                 Button {
                     viewModel.toggleVolumeControl()
                 } label: {
-                    Image(systemName: volumeIcon)
-                        .font(.system(size: 24))
-                        .foregroundStyle(.white)
-                        .frame(width: 60, height: 60)
-                        .background {
-                            Circle()
-                                .fill(.ultraThinMaterial)
-                        }
+                    ZStack {
+                        Circle()
+                            .fill(.ultraThinMaterial)
+                            .overlay {
+                                Circle()
+                                    .fill(
+                                        LinearGradient(
+                                            colors: [
+                                                .white.opacity(0.05),
+                                                .white.opacity(0.02)
+                                            ],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        )
+                                    )
+                            }
+                            .overlay {
+                                Circle()
+                                    .stroke(
+                                        LinearGradient(
+                                            colors: [
+                                                .white.opacity(0.2),
+                                                .white.opacity(0.1)
+                                            ],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        ),
+                                        lineWidth: 1
+                                    )
+                            }
+                            .shadow(color: .black.opacity(0.2), radius: 10, y: 5)
+                        
+                        Image(systemName: volumeIcon)
+                            .font(.system(size: 24))
+                            .foregroundStyle(.white)
+                    }
+                    .frame(width: 60, height: 60)
                 }
-                .buttonStyle(ScaleButtonStyle())
+                .buttonStyle(GlassButtonStyle())
                 
-                // Play/Stop button
+                // Play/Stop button with prominent glass effect
                 if viewModel.isPlaying {
                     Button {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                             viewModel.stop()
                         }
                     } label: {
-                        Image(systemName: "stop.fill")
-                            .font(.system(size: 28))
-                            .foregroundStyle(.white)
-                            .frame(width: 80, height: 80)
-                            .background {
-                                Circle()
-                                    .fill(.red.gradient)
-                            }
+                        ZStack {
+                            // Outer glow
+                            Circle()
+                                .fill(
+                                    RadialGradient(
+                                        colors: [
+                                            Color.red.opacity(0.4),
+                                            Color.red.opacity(0.2),
+                                            .clear
+                                        ],
+                                        center: .center,
+                                        startRadius: 30,
+                                        endRadius: 60
+                                    )
+                                )
+                                .frame(width: 120, height: 120)
+                                .blur(radius: 20)
+                            
+                            // Main button
+                            Circle()
+                                .fill(.ultraThinMaterial)
+                                .overlay {
+                                    Circle()
+                                        .fill(
+                                            RadialGradient(
+                                                colors: [
+                                                    Color.red.opacity(0.3),
+                                                    Color.red.opacity(0.1)
+                                                ],
+                                                center: .center,
+                                                startRadius: 0,
+                                                endRadius: 40
+                                            )
+                                        )
+                                }
+                                .overlay {
+                                    Circle()
+                                        .stroke(
+                                            LinearGradient(
+                                                colors: [
+                                                    Color.red.opacity(0.6),
+                                                    Color.red.opacity(0.3)
+                                                ],
+                                                startPoint: .topLeading,
+                                                endPoint: .bottomTrailing
+                                            ),
+                                            lineWidth: 2
+                                        )
+                                }
+                                .shadow(color: Color.red.opacity(0.3), radius: 20, y: 10)
+                            
+                            Image(systemName: "stop.fill")
+                                .font(.system(size: 28))
+                                .foregroundStyle(.white)
+                        }
+                        .frame(width: 80, height: 80)
                     }
-                    .buttonStyle(ScaleButtonStyle())
+                    .buttonStyle(GlassButtonStyle())
                 } else {
                     Button {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                             viewModel.playFocus()
                         }
                     } label: {
-                        Image(systemName: "play.fill")
-                            .font(.system(size: 28))
-                            .foregroundStyle(.white)
-                            .frame(width: 80, height: 80)
-                            .background {
-                                Circle()
-                                    .fill(viewModel.selectedActivity.color.gradient)
-                            }
+                        ZStack {
+                            // Outer glow
+                            Circle()
+                                .fill(
+                                    RadialGradient(
+                                        colors: [
+                                            viewModel.selectedActivity.color.opacity(0.4),
+                                            viewModel.selectedActivity.color.opacity(0.2),
+                                            .clear
+                                        ],
+                                        center: .center,
+                                        startRadius: 30,
+                                        endRadius: 60
+                                    )
+                                )
+                                .frame(width: 120, height: 120)
+                                .blur(radius: 20)
+                            
+                            // Main button
+                            Circle()
+                                .fill(.ultraThinMaterial)
+                                .overlay {
+                                    Circle()
+                                        .fill(
+                                            RadialGradient(
+                                                colors: [
+                                                    viewModel.selectedActivity.color.opacity(0.3),
+                                                    viewModel.selectedActivity.color.opacity(0.1)
+                                                ],
+                                                center: .center,
+                                                startRadius: 0,
+                                                endRadius: 40
+                                            )
+                                        )
+                                }
+                                .overlay {
+                                    Circle()
+                                        .stroke(
+                                            LinearGradient(
+                                                colors: [
+                                                    viewModel.selectedActivity.color.opacity(0.6),
+                                                    viewModel.selectedActivity.color.opacity(0.3)
+                                                ],
+                                                startPoint: .topLeading,
+                                                endPoint: .bottomTrailing
+                                            ),
+                                            lineWidth: 2
+                                        )
+                                }
+                                .shadow(color: viewModel.selectedActivity.color.opacity(0.3), radius: 20, y: 10)
+                            
+                            Image(systemName: "play.fill")
+                                .font(.system(size: 28))
+                                .foregroundStyle(.white)
+                                .offset(x: 2) // Optical centering
+                        }
+                        .frame(width: 80, height: 80)
                     }
-                    .buttonStyle(ScaleButtonStyle())
+                    .buttonStyle(GlassButtonStyle())
                 }
                 
-                // AirPlay button
+                // AirPlay button with glass
                 ZStack {
                     Circle()
                         .fill(.ultraThinMaterial)
+                        .overlay {
+                            Circle()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [
+                                            .white.opacity(0.05),
+                                            .white.opacity(0.02)
+                                        ],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                        }
+                        .overlay {
+                            Circle()
+                                .stroke(
+                                    LinearGradient(
+                                        colors: [
+                                            .white.opacity(0.2),
+                                            .white.opacity(0.1)
+                                        ],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    ),
+                                    lineWidth: 1
+                                )
+                        }
+                        .shadow(color: .black.opacity(0.2), radius: 10, y: 5)
                         .frame(width: 60, height: 60)
                     
                     AirPlayButton(viewModel: viewModel)
                         .frame(width: 44, height: 44)
                 }
-                .frame(width: 60, height: 60)
             }
         }
     }
@@ -758,39 +1072,141 @@ struct ControlsView: View {
     }
 }
 
+// MARK: - Glass Button Style
+struct GlassButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
+            .brightness(configuration.isPressed ? 0.1 : 0)
+            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
+    }
+}
+
 // MARK: - Volume Control View
 struct VolumeControlView: View {
     @ObservedObject var viewModel: PlayerViewModel
     
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 16) {
+            // Title with glass pill
             Text("Volume")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.7))
+                .textCase(.uppercase)
+                .tracking(1.5)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+                .background {
+                    Capsule()
+                        .fill(.thinMaterial)
+                        .overlay {
+                            Capsule()
+                                .stroke(.white.opacity(0.1), lineWidth: 1)
+                        }
+                }
             
             HStack(spacing: 16) {
                 Image(systemName: "speaker.fill")
                     .font(.system(size: 14))
                     .foregroundStyle(.white.opacity(0.5))
+                    .frame(width: 24, height: 24)
                 
-                Slider(value: $viewModel.volume, in: 0...1)
-                    .tint(viewModel.selectedActivity.color)
-                    .frame(width: 200)
+                // Custom slider track with glass effect
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        // Track background
+                        Capsule()
+                            .fill(.ultraThinMaterial)
+                            .frame(height: 6)
+                            .overlay {
+                                Capsule()
+                                    .stroke(.white.opacity(0.1), lineWidth: 0.5)
+                            }
+                        
+                        // Filled track with gradient
+                        Capsule()
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        viewModel.selectedActivity.color.opacity(0.8),
+                                        viewModel.selectedActivity.color.opacity(0.6)
+                                    ],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .frame(width: geometry.size.width * viewModel.volume, height: 6)
+                            .shadow(color: viewModel.selectedActivity.color.opacity(0.3), radius: 4, y: 2)
+                    }
+                }
+                .frame(height: 6)
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            let width = 200.0 // approximate width
+                            viewModel.volume = min(max(0, value.location.x / width), 1)
+                        }
+                )
                 
                 Image(systemName: "speaker.wave.3.fill")
                     .font(.system(size: 14))
                     .foregroundStyle(.white.opacity(0.5))
+                    .frame(width: 24, height: 24)
             }
+            .frame(width: 200)
             
+            // Volume percentage with glass background
             Text("\(Int(viewModel.volume * 100))%")
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.6))
+                .font(.system(size: 14, weight: .medium, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.8))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+                .background {
+                    Capsule()
+                        .fill(.thinMaterial)
+                        .overlay {
+                            Capsule()
+                                .fill(viewModel.selectedActivity.color.opacity(0.1))
+                        }
+                        .overlay {
+                            Capsule()
+                                .stroke(viewModel.selectedActivity.color.opacity(0.2), lineWidth: 1)
+                        }
+                }
         }
-        .padding(.vertical, 16)
-        .padding(.horizontal, 24)
+        .padding(.vertical, 20)
+        .padding(.horizontal, 28)
         .background {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(.ultraThinMaterial)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    viewModel.selectedActivity.color.opacity(0.08),
+                                    viewModel.selectedActivity.color.opacity(0.03)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .stroke(
+                            LinearGradient(
+                                colors: [
+                                    .white.opacity(0.2),
+                                    .white.opacity(0.1)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1
+                        )
+                }
+                .shadow(color: .black.opacity(0.2), radius: 20, y: 10)
         }
     }
 }
