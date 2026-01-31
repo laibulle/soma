@@ -1,4 +1,5 @@
 use crate::density::DensityMap;
+use rand::Rng;
 
 #[derive(Debug)]
 pub struct Player {
@@ -10,6 +11,10 @@ pub struct Player {
     current_time_in_cycle: f64,
     /// Total duration of the cycle (assumed constant across densities)
     cycle_duration: f64,
+    
+    // Melodic State
+    scale: Vec<f64>,
+    current_note_index: usize,
 }
 
 impl Player {
@@ -20,6 +25,13 @@ impl Player {
             .map(|p| p.iter().sum())
             .unwrap_or(0.0);
 
+        // A Minor Pentatonic Scale (A3 to A5)
+        let scale = vec![
+            220.00, 261.63, 293.66, 329.63, 392.00, // A3 - G3
+            440.00, 523.25, 587.33, 659.25, 783.99, // A4 - G4
+            880.00                                  // A5
+        ];
+
         Self {
             id,
             density_map,
@@ -27,6 +39,8 @@ impl Player {
             current_step: 0,
             current_time_in_cycle: 0.0,
             cycle_duration,
+            scale,
+            current_note_index: 5, // Start at middle A4
         }
     }
 
@@ -45,52 +59,47 @@ impl Player {
                 accumulated_time += duration;
                 if accumulated_time > self.current_time_in_cycle {
                     self.current_step = i;
-                    // Note: We might be "mid-note" here. 
-                    // For a strict scheduler, we'd handle the remainder.
-                    // For this abstract simulation, pointing to the start of the "next" logical note 
-                    // covering this time is a reasonable approximation, or we point to the note that *contains* this time.
-                    // If we set current_step = i, the next call to next_event will play pattern[i].
-                    // But we are at `current_time_in_cycle`.
-                    // Ideally, we shouldn't change the currently *playing* note's duration mid-air, 
-                    // but the next event should respect the new grid.
-                    
-                    // Simple approach: Set step to the one that *contains* current time,
-                    // but since next_event() is usually called *after* a wait is done,
-                    // we are technically at the beginning of a note.
-                    // If we change density asynchronously, we might want to wait until the next event triggers to switch.
                     return;
                 }
             }
-            // If we fall through (shouldn't happen due to float precision if cycle_duration is correct), wrap
             self.current_step = 0;
             self.current_time_in_cycle = 0.0;
         }
     }
 
-    /// Returns the duration to wait until the next event.
-    /// Advances the internal state.
-    pub fn next_event(&mut self) -> Option<f64> {
+    /// Returns (duration, frequency) for the next event.
+    pub fn next_event(&mut self) -> Option<(f64, f64)> {
         let pattern = self.density_map.get_pattern(self.current_density)?;
         
         if self.current_step >= pattern.len() {
             self.current_step = 0;
-            // Loop adjustment if time drifted (simple reset for now)
             self.current_time_in_cycle = 0.0;
         }
         
         let duration = pattern[self.current_step];
         
+        // Melodic Logic: Random Walk
+        // 40% stay, 30% up, 30% down
+        let mut rng = rand::rng();
+        let r = rng.random_range(0..10);
+        if r < 3 && self.current_note_index > 0 {
+            self.current_note_index -= 1;
+        } else if r > 6 && self.current_note_index < self.scale.len() - 1 {
+            self.current_note_index += 1;
+        }
+        // If 3-6, stay on same note (repetition anchors the melody)
+        
+        let frequency = self.scale[self.current_note_index];
+        
         // Advance state
         self.current_time_in_cycle += duration;
         self.current_step += 1;
         
-        // Handle wrap-around of time for precision stability over long runs
         if self.current_time_in_cycle >= self.cycle_duration {
              self.current_time_in_cycle -= self.cycle_duration;
-             // current_step is already incremented, logic at top of function handles index wrapping
         }
         
-        Some(duration)
+        Some((duration, frequency))
     }
 }
 

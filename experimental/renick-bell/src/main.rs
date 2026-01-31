@@ -61,20 +61,47 @@ fn main() -> Result<()> {
     // Combine Bands
     let drone = drone_source >> (low_band & mid_band & high_band);
 
-    // Layer 2: Shimmer Events (Renick Bell "Beeps" replaced by soft noise bursts)
-    // This will be controlled by our manual amplitude envelope.
-    // High-passed white noise for a "shhh" cymbal-like texture.
-    let shimmer_source = white() * 0.1 >> highpass_hz(4000.0, 1.0) >> pan(0.0);
+    // Layer 2: Melodic Strings (Renick Bell Events)
+    // Sound: Bowed String / Soft Pluck
+    // Source: Sawtooth wave -> Lowpass Filter -> Envelope
+    
+    let pitch = shared(440.0);
+    let pitch_var = var(&pitch);
+    
+    // Smooth the pitch changes to avoid zipper noise (portamento)
+    // 5Hz lag = ~200ms slide.
+    let pitch_smoothed = pitch_var >> lowpass_hz(5.0, 1.0);
+    
+    // Oscillator
+    // Use smoothed pitch signal as frequency input to saw().
+    let string_osc = pitch_smoothed.clone() >> saw();
+    
+    // Filter: Dynamic brightness based on pitch (Keyboard Tracking)
+    // We want the filter to open up for higher notes.
+    let string_filter_cutoff = pitch_smoothed.clone() * 4.0; // 4th harmonic
+    
+    // lowpass() takes 3 inputs: Signal, Cutoff, Q.
+    // We stack them using '|'.
+    let filter_input = string_osc | string_filter_cutoff | dc(1.0);
+    let string_filtered = filter_input >> lowpass::<f64>(); 
+    
+    let shimmer_source = string_filtered >> pan(0.0);
     
     let shimmer_amp = shared(0.0);
     // Pan produces stereo output. We need a stereo control to multiply it.
-    let shimmer_amp_stereo = var(&shimmer_amp) | var(&shimmer_amp);
+    
+    // SMOOTHING: We run the control signal through a lowpass filter (20Hz).
+    // This removes the "click" attack, turning the square pulse into a soft envelope.
+    let shimmer_control_raw = var(&shimmer_amp);
+    let shimmer_control_smoothed = shimmer_control_raw >> lowpass_hz(5.0, 1.0); // 5Hz = very slow bow attack
+    
+    let shimmer_amp_stereo = shimmer_control_smoothed.clone() | shimmer_control_smoothed;
     
     let shimmer = shimmer_source * shimmer_amp_stereo;
     
     // Final Mix
     let drone_stereo = drone >> pan(0.0);
-    let mut audio_node = (drone_stereo * 0.6) & (shimmer * 0.8);
+    let mut audio_node = (drone_stereo * 0.5) & (shimmer * 0.6);
 
     // 3. Setup CPAL
     let host = cpal::default_host();
@@ -88,6 +115,7 @@ fn main() -> Result<()> {
 
     // Controls shared with threads
     let shimmer_amp_control = shimmer_amp.clone();
+    let pitch_control = pitch.clone();
     let am_depth_control = am_depth.clone();
 
     let stream = device.build_output_stream(
@@ -112,7 +140,7 @@ fn main() -> Result<()> {
         loop {
             let current = shimmer_decay.value();
             if current > 0.001 {
-                shimmer_decay.set_value(current * 0.90); // Fast decay
+                shimmer_decay.set_value(current * 0.95); // Slower decay for strings (sustain)
             } else {
                 shimmer_decay.set_value(0.0);
             }
@@ -128,17 +156,20 @@ fn main() -> Result<()> {
             // Density 0 -> Depth 0.0
             // Density 10 -> Depth 0.8
             // wait_duration
-            let wait_duration = {
+            let (wait_duration, frequency) = {
                 let mut p = player_clone.lock().unwrap();
                 // Update AM depth sync with player state
                 let d = p.current_density as f64 / 10.0; 
                 am_depth_control.set_value(d as f32);
                 
-                p.next_event().unwrap_or(1.0)
+                p.next_event().unwrap_or((1.0, 440.0))
             };
+            
+            // Set Pitch
+            pitch_control.set_value(frequency as f32);
 
-            // Trigger Shimmer by setting amplitude high
-            shimmer_amp_control.set_value(0.3);
+            // Trigger Envelope
+            shimmer_amp_control.set_value(0.4);
             
             // Visual
             print!("."); 
