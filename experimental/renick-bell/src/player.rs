@@ -4,7 +4,7 @@ use crate::density::DensityMap;
 pub struct Player {
     pub id: usize,
     density_map: DensityMap,
-    current_density: usize,
+    pub current_density: usize,
     current_step: usize,
     /// Time elapsed within the current cycle
     current_time_in_cycle: f64,
