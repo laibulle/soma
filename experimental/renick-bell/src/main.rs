@@ -23,7 +23,8 @@ fn main() -> Result<()> {
     let args = Args::parse();
 
     // 1. Setup Renick Bell Logic
-    let base_pattern = vec![1.0, 1.0, 1.0, 1.0];
+    // Slow focus rhythm: Whole notes (4.0s) as base unit.
+    let base_pattern = vec![4.0, 4.0];
     let density_map = DensityMap::new(base_pattern, 10);
     let mut player = Player::new(0, density_map);
     player.set_density(args.density);
@@ -33,67 +34,55 @@ fn main() -> Result<()> {
 
     // 2. Setup Audio Engine (fundsp)
     // Layer 1: Entrainment Drone (Pink Noise + Soft Triangle)
-    // - Split into 3 bands.
-    // - Mid band (200-1000Hz) modulated by 16Hz AM (Beta waves for focus).
-    // - AM depth controlled by 'density'.
     
     // Control for AM depth (0.0 to 1.0)
     let am_depth = shared(0.0);
     let am_depth_var = var(&am_depth);
     
-    // Drone Source: Pink noise for texture, Triangle for tonality
-    // We mix them: Pink is -1..1, Triangle is -1..1.
+    // Drone Source
     let drone_source = pink::<f64>() * 0.5 + triangle_hz(110.0) * 0.3;
     
-    // Entrainment Modulator: 1.0 + depth * sin(16Hz)
+    // Entrainment Modulator
     let entrainment_lfo = 1.0 + am_depth_var * sine_hz::<f64>(16.0);
     
     // Band Processing
-    // Low: < 200Hz (Steady)
     let low_band = lowpass_hz(200.0, 1.0);
-    
-    // Mid: 200-1000Hz (Modulated)
     let mid_band = (highpass_hz(200.0, 1.0) >> lowpass_hz(1000.0, 1.0)) * entrainment_lfo;
-    
-    // High: > 1000Hz (Steady but rolled off to avoid harshness)
     let high_band = highpass_hz(1000.0, 1.0) >> lowpass_hz(3000.0, 1.0);
     
     // Combine Bands
     let drone = drone_source >> (low_band & mid_band & high_band);
 
-    // Layer 2: Melodic Strings (Renick Bell Events)
-    // Sound: Bowed String / Soft Pluck
-    // Source: Sawtooth wave -> Lowpass Filter -> Envelope
+    // Layer 2: Melodic Keys (FM Synthesis for Electric Piano/Bell sound)
+    // FM Ratio 1:2 creates a hollow, square-like timber (Rhodes-ish).
+    // Modulator Index controls brightness.
     
     let pitch = shared(440.0);
     let pitch_var = var(&pitch);
     
-    // Smooth the pitch changes to avoid zipper noise (portamento)
-    // 5Hz lag = ~200ms slide.
+    // Smooth the pitch changes (Portamento)
     let pitch_smoothed = pitch_var >> lowpass_hz(5.0, 1.0);
     
-    // Oscillator
-    // Use smoothed pitch signal as frequency input to saw().
-    let string_osc = pitch_smoothed.clone() >> saw();
+    // FM Modulator
+    let fm_ratio = 2.0; 
+    let mod_index = 300.0; // Adjust for "tine" hardness
+    let mod_freq = pitch_smoothed.clone() * fm_ratio;
     
-    // Filter: Dynamic brightness based on pitch (Keyboard Tracking)
-    // We want the filter to open up for higher notes.
-    let string_filter_cutoff = pitch_smoothed.clone() * 4.0; // 4th harmonic
+    let modulator = mod_freq >> sine::<f64>() * mod_index;
     
-    // lowpass() takes 3 inputs: Signal, Cutoff, Q.
-    // We stack them using '|'.
-    let filter_input = string_osc | string_filter_cutoff | dc(1.0);
-    let string_filtered = filter_input >> lowpass::<f64>(); 
+    // FM Carrier
+    let carrier_freq = pitch_smoothed.clone() + modulator;
+    let fm_keys = carrier_freq >> sine::<f64>();
     
-    let shimmer_source = string_filtered >> pan(0.0);
+    // Filter to remove digital harshness
+    let keys_filtered = fm_keys >> lowpass_hz(2000.0, 1.0);
+    
+    let shimmer_source = keys_filtered >> pan(0.0);
     
     let shimmer_amp = shared(0.0);
-    // Pan produces stereo output. We need a stereo control to multiply it.
-    
-    // SMOOTHING: We run the control signal through a lowpass filter (20Hz).
-    // This removes the "click" attack, turning the square pulse into a soft envelope.
+    // Envelope smoothing (Attack/Release)
     let shimmer_control_raw = var(&shimmer_amp);
-    let shimmer_control_smoothed = shimmer_control_raw >> lowpass_hz(5.0, 1.0); // 5Hz = very slow bow attack
+    let shimmer_control_smoothed = shimmer_control_raw >> lowpass_hz(5.0, 1.0); 
     
     let shimmer_amp_stereo = shimmer_control_smoothed.clone() | shimmer_control_smoothed;
     
@@ -101,7 +90,7 @@ fn main() -> Result<()> {
     
     // Final Mix
     let drone_stereo = drone >> pan(0.0);
-    let mut audio_node = (drone_stereo * 0.5) & (shimmer * 0.6);
+    let mut audio_node = (drone_stereo * 0.5) & (shimmer * 0.7);
 
     // 3. Setup CPAL
     let host = cpal::default_host();
