@@ -61,8 +61,8 @@ fn main() -> Result<()> {
     let pitch_smoothed = pitch_var >> lowpass_hz(5.0, 1.0);
     
     // Cello Synthesis
-    // Vibrato: ~5.5Hz, +/- 3Hz depth
-    let vibrato = sine_hz::<f64>(5.5) * 3.0;
+    // Vibrato: Reduced to ~3.0Hz, +/- 1.5Hz depth (Less roughness/salience)
+    let vibrato = sine_hz::<f64>(3.0) * 1.5;
     let cello_freq = pitch_smoothed.clone() + vibrato;
     
     // Source: Sawtooth for rich string harmonics
@@ -74,8 +74,8 @@ fn main() -> Result<()> {
     
     let shimmer_amp = shared(0.0);
     let shimmer_control_raw = var(&shimmer_amp);
-    // Slower smoothing for "bowing" attack/release feel
-    let shimmer_control_smoothed = shimmer_control_raw >> lowpass_hz(4.0, 1.0); 
+    // Very slow smoothing (0.5Hz) for "swelling" attack/release (Low Salience)
+    let shimmer_control_smoothed = shimmer_control_raw >> lowpass_hz(0.5, 1.0); 
     let shimmer_amp_stereo = shimmer_control_smoothed.clone() | shimmer_control_smoothed;
     let shimmer = shimmer_source * shimmer_amp_stereo;
     
@@ -96,7 +96,8 @@ fn main() -> Result<()> {
 
     // Final Mix
     let drone_stereo = drone >> pan(0.0);
-    let mut audio_node = (drone_stereo * 0.4) & (pad_node * 0.3) & (shimmer * 0.6);
+    // Reduced shimmer volume to 0.3 for background presence
+    let mut audio_node = (drone_stereo * 0.5) & (pad_node * 0.4) & (shimmer * 0.3);
 
     // 4. Setup CPAL
     let host = cpal::default_host();
