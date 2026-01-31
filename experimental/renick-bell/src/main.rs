@@ -23,8 +23,8 @@ fn main() -> Result<()> {
     let args = Args::parse();
 
     // 1. Setup Renick Bell Logic
-    // Slow focus rhythm: Whole notes (4.0s) as base unit.
-    let base_pattern = vec![4.0, 4.0];
+    // Slow focus rhythm: Very long ambient notes (16.0s base).
+    let base_pattern = vec![16.0, 16.0];
     let density_map = DensityMap::new(base_pattern, 10);
     let mut player = Player::new(0, density_map);
     player.set_density(args.density);
@@ -129,7 +129,7 @@ fn main() -> Result<()> {
         loop {
             let current = shimmer_decay.value();
             if current > 0.001 {
-                shimmer_decay.set_value(current * 0.95); // Slower decay for strings (sustain)
+                shimmer_decay.set_value(current * 0.995); // Very slow decay for long sustain
             } else {
                 shimmer_decay.set_value(0.0);
             }
