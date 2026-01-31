@@ -55,39 +55,43 @@ fn main() -> Result<()> {
     let high_band = highpass_hz(1000.0, 1.0) >> lowpass_hz(3000.0, 1.0);
     let drone = drone_source >> (low_band & mid_band & high_band);
 
-    // --- Layer 2: Melodic Keys (Shimmer) ---
+    // --- Layer 2: Melodic Keys (Cello Shimmer) ---
     let pitch = shared(440.0);
     let pitch_var = var(&pitch);
     let pitch_smoothed = pitch_var >> lowpass_hz(5.0, 1.0);
     
-    let fm_ratio = 2.0; 
-    let mod_index = 300.0;
-    let mod_freq = pitch_smoothed.clone() * fm_ratio;
-    let modulator = mod_freq >> sine::<f64>() * mod_index;
-    let carrier_freq = pitch_smoothed.clone() + modulator;
-    let fm_keys = carrier_freq >> sine::<f64>();
-    let keys_filtered = fm_keys >> lowpass_hz(2000.0, 1.0);
-    let shimmer_source = keys_filtered >> pan(0.0);
+    // Cello Synthesis
+    // Vibrato: ~5.5Hz, +/- 3Hz depth
+    let vibrato = sine_hz::<f64>(5.5) * 3.0;
+    let cello_freq = pitch_smoothed.clone() + vibrato;
+    
+    // Source: Sawtooth for rich string harmonics
+    let cello_raw = cello_freq >> saw();
+    
+    // Filter: Stacked Lowpass to simulate body resonance and remove harshness
+    let cello_filtered = cello_raw >> lowpass_hz(1000.0, 1.0) >> lowpass_hz(1000.0, 1.0);
+    let shimmer_source = cello_filtered >> pan(0.0);
     
     let shimmer_amp = shared(0.0);
     let shimmer_control_raw = var(&shimmer_amp);
-    let shimmer_control_smoothed = shimmer_control_raw >> lowpass_hz(5.0, 1.0); 
+    // Slower smoothing for "bowing" attack/release feel
+    let shimmer_control_smoothed = shimmer_control_raw >> lowpass_hz(4.0, 1.0); 
     let shimmer_amp_stereo = shimmer_control_smoothed.clone() | shimmer_control_smoothed;
     let shimmer = shimmer_source * shimmer_amp_stereo;
     
-    // --- Layer 3: Harmonic Pad (New) ---
+    // --- Layer 3: Harmonic Pad (Soft Flutes/Organ) ---
     let pad_pitch = shared(220.0);
     let pad_pitch_var = var(&pad_pitch);
     // Very slow glide for chords
     let pad_pitch_smoothed = pad_pitch_var >> lowpass_hz(1.0, 1.0); 
     
-    // Osc 1: Root (Saw)
-    let pad_osc1 = pad_pitch_smoothed.clone() >> saw();
-    // Osc 2: 5th (Saw) - 1.5x freq
-    let pad_osc2 = (pad_pitch_smoothed * 1.5) >> saw();
+    // Osc 1: Root (Triangle for softer tone)
+    let pad_osc1 = pad_pitch_smoothed.clone() >> triangle();
+    // Osc 2: 5th (Triangle) - 1.5x freq
+    let pad_osc2 = (pad_pitch_smoothed * 1.5) >> triangle();
     
     let pad_mix = (pad_osc1 + pad_osc2) * 0.5;
-    let pad_filtered = pad_mix >> lowpass_hz(400.0, 1.0); // Warm low-mids
+    let pad_filtered = pad_mix >> lowpass_hz(600.0, 1.0); // Slightly brighter than before since triangle is duller
     let pad_node = pad_filtered >> pan(0.0);
 
     // Final Mix
