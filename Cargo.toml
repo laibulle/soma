@@ -8,6 +8,7 @@ members = [
     "stream",
     "harmonic-grammar",
     "experimental",
+    "experimental/renick-bell",
 ]
 
 # Optimize dependencies even in debug builds (crucial for real-time audio)
