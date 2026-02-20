@@ -1,11 +1,25 @@
 use soma_core::audio_engine::play_scene;
 use soma_core::scene::Scene;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 
 uniffi::setup_scaffolding!();
+
+/// Called by the JVM when `System.loadLibrary("soma_android")` is invoked.
+/// Initializes the Android NDK context needed by cpal/oboe.
+#[no_mangle]
+pub extern "C" fn JNI_OnLoad(
+    vm: *mut jni::sys::JavaVM,
+    _reserved: *mut std::ffi::c_void,
+) -> jni::sys::jint {
+    // Initialize ndk-context so cpal/oboe can access the Android audio system
+    unsafe {
+        ndk_context::initialize_android_context(vm as *mut _, std::ptr::null_mut());
+    }
+    jni::sys::JNI_VERSION_1_6
+}
 
 /// Initialize Android logging so that Rust log macros appear in logcat.
 /// Call this once from Kotlin/Java before using any other API.
@@ -17,6 +31,11 @@ pub fn init_logging() {
             .with_max_level(log::LevelFilter::Debug)
             .with_tag("SomaAudio"),
     );
+
+    // Route panics to logcat
+    std::panic::set_hook(Box::new(|info| {
+        log::error!("RUST PANIC: {}", info);
+    }));
 }
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
@@ -112,13 +131,29 @@ impl SomaPlayer {
         thread::spawn(move || {
             is_playing_flag.store(true, Ordering::SeqCst);
 
-            match play_scene(scene, volume) {
-                Ok(_stream) => {
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                play_scene(scene, volume)
+            }));
+
+            match result {
+                Ok(Ok(_stream)) => {
+                    log::info!("Audio stream started, waiting for stop signal");
                     // Stream is playing — block until stop signal
                     let _ = rx.recv();
+                    log::info!("Stop signal received");
                 }
-                Err(e) => {
+                Ok(Err(e)) => {
                     log::error!("Failed to play scene: {}", e);
+                }
+                Err(panic_err) => {
+                    let msg = if let Some(s) = panic_err.downcast_ref::<&str>() {
+                        s.to_string()
+                    } else if let Some(s) = panic_err.downcast_ref::<String>() {
+                        s.clone()
+                    } else {
+                        "Unknown panic".to_string()
+                    };
+                    log::error!("Audio thread panicked: {}", msg);
                 }
             }
 

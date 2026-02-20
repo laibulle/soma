@@ -1,31 +1,28 @@
+use crate::audio_loader;
 use crate::dsp_engine::DspEngine;
 use crate::scene::Scene;
-use crate::audio_loader;
 use anyhow::{Context, Result};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use log::{error, info};
 use std::sync::{Arc, Mutex};
 
-pub fn run_scene(
-    scene: Scene,
-    volume: f32,
-) -> Result<()> {
+pub fn run_scene(scene: Scene, volume: f32) -> Result<()> {
     let _stream = play_scene(scene, volume)?;
-    
+
     // Keep the thread alive while the stream plays
     std::thread::park();
 
     Ok(())
 }
 
-pub fn play_scene(
-    scene: Scene,
-    volume: f32,
-) -> Result<cpal::Stream> {
+pub fn play_scene(scene: Scene, volume: f32) -> Result<cpal::Stream> {
     let host = cpal::default_host();
 
     let device = host
         .default_output_device()
         .context("No output device available")?;
+
+    info!("play_scene: got default output device");
 
     play_scene_on_device(scene, volume, &device, None)
 }
@@ -36,36 +33,51 @@ pub fn play_scene_on_device(
     device: &cpal::Device,
     atmosphere_bytes: Option<&[u8]>,
 ) -> Result<cpal::Stream> {
-    println!("Using audio device: {}", device.name()?);
+    info!("Using audio device: {}", device.name()?);
 
     let config = device.default_output_config()?;
     let sample_rate = config.sample_rate().0;
-    println!("Sample rate: {} Hz", sample_rate);
-    println!("Channels: {}", config.channels());
+    info!(
+        "Audio config: sample_rate={} Hz, channels={}, format={:?}",
+        sample_rate,
+        config.channels(),
+        config.sample_format()
+    );
 
     // Load atmosphere file if enabled and present
     let atmosphere_buffer = if scene.atmosphere.enabled {
         if let Some(bytes) = atmosphere_bytes {
-            println!("Loading atmosphere from provided bytes: {} bytes", bytes.len());
+            info!(
+                "Loading atmosphere from provided bytes: {} bytes",
+                bytes.len()
+            );
             match audio_loader::load_audio_from_bytes(bytes, sample_rate) {
                 Ok(samples) => {
-                    println!("Loaded {} samples from memory ({:.1}s)", samples.len(), samples.len() as f32 / 2.0 / sample_rate as f32);
+                    info!(
+                        "Loaded {} samples from memory ({:.1}s)",
+                        samples.len(),
+                        samples.len() as f32 / 2.0 / sample_rate as f32
+                    );
                     Some(samples)
-                },
+                }
                 Err(e) => {
-                    eprintln!("Failed to load atmosphere from bytes: {}", e);
+                    error!("Failed to load atmosphere from bytes: {}", e);
                     None
                 }
             }
         } else if let Some(file_path) = &scene.atmosphere.file {
-            println!("Loading atmosphere file: {}", file_path);
+            info!("Loading atmosphere file: {}", file_path);
             match audio_loader::load_audio_file(file_path, sample_rate) {
                 Ok(samples) => {
-                    println!("Loaded {} samples ({:.1}s)", samples.len(), samples.len() as f32 / 2.0 / sample_rate as f32);
+                    info!(
+                        "Loaded {} samples ({:.1}s)",
+                        samples.len(),
+                        samples.len() as f32 / 2.0 / sample_rate as f32
+                    );
                     Some(samples)
-                },
+                }
                 Err(e) => {
-                    eprintln!("Failed to load atmosphere file '{}': {}", file_path, e);
+                    error!("Failed to load atmosphere file '{}': {}", file_path, e);
                     None
                 }
             }
@@ -76,13 +88,7 @@ pub fn play_scene_on_device(
         None
     };
 
-    create_fundsp_stream(
-        device,
-        &config.into(),
-        scene,
-        volume,
-        atmosphere_buffer,
-    )
+    create_fundsp_stream(device, &config.into(), scene, volume, atmosphere_buffer)
 }
 
 /// New FunDSP-based audio stream with high-quality synthesis
@@ -106,7 +112,7 @@ pub fn create_fundsp_stream(
     // Create FunDSP engine from Scene
     let engine = Arc::new(Mutex::new(DspEngine::from_scene(sample_rate, &dsp_scene)));
 
-    let err_fn = |err| eprintln!("Error in audio stream: {}", err);
+    let err_fn = |err| error!("Error in audio stream: {}", err);
 
     let engine_clone = Arc::clone(&engine);
     let delta_time = 1.0 / sample_rate;
@@ -120,38 +126,38 @@ pub fn create_fundsp_stream(
         config,
         move |data: &mut [f32], _: &cpal::OutputCallbackInfo| {
             let mut eng = engine_clone.lock().unwrap();
-            
+
             // Local ref to buffer
             let atm = atm_buffer.as_deref();
 
             for frame in data.chunks_mut(channels) {
                 eng.update(delta_time);
                 let (dsp_l, dsp_r) = eng.next_sample();
-                
+
                 let mut mix_l = dsp_l;
                 let mut mix_r = dsp_r;
 
                 // Mix atmosphere if present
                 if let Some(buf) = atm {
                     if !buf.is_empty() {
-                         // Stereo buffer assumed
-                         let idx = atm_cursor;
-                         if idx + 1 < buf.len() {
-                             mix_l += buf[idx] as f64 * atm_level as f64;
-                             mix_r += buf[idx + 1] as f64 * atm_level as f64;
-                             atm_cursor += 2;
-                         } else {
-                             // Loop back
-                             atm_cursor = 0;
-                             mix_l += buf[0] as f64;
-                             mix_r += buf[1] as f64;
-                             atm_cursor += 2;
-                         }
-                         
-                         // Handle potential edge case where buffer len is odd (shouldn't happen with loader)
-                         if atm_cursor >= buf.len() {
-                             atm_cursor = 0;
-                         }
+                        // Stereo buffer assumed
+                        let idx = atm_cursor;
+                        if idx + 1 < buf.len() {
+                            mix_l += buf[idx] as f64 * atm_level as f64;
+                            mix_r += buf[idx + 1] as f64 * atm_level as f64;
+                            atm_cursor += 2;
+                        } else {
+                            // Loop back
+                            atm_cursor = 0;
+                            mix_l += buf[0] as f64;
+                            mix_r += buf[1] as f64;
+                            atm_cursor += 2;
+                        }
+
+                        // Handle potential edge case where buffer len is odd (shouldn't happen with loader)
+                        if atm_cursor >= buf.len() {
+                            atm_cursor = 0;
+                        }
                     }
                 }
 
@@ -174,7 +180,7 @@ pub fn create_fundsp_stream(
     )?;
 
     stream.play()?;
-    println!("Audio stream started successfully!");
+    info!("Audio stream started successfully!");
 
     Ok(stream)
 }
