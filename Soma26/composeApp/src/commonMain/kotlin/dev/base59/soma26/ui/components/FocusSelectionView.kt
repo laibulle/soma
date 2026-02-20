@@ -1,8 +1,5 @@
 package dev.base59.soma26.ui.components
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,12 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -79,15 +73,6 @@ private fun FocusCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val scale by animateFloatAsState(
-        targetValue = if (isSelected) 1.05f else 1.0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
-        label = "cardScale"
-    )
-
     val cardShape = RoundedCornerShape(24.dp)
     val borderAlpha = if (isSelected) 0.6f else 0.2f
     val bgAlpha = if (isSelected) 0.15f else 0.05f
@@ -95,15 +80,8 @@ private fun FocusCard(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .scale(scale)
             .height(160.dp)
             .fillMaxWidth()
-            .shadow(
-                elevation = if (isSelected) 20.dp else 10.dp,
-                shape = cardShape,
-                ambientColor = if (isSelected) activity.accentColor.copy(alpha = 0.3f) else Color.Black.copy(alpha = 0.1f),
-                spotColor = if (isSelected) activity.accentColor.copy(alpha = 0.3f) else Color.Black.copy(alpha = 0.1f),
-            )
             .clip(cardShape)
             .background(
                 Brush.linearGradient(
