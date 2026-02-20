@@ -39,8 +39,6 @@ class PlayerViewModel(
      * Start playing the currently selected focus activity.
      */
     fun playFocus() {
-        val player = audioPlayer ?: return
-
         var json = selectedActivity.getSceneJson()
 
         // Resolve audio file paths for the current platform
@@ -49,12 +47,14 @@ class PlayerViewModel(
         }
 
         try {
-            player.playScene(json, volume)
-            isPlaying = true
-            startTimer()
+            audioPlayer?.playScene(json, volume)
         } catch (e: Exception) {
-            println("Error playing: ${e.message}")
+            println("Error playing audio: ${e.message}")
         }
+
+        // Always update UI state (even if audio player is unavailable)
+        isPlaying = true
+        startTimer()
     }
 
     /**

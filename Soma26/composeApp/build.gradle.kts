@@ -44,6 +44,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.activity.compose)
+            implementation("net.java.dev.jna:jna:5.14.0@aar")
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -89,6 +90,7 @@ android {
     sourceSets {
         getByName("main") {
             jniLibs.srcDirs("src/androidMain/jniLibs")
+            assets.srcDirs("src/androidMain/assets")
         }
     }
     buildTypes {
