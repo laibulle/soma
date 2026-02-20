@@ -60,6 +60,7 @@ fun ControlsView(
     onVolumeChange: (Float) -> Unit,
     onToggleVolumeControl: () -> Unit,
     onAudioOutputClick: () -> Unit = {},
+    showAudioOutputButton: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -127,17 +128,22 @@ fun ControlsView(
 
             Spacer(modifier = Modifier.width(40.dp))
 
-            // Audio output selector (Android equivalent of AirPlay)
-            GlassButton(
-                onClick = onAudioOutputClick,
-                size = 60,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Speaker,
-                    contentDescription = "Audio Output",
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
+            // Audio output selector (AirPlay on iOS, Bluetooth settings on Android)
+            if (showAudioOutputButton) {
+                GlassButton(
+                    onClick = onAudioOutputClick,
+                    size = 60,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Speaker,
+                        contentDescription = "Audio Output",
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            } else {
+                // Invisible spacer to keep layout balanced
+                Spacer(modifier = Modifier.size(60.dp))
             }
         }
     }

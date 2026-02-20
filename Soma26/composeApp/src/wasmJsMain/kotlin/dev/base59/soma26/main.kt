@@ -10,7 +10,7 @@ fun main() {
     ComposeViewport {
         App(
             audioPlayer = audioPlayer,
-            onAudioOutputClick = { audioPlayer.selectAudioOutput() },
+            showAudioOutputButton = false,
         )
     }
 }

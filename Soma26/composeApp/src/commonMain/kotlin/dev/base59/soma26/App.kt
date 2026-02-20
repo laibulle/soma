@@ -30,6 +30,7 @@ fun App(
     audioPlayer: AudioPlayer? = null,
     resolveAudioPaths: ((String) -> String)? = null,
     onAudioOutputClick: () -> Unit = {},
+    showAudioOutputButton: Boolean = true,
 ) {
     val viewModel = remember {
         PlayerViewModel(
@@ -89,6 +90,7 @@ fun App(
                     onVolumeChange = { viewModel.updateVolume(it) },
                     onToggleVolumeControl = { viewModel.toggleVolumeControl() },
                     onAudioOutputClick = onAudioOutputClick,
+                    showAudioOutputButton = showAudioOutputButton,
                     modifier = Modifier.padding(bottom = 40.dp)
                 )
             }
