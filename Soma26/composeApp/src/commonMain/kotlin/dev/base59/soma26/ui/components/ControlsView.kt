@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeMute
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Speaker
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
@@ -58,6 +59,7 @@ fun ControlsView(
     onStop: () -> Unit,
     onVolumeChange: (Float) -> Unit,
     onToggleVolumeControl: () -> Unit,
+    onAudioOutputClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -125,12 +127,17 @@ fun ControlsView(
 
             Spacer(modifier = Modifier.width(40.dp))
 
-            // Placeholder for symmetric layout (replaces AirPlay on iOS)
+            // Audio output selector (Android equivalent of AirPlay)
             GlassButton(
-                onClick = { /* Reserved for future use */ },
+                onClick = onAudioOutputClick,
                 size = 60,
             ) {
-                // Empty circle for symmetry
+                Icon(
+                    imageVector = Icons.Filled.Speaker,
+                    contentDescription = "Audio Output",
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
             }
         }
     }

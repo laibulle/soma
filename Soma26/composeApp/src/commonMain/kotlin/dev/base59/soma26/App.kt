@@ -29,6 +29,7 @@ import dev.base59.soma26.viewmodel.PlayerViewModel
 fun App(
     audioPlayer: AudioPlayer? = null,
     resolveAudioPaths: ((String) -> String)? = null,
+    onAudioOutputClick: () -> Unit = {},
 ) {
     val viewModel = remember {
         PlayerViewModel(
@@ -87,6 +88,7 @@ fun App(
                     onStop = { viewModel.stop() },
                     onVolumeChange = { viewModel.updateVolume(it) },
                     onToggleVolumeControl = { viewModel.toggleVolumeControl() },
+                    onAudioOutputClick = onAudioOutputClick,
                     modifier = Modifier.padding(bottom = 40.dp)
                 )
             }

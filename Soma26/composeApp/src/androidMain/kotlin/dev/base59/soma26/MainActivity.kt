@@ -1,6 +1,8 @@
 package dev.base59.soma26
 
+import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -40,7 +42,19 @@ class MainActivity : ComponentActivity() {
             App(
                 audioPlayer = audioPlayer,
                 resolveAudioPaths = { json -> assetExtractor.resolveAudioPaths(json) },
+                onAudioOutputClick = { openAudioOutputPicker() },
             )
+        }
+    }
+
+    private fun openAudioOutputPicker() {
+        try {
+            // Open the Bluetooth/connected devices settings where
+            // the user can switch audio output (speaker, Bluetooth, etc.)
+            val intent = Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+            startActivity(intent)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not open audio output settings", e)
         }
     }
 }
