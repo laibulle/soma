@@ -47,9 +47,11 @@ class PlayerViewModel(
         }
 
         try {
-            audioPlayer?.playScene(json, volume)
+            if (audioPlayer != null) {
+                audioPlayer.playScene(json, volume)
+            }
         } catch (e: Exception) {
-            println("Error playing audio: ${e.message}")
+            e.printStackTrace()
         }
 
         // Always update UI state (even if audio player is unavailable)

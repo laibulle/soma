@@ -22,6 +22,12 @@ class AndroidAudioPlayer private constructor(
          */
         fun create(): AndroidAudioPlayer? {
             return try {
+                // Load native library via System.loadLibrary to trigger JNI_OnLoad
+                // which initializes the Android NDK context needed by cpal/oboe.
+                // This must happen BEFORE any UniFFI calls.
+                System.loadLibrary("soma_android")
+                Log.d(TAG, "Native library loaded via System.loadLibrary")
+
                 // Initialize Android logging so Rust logs appear in logcat
                 initLogging()
                 Log.d(TAG, "Rust logging initialized")

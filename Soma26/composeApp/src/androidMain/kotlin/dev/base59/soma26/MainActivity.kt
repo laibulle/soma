@@ -20,11 +20,19 @@ class MainActivity : ComponentActivity() {
 
         // Extract sound assets from APK to internal storage (for Rust engine)
         val assetExtractor = AssetExtractor(this)
-        assetExtractor.extractSoundsIfNeeded()
+        val soundsDir = assetExtractor.extractSoundsIfNeeded()
+        Log.i(TAG, "Sounds extracted to: $soundsDir")
+
+        // List extracted files for debugging
+        val soundFiles = java.io.File(soundsDir).walkTopDown().filter { it.isFile }.toList()
+        Log.i(TAG, "Found ${soundFiles.size} sound files")
+        soundFiles.forEach { Log.d(TAG, "  Sound: ${it.absolutePath}") }
 
         // Create audio player (returns null if native library is not available)
         val audioPlayer = AndroidAudioPlayer.create()
-        if (audioPlayer == null) {
+        if (audioPlayer != null) {
+            Log.i(TAG, "AudioPlayer created successfully")
+        } else {
             Log.w(TAG, "Running in UI-only mode (no native audio library)")
         }
 
