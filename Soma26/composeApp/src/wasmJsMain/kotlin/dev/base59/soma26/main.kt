@@ -8,6 +8,9 @@ import dev.base59.soma26.audio.WasmAudioPlayer
 fun main() {
     val audioPlayer = WasmAudioPlayer()
     ComposeViewport {
-        App(audioPlayer = audioPlayer)
+        App(
+            audioPlayer = audioPlayer,
+            onAudioOutputClick = { audioPlayer.selectAudioOutput() },
+        )
     }
 }

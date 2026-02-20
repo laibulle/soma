@@ -20,6 +20,13 @@ private external fun jsPlayScene(json: String)
 private external fun jsStop()
 
 /**
+ * Opens the browser audio output device picker via navigator.mediaDevices.selectAudioOutput().
+ * Falls back gracefully on unsupported browsers.
+ */
+@JsFun("() => { if (navigator.mediaDevices && navigator.mediaDevices.selectAudioOutput) { navigator.mediaDevices.selectAudioOutput().catch(e => console.warn('Audio output selection cancelled or failed:', e)); } else { console.log('selectAudioOutput not supported in this browser'); } }")
+private external fun jsSelectAudioOutput()
+
+/**
  * AudioPlayer implementation for Kotlin/WasmJs that delegates
  * to the Rust WASM audio engine via JavaScript interop.
  *
@@ -40,6 +47,10 @@ class WasmAudioPlayer : AudioPlayer {
     override fun stop() {
         jsStop()
         _isPlaying = false
+    }
+
+    fun selectAudioOutput() {
+        jsSelectAudioOutput()
     }
 
     override fun getMetadata(): AudioPlayer.Metadata {
