@@ -25,4 +25,6 @@ build-kmp-web:
 deploy-kmp-web:
 	cd Soma26/composeApp/build/dist/wasmJs/productionExecutable && npx vercel deploy --prod --yes --name soma
 
-.PHONY: update-ambiances build-xcframework deploy-kmp-web
+build-deploy-kmp-web: build-kmp-web deploy-kmp-web
+
+.PHONY: update-ambiances build-xcframework deploy-kmp-web build-deploy-kmp-web
