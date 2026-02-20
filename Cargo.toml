@@ -4,6 +4,7 @@ members = [
     "core",
     "cli",
     "ios",
+    "android",
     "wasm",
     "stream",
     "harmonic-grammar",
