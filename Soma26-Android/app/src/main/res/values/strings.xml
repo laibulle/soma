@@ -1,5 +1,0 @@
-<resources>
-    <string name="app_name">Soma26</string>
-    <string name="notification_channel_name">Audio Playback</string>
-    <string name="notification_channel_description">Controls for Soma26 audio playback</string>
-</resources>
