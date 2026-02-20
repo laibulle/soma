@@ -62,5 +62,7 @@ fun HeaderView(
 private fun formatTime(seconds: Long): String {
     val minutes = seconds / 60
     val secs = seconds % 60
-    return "%02d:%02d".format(minutes, secs)
+    val minStr = if (minutes < 10) "0$minutes" else "$minutes"
+    val secStr = if (secs < 10) "0$secs" else "$secs"
+    return "$minStr:$secStr"
 }

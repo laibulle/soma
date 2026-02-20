@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Soma26</title>
+    <link type="text/css" rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <!-- Loading spinner shown while WASM modules initialize -->
+    <div id="loading" style="text-align: center; align-content: center; height: 100vh;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 50 50" role="presentation">
+            <circle cx="25" cy="25" r="20" stroke="#ccc" stroke-width="4" fill="none" />
+            <circle cx="25" cy="25" r="20" stroke="#333" stroke-width="4" fill="none" stroke-linecap="round"
+                stroke-dasharray="90 125">
+                <animateTransform attributeName="transform" type="rotate" from="0 25 25" to="360 25 25" dur="1s"
+                    repeatCount="indefinite" />
+            </circle>
+        </svg>
+    </div>
+
+    <script type="module">
+        // 1. Initialize the Rust WASM audio engine
+        try {
+            const somaWasm = await import('./soma_wasm.js');
+            await somaWasm.default('./soma_wasm_bg.wasm');
+            somaWasm.init_panic_hook();
+
+            const player = new somaWasm.SomaPlayer();
+            globalThis._somaPlayer = player;
+            globalThis._somaIsPlaying = false;
+
+            // Pre-warm AudioContext on first user interaction
+            // Browsers block audio until a user gesture creates/resumes an AudioContext.
+            let audioCtxResumed = false;
+            const warmUpAudio = () => {
+                if (audioCtxResumed) return;
+                audioCtxResumed = true;
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    ctx.resume().then(() => {
+                        console.log("AudioContext resumed via user gesture");
+                        // Close this dummy context — cpal will create its own
+                        ctx.close();
+                    });
+                } catch (e) {
+                    console.warn("AudioContext warmup failed:", e);
+                }
+                document.removeEventListener('click', warmUpAudio);
+                document.removeEventListener('touchstart', warmUpAudio);
+                document.removeEventListener('keydown', warmUpAudio);
+            };
+            document.addEventListener('click', warmUpAudio);
+            document.addEventListener('touchstart', warmUpAudio);
+            document.addEventListener('keydown', warmUpAudio);
+
+            // Bridge function: plays scene SYNCHRONOUSLY (user gesture context),
+            // then fetches atmosphere audio and replays with it in background.
+            globalThis.somaPlayScene = function (jsonStr) {
+                try {
+                    console.log("somaPlayScene called");
+
+                    // Play immediately (synchronously) to keep user gesture context
+                    // This starts the AudioContext with binaural/musical layers
+                    player.stop();
+                    player.play_scene_json(jsonStr, undefined);
+                    globalThis._somaIsPlaying = true;
+                    console.log("Scene started (without atmosphere)");
+
+                    // Then fetch atmosphere audio in background and replay with it
+                    const scene = JSON.parse(jsonStr);
+                    if (scene.atmosphere && scene.atmosphere.enabled && scene.atmosphere.file) {
+                        const path = scene.atmosphere.file.startsWith('/')
+                            ? scene.atmosphere.file
+                            : '/' + scene.atmosphere.file;
+
+                        fetch(path)
+                            .then(res => res.ok ? res.arrayBuffer() : null)
+                            .then(buffer => {
+                                if (buffer && globalThis._somaIsPlaying) {
+                                    const data = new Uint8Array(buffer);
+                                    player.stop();
+                                    player.play_scene_json(jsonStr, data);
+                                    console.log("Scene replayed with atmosphere audio");
+                                }
+                            })
+                            .catch(e => console.warn("Atmosphere fetch failed:", e));
+                    }
+                } catch (e) {
+                    console.error("Playback failed:", e);
+                    globalThis._somaIsPlaying = false;
+                }
+            };
+
+            globalThis.somaStop = function () {
+                try {
+                    player.stop();
+                } catch (e) {
+                    console.warn("Stop error:", e);
+                }
+                globalThis._somaIsPlaying = false;
+            };
+
+            console.log("Soma WASM audio engine initialized");
+        } catch (e) {
+            console.warn("Soma WASM audio engine not available:", e);
+            // App will run in UI-only mode
+            globalThis.somaPlayScene = function () { };
+            globalThis.somaStop = function () { };
+        }
+
+        // 2. Load the Kotlin/Wasm Compose app
+        const script = document.createElement('script');
+        script.src = 'composeApp.js';
+        script.type = 'application/javascript';
+        document.body.appendChild(script);
+    </script>
+</body>
+
+</html>
