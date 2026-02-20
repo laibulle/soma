@@ -19,4 +19,10 @@ add-arch:
 	rustup target add aarch64-apple-ios
 	rustup target add aarch64-apple-ios-sim
 
-.PHONY: update-ambiances build-xcframework
+build-kmp-web:
+	cd Soma26 && ./gradlew wasmJsBrowserDistribution
+
+deploy-kmp-web:
+	cd Soma26/composeApp/build/dist/wasmJs/productionExecutable && npx vercel deploy --prod --yes --name soma
+
+.PHONY: update-ambiances build-xcframework deploy-kmp-web
