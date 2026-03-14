@@ -20,15 +20,17 @@ export class SomaPlayer {
     /**
      * Play a scene provided as a JSON string.
      * Optionally accepts atmosphere audio data (mp3 bytes) to bypass file loading.
+     * Volume is a float between 0.0 and 1.0.
      * @param {string} json_data
      * @param {Uint8Array | null} [atmosphere_data]
+     * @param {number | null} [volume]
      */
-    play_scene_json(json_data, atmosphere_data) {
+    play_scene_json(json_data, atmosphere_data, volume) {
         const ptr0 = passStringToWasm0(json_data, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
         var ptr1 = isLikeNone(atmosphere_data) ? 0 : passArray8ToWasm0(atmosphere_data, wasm.__wbindgen_malloc);
         var len1 = WASM_VECTOR_LEN;
-        const ret = wasm.somaplayer_play_scene_json(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+        const ret = wasm.somaplayer_play_scene_json(this.__wbg_ptr, ptr0, len0, ptr1, len1, isLikeNone(volume) ? 0x100000001 : Math.fround(volume));
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }

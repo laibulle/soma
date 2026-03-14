@@ -59,6 +59,7 @@ function useWasmEngine(): AudioEngine {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const playerRef = useRef<any>(null);
+  const atmosphereCache = useRef<Map<string, Uint8Array>>(new Map());
 
   useEffect(() => {
     let cancelled = false;
@@ -87,47 +88,63 @@ function useWasmEngine(): AudioEngine {
     };
   }, []);
 
-  const play = useCallback(async (scene: Scene, _volume?: number) => {
-    if (!playerRef.current) return;
-    setIsLoading(true);
-    try {
-      playerRef.current.stop();
-
-      // Fetch atmosphere MP3 if scene has one
-      let atmosphereData: Uint8Array | undefined;
-      if (scene.atmosphere?.enabled && scene.atmosphere.file) {
-        try {
-          const path = scene.atmosphere.file.startsWith("/")
-            ? scene.atmosphere.file
-            : `/${scene.atmosphere.file}`;
-          const res = await fetch(path);
-          if (res.ok) {
-            atmosphereData = new Uint8Array(await res.arrayBuffer());
-          }
-        } catch (err) {
-          console.warn("Error fetching atmosphere:", err);
+  const fetchAtmosphere = useCallback(
+    async (scene: Scene): Promise<Uint8Array | undefined> => {
+      if (!scene.atmosphere?.enabled || !scene.atmosphere.file)
+        return undefined;
+      const file = scene.atmosphere.file;
+      const cached = atmosphereCache.current.get(file);
+      if (cached) return cached;
+      try {
+        const path = file.startsWith("/") ? file : `/${file}`;
+        const res = await fetch(path);
+        if (res.ok) {
+          const data = new Uint8Array(await res.arrayBuffer());
+          atmosphereCache.current.set(file, data);
+          return data;
         }
+      } catch (err) {
+        console.warn("Error fetching atmosphere:", err);
       }
+      return undefined;
+    },
+    [],
+  );
 
-      playerRef.current.play_scene_json(JSON.stringify(scene), atmosphereData);
-      setIsPlaying(true);
+  const play = useCallback(
+    async (scene: Scene, volume?: number) => {
+      if (!playerRef.current) return;
+      setIsLoading(true);
+      try {
+        playerRef.current.stop();
 
-      // MediaSession integration
-      if ("mediaSession" in navigator) {
-        navigator.mediaSession.metadata = new MediaMetadata({
-          title: scene.name,
-          artist: "Soma26",
-          album: scene.description,
-        });
-        navigator.mediaSession.playbackState = "playing";
+        const atmosphereData = await fetchAtmosphere(scene);
+
+        playerRef.current.play_scene_json(
+          JSON.stringify(scene),
+          atmosphereData ?? null,
+          volume ?? 0.8,
+        );
+        setIsPlaying(true);
+
+        // MediaSession integration
+        if ("mediaSession" in navigator) {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: scene.name,
+            artist: "Soma26",
+            album: scene.description,
+          });
+          navigator.mediaSession.playbackState = "playing";
+        }
+      } catch (e) {
+        console.error("Playback failed:", e);
+        setIsPlaying(false);
+      } finally {
+        setIsLoading(false);
       }
-    } catch (e) {
-      console.error("Playback failed:", e);
-      setIsPlaying(false);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    [fetchAtmosphere],
+  );
 
   const stop = useCallback(() => {
     if (!playerRef.current) return;

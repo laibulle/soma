@@ -8,8 +8,9 @@ export class SomaPlayer {
     /**
      * Play a scene provided as a JSON string.
      * Optionally accepts atmosphere audio data (mp3 bytes) to bypass file loading.
+     * Volume is a float between 0.0 and 1.0.
      */
-    play_scene_json(json_data: string, atmosphere_data?: Uint8Array | null): void;
+    play_scene_json(json_data: string, atmosphere_data?: Uint8Array | null, volume?: number | null): void;
     stop(): void;
 }
 
@@ -21,7 +22,7 @@ export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_somaplayer_free: (a: number, b: number) => void;
     readonly somaplayer_new: () => number;
-    readonly somaplayer_play_scene_json: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+    readonly somaplayer_play_scene_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly somaplayer_stop: (a: number) => void;
     readonly init_panic_hook: () => void;
     readonly wasm_bindgen__closure__destroy__h9a5cc62208fedc8b: (a: number, b: number) => void;
