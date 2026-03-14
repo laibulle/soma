@@ -9,6 +9,7 @@ import {
   Modal,
   ActivityIndicator,
   Platform,
+  useWindowDimensions,
 } from "react-native";
 import { Scene, SCENES } from "@/data/scenes";
 // AirPlay MUST be imported before useAudioEngine so the AudioContext patch
@@ -287,11 +288,13 @@ export default function HomeScreen() {
   };
 
   const isLoading = engine.isLoading || castLoading;
+  const { width: windowWidth } = useWindowDimensions();
+  const isCompact = windowWidth < 640;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isCompact && { padding: 0 }]}>
       {/* Player Card */}
-      <View style={styles.card}>
+      <View style={[styles.card, isCompact && styles.cardMobile]}>
         {/* Title + Cast Button */}
         <View style={styles.header}>
           <View style={styles.titleRow}>
@@ -511,6 +514,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1,
     borderColor: "rgba(30, 41, 59, 0.5)",
+  },
+  cardMobile: {
+    maxWidth: "100%" as any,
+    backgroundColor: "transparent",
+    borderRadius: 0,
+    borderWidth: 0,
+    borderColor: "transparent",
+    padding: 16,
   },
   header: {
     alignItems: "center",
