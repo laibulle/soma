@@ -176,6 +176,12 @@ export default function HomeScreen() {
   // Web Chromecast
   const webCast = useChromecast();
   const isCasting = androidCasting || webCast.connected;
+  const [webCastPlaying, setWebCastPlaying] = useState(false);
+
+  // Reset web cast playing state when disconnected
+  useEffect(() => {
+    if (!webCast.connected) setWebCastPlaying(false);
+  }, [webCast.connected]);
 
   // Stop audio server when Android Cast disconnects
   useEffect(() => {
@@ -226,6 +232,7 @@ export default function HomeScreen() {
       engine.stop();
       if (webCast.connected) {
         webCast.castPlay(scene, v);
+        setWebCastPlaying(true);
       } else if (androidCasting) {
         await playCast(scene, v);
       } else {
@@ -239,6 +246,7 @@ export default function HomeScreen() {
     engine.stop();
     if (webCast.connected) {
       webCast.castStop();
+      setWebCastPlaying(false);
     }
     if (SomaNative) {
       try {
@@ -256,7 +264,7 @@ export default function HomeScreen() {
   }, [engine, webCast, castClient]);
 
   const handleTogglePlay = () => {
-    if (engine.isPlaying) {
+    if (engine.isPlaying || webCastPlaying) {
       handleStop();
     } else {
       handlePlay(selectedScene);
@@ -266,7 +274,7 @@ export default function HomeScreen() {
   const handleSceneSelect = (scene: Scene) => {
     setSelectedScene(scene);
     setShowSceneMenu(false);
-    if (engine.isPlaying) {
+    if (engine.isPlaying || webCastPlaying) {
       handlePlay(scene);
     }
   };
@@ -293,12 +301,19 @@ export default function HomeScreen() {
                 <TouchableOpacity
                   onPress={() => {
                     // Clicking the google-cast-launcher custom element triggers the SDK dialog
-                    const btn = document.querySelector("google-cast-launcher") as HTMLElement | null;
+                    const btn = document.querySelector(
+                      "google-cast-launcher",
+                    ) as HTMLElement | null;
                     btn?.click();
                   }}
                   style={styles.webCastButton}
                 >
-                  <Text style={[styles.webCastIcon, webCast.connected && styles.webCastIconActive]}>
+                  <Text
+                    style={[
+                      styles.webCastIcon,
+                      webCast.connected && styles.webCastIconActive,
+                    ]}
+                  >
                     {"\u{1F4E1}"}
                   </Text>
                 </TouchableOpacity>
@@ -327,12 +342,17 @@ export default function HomeScreen() {
         {/* Play Button */}
         <View style={styles.playArea}>
           <View
-            style={[styles.playRing, engine.isPlaying && styles.playRingActive]}
+            style={[
+              styles.playRing,
+              (engine.isPlaying || webCastPlaying) && styles.playRingActive,
+            ]}
           />
           <TouchableOpacity
             style={[
               styles.playButton,
-              engine.isPlaying ? styles.playButtonStop : styles.playButtonPlay,
+              engine.isPlaying || webCastPlaying
+                ? styles.playButtonStop
+                : styles.playButtonPlay,
               (!engine.isReady || isLoading) && styles.playButtonDisabled,
             ]}
             onPress={handleTogglePlay}
@@ -341,7 +361,7 @@ export default function HomeScreen() {
           >
             {isLoading ? (
               <ActivityIndicator color="#fff" size="large" />
-            ) : engine.isPlaying ? (
+            ) : engine.isPlaying || webCastPlaying ? (
               <View style={styles.pauseIcon}>
                 <View style={styles.pauseBar} />
                 <View style={styles.pauseBar} />

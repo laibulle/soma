@@ -71,8 +71,7 @@ export function useChromecast(): ChromecastState {
             window.cast!.framework.SessionState.SESSION_ENDED;
 
           if (state === SESSION_STARTED || state === SESSION_RESUMED) {
-            const session =
-              castContext.getCurrentSession();
+            const session = castContext.getCurrentSession();
             sessionRef.current = session;
             setConnected(true);
             setDeviceName(
