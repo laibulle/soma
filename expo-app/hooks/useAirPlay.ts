@@ -107,11 +107,18 @@ export function useAirPlay(): AirPlayState {
     // Feature-detect Safari AirPlay
     if (!("webkitShowPlaybackTargetPicker" in audio)) return;
 
+    // On Safari, assume AirPlay is available (the picker itself will
+    // show "no devices" if none are reachable).  We cannot rely on
+    // webkitplaybacktargetavailabilitychanged because it only fires
+    // once the <audio> element has a playing source — which only
+    // happens after the WASM AudioContext is created on first play.
+    setAvailable(true);
+
     audioRef.current = audio;
     audio.style.display = "none";
     document.body.appendChild(audio);
 
-    // AirPlay availability
+    // Still listen for the event to refine the state if it does fire
     const onAvailability = (e: Event) => {
       setAvailable((e as any).availability === "available");
     };
@@ -122,9 +129,7 @@ export function useAirPlay(): AirPlayState {
 
     // AirPlay active state
     const onWireless = () => {
-      setActive(
-        (audio as any).webkitCurrentPlaybackTargetIsWireless === true,
-      );
+      setActive((audio as any).webkitCurrentPlaybackTargetIsWireless === true);
     };
     audio.addEventListener(
       "webkitcurrentplaybacktargetiswirelesschanged",
@@ -145,7 +150,6 @@ export function useAirPlay(): AirPlayState {
       const iv = setInterval(() => {
         if (tryConnect()) clearInterval(iv);
       }, 300);
-      // Stop polling after 30 s (WASM should have loaded by then)
       const timeout = setTimeout(() => clearInterval(iv), 30_000);
       return () => {
         clearInterval(iv);

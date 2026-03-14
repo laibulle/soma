@@ -325,6 +325,21 @@ export default function HomeScreen() {
                   </Text>
                 </TouchableOpacity>
               )}
+              {Platform.OS === "web" && airPlay.available && (
+                <TouchableOpacity
+                  onPress={airPlay.showPicker}
+                  style={styles.webCastButton}
+                >
+                  <Text
+                    style={[
+                      styles.airPlayIcon,
+                      airPlay.active && styles.airPlayIconActive,
+                    ]}
+                  >
+                    {"\u{1F4FB}"}
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
           {(castDevice || webCast.connected) && (
@@ -332,6 +347,14 @@ export default function HomeScreen() {
               <View style={styles.castDot} />
               <Text style={styles.castStatusText}>
                 {castDevice?.friendlyName ?? webCast.deviceName ?? "Chromecast"}
+              </Text>
+            </View>
+          )}
+          {airPlay.active && (
+            <View style={styles.castStatus}>
+              <View style={[styles.castDot, styles.airPlayDot]} />
+              <Text style={[styles.castStatusText, styles.airPlayStatusText]}>
+                AirPlay
               </Text>
             </View>
           )}
@@ -421,11 +444,13 @@ export default function HomeScreen() {
 
         {/* Status */}
         <Text style={styles.status}>
-          {isCasting
-            ? "CASTING"
-            : engine.isReady
-              ? "ENGINE READY"
-              : "INITIALIZING..."}
+          {airPlay.active
+            ? "AIRPLAY"
+            : isCasting
+              ? "CASTING"
+              : engine.isReady
+                ? "ENGINE READY"
+                : "INITIALIZING..."}
         </Text>
       </View>
 
@@ -542,6 +567,19 @@ const styles = StyleSheet.create({
   },
   webCastIconActive: {
     opacity: 1,
+  },
+  airPlayIcon: {
+    fontSize: 18,
+    opacity: 0.5,
+  },
+  airPlayIconActive: {
+    opacity: 1,
+  },
+  airPlayDot: {
+    backgroundColor: "#34d399",
+  },
+  airPlayStatusText: {
+    color: "#34d399",
   },
   title: {
     fontSize: 28,
