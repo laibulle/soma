@@ -18,11 +18,11 @@ add-arch:
 	rustup target add aarch64-apple-ios
 	rustup target add aarch64-apple-ios-sim
 
-build-kmp-web:
-	cd Soma26 && ./gradlew wasmJsBrowserDistribution
+build-kmp-web: build-wasm
+	cd web && npm run build
 
 deploy-kmp-web:
-	cd Soma26/composeApp/build/dist/wasmJs/productionExecutable && npx vercel deploy --prod --yes --name soma
+	cd web/.next/ && npx vercel deploy --prod --yes --name soma
 
 build-deploy-kmp-web: build-kmp-web deploy-kmp-web
 
