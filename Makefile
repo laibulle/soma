@@ -27,4 +27,7 @@ build-expo-android:
 run-expo-android: build-expo-android
 	cd expo-app && npx expo run:android
 
+prebuild-expo-android: 
+	cd expo-app && npx expo prebuild --platform android
+
 .PHONY: update-ambiances build-xcframework deploy-web build-deploy-web build-expo-android run-expo-android
