@@ -17,9 +17,7 @@ export default function PrivacyPolicy() {
           ← Back
         </Link>
 
-        <h1 className="text-3xl font-bold mt-8 mb-6">
-          Privacy Policy
-        </h1>
+        <h1 className="text-3xl font-bold mt-8 mb-6">Privacy Policy</h1>
         <p className="text-slate-400 text-sm mb-10">
           Last updated: January 28, 2026
         </p>
@@ -31,11 +29,11 @@ export default function PrivacyPolicy() {
             </h2>
             <p>
               Welcome to <strong>Soma</strong>, a brain stimulation through
-              sound application developed by{" "}
-              <strong>Base59</strong> (hereinafter &quot;we&quot;, &quot;our&quot;, or
-              &quot;the publisher&quot;). We place great importance on protecting
-              your privacy. This privacy policy describes the data we collect,
-              how we use it, and the rights you have.
+              sound application developed by <strong>Guillaume Bailleul</strong>{" "}
+              (hereinafter &quot;we&quot;, &quot;our&quot;, or &quot;the
+              publisher&quot;). We place great importance on protecting your
+              privacy. This privacy policy describes the data we collect, how we
+              use it, and the rights you have.
             </p>
           </div>
 
@@ -44,21 +42,18 @@ export default function PrivacyPolicy() {
               2. Data Collected
             </h2>
             <p>
-              Soma is designed to respect your privacy. The application
-              runs locally on your device and{" "}
+              Soma is designed to respect your privacy. The application runs
+              locally on your device and{" "}
               <strong>does not collect any identifiable personal data</strong>{" "}
               such as your name, email address, or phone number.
             </p>
             <p className="mt-3">
-              However, we may collect{" "}
-              <strong>anonymous usage data</strong> for the purpose of
-              improving the service, including:
+              However, we may collect <strong>anonymous usage data</strong> for
+              the purpose of improving the service, including:
             </p>
             <ul className="list-disc list-inside mt-3 space-y-1 pl-4">
               <li>Audience analytics data (via Vercel Analytics)</li>
-              <li>
-                Aggregated browsing data (pages viewed, session duration)
-              </li>
+              <li>Aggregated browsing data (pages viewed, session duration)</li>
               <li>Device type and browser or operating system version</li>
             </ul>
             <p className="mt-3">
@@ -84,9 +79,9 @@ export default function PrivacyPolicy() {
               4. Data Sharing
             </h2>
             <p>
-              We <strong>do not sell or share</strong> your personal data
-              with third parties for commercial purposes. Anonymous analytics
-              data may be processed by our technical service providers (Vercel,
+              We <strong>do not sell or share</strong> your personal data with
+              third parties for commercial purposes. Anonymous analytics data
+              may be processed by our technical service providers (Vercel,
               Google Analytics) strictly for the purpose of improving the
               service.
             </p>
@@ -168,11 +163,11 @@ export default function PrivacyPolicy() {
               us:
             </p>
             <p className="mt-3">
-              <strong>Base59</strong>
+              <strong>Guillaume Bailleul</strong>
               <br />
               Website:{" "}
               <a
-                href="https://www.base59.dev"
+                href="https://www.bailleul.dev"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-indigo-400 hover:text-indigo-300 transition-colors"
@@ -184,7 +179,10 @@ export default function PrivacyPolicy() {
         </section>
 
         <footer className="mt-16 pt-8 border-t border-slate-800 text-slate-500 text-sm text-center">
-          <p>© {new Date().getFullYear()} Base59. All rights reserved.</p>
+          <p>
+            © {new Date().getFullYear()} Guillaume Bailleul. All rights
+            reserved.
+          </p>
         </footer>
       </div>
     </div>

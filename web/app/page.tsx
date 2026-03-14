@@ -20,12 +20,12 @@ export default async function Home() {
         <p>
           © 2026 — {t.craftedWithLove}{" "}
           <a
-            href="https://www.base59.dev"
+            href="https://www.bailleul.dev"
             target="_blank"
             rel="noopener noreferrer"
             className="text-indigo-400 hover:text-indigo-300 transition-colors font-medium"
           >
-            Base59
+            Guillaume Bailleul
           </a>
         </p>
         <div className="flex gap-6 items-center">

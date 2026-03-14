@@ -9,10 +9,10 @@ export default function Footer({ locale }: { locale: Locale }) {
       <p>
         {t.copy}{" "}
         <a
-          href="https://www.base59.dev"
+          href="https://www.bailleul.dev"
           className="text-slate-400 hover:text-white transition-colors"
         >
-          Base59
+          Guillaume Bailleul
         </a>
       </p>
     </footer>

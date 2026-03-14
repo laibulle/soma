@@ -32,8 +32,8 @@ export default function PrivacyPolicy() {
             <p>
               Bienvenue sur <strong>Soma</strong>, une application de
               stimulation cérébrale par le son développée par{" "}
-              <strong>Base59</strong> (ci-après « nous », « notre » ou
-              « l'éditeur »). Nous accordons une grande importance à la
+              <strong>Guillaume Bailleul</strong> (ci-après « nous », « notre »
+              ou « l'éditeur »). Nous accordons une grande importance à la
               protection de votre vie privée. La présente politique de
               confidentialité décrit les données que nous collectons, la manière
               dont nous les utilisons et les droits dont vous disposez.
@@ -62,7 +62,10 @@ export default function PrivacyPolicy() {
                 Données agrégées de navigation (pages consultées, durée des
                 sessions)
               </li>
-              <li>Type d'appareil et version du navigateur ou du système d'exploitation</li>
+              <li>
+                Type d'appareil et version du navigateur ou du système
+                d'exploitation
+              </li>
             </ul>
             <p className="mt-3">
               Ces données sont collectées de manière anonyme et ne permettent
@@ -76,7 +79,9 @@ export default function PrivacyPolicy() {
             </h2>
             <p>Les données anonymes collectées sont utilisées pour :</p>
             <ul className="list-disc list-inside mt-3 space-y-1 pl-4">
-              <li>Améliorer les performances et la stabilité de l'application</li>
+              <li>
+                Améliorer les performances et la stabilité de l'application
+              </li>
               <li>Comprendre comment l'application est utilisée</li>
               <li>Corriger les éventuels dysfonctionnements</li>
             </ul>
@@ -175,11 +180,11 @@ export default function PrivacyPolicy() {
               vous pouvez nous contacter :
             </p>
             <p className="mt-3">
-              <strong>Base59</strong>
+              <strong>Guillaume Bailleul</strong>
               <br />
               Site web :{" "}
               <a
-                href="https://www.base59.dev"
+                href="https://www.bailleul.dev"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-indigo-400 hover:text-indigo-300 transition-colors"
@@ -191,7 +196,10 @@ export default function PrivacyPolicy() {
         </section>
 
         <footer className="mt-16 pt-8 border-t border-slate-800 text-slate-500 text-sm text-center">
-          <p>© {new Date().getFullYear()} Base59. Tous droits réservés.</p>
+          <p>
+            © {new Date().getFullYear()} Guillaume Bailleul. Tous droits
+            réservés.
+          </p>
         </footer>
       </div>
     </div>
