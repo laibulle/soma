@@ -1,5 +1,5 @@
-use crate::scene::{Scene, MelodyConfig};
-use crate::ai_agent::{SessionManager, Motif};
+use crate::ai_agent::{Motif, SessionManager};
+use crate::scene::{MelodyConfig, Scene};
 use fundsp::hacker::*;
 
 /// Note frequencies (A4 = 440Hz, equal temperament)
@@ -27,7 +27,7 @@ pub struct DspEngine {
     // Dual Voice Architecture for Crossfading
     voice_a_freqs: [Shared; 4],
     voice_b_freqs: [Shared; 4],
-    
+
     // Crossfader control (0.0 = Voice A, 1.0 = Voice B)
     crossfader: Shared,
     crossfade_target: f32,
@@ -47,15 +47,15 @@ pub struct DspEngine {
     atmosphere_level: Shared,
     // The compiled audio graph
     graph: Box<dyn AudioUnit>,
-    
+
     // AI Session Manager
     session_manager: SessionManager,
-    
+
     // Melody State
     melody_note_duration: f64,
     is_melody_playing: bool,
     melody_enabled: bool,
-    
+
     // Config
     carrier_freq: f32,
 }
@@ -66,7 +66,7 @@ impl DspEngine {
         carrier_freq: f64,
         beat_freq: f64,
         initial_chords: Vec<[f32; 4]>, // Kept for initial state
-        _chord_interval: f64, // Deprecated, controlled by AI
+        _chord_interval: f64,          // Deprecated, controlled by AI
         modulation_depth: f64,
         music_level: f64,
         atmosphere_enabled: bool,
@@ -76,11 +76,11 @@ impl DspEngine {
         // Shared parameters for real-time control
         // Default to first chord or C Major
         let start_chord = if !initial_chords.is_empty() {
-             initial_chords[0]
+            initial_chords[0]
         } else {
-             [C3, E3, G3, B3]
+            [C3, E3, G3, B3]
         };
-        
+
         // Initialize Voice A
         let freq_a1 = shared(start_chord[0]);
         let freq_a2 = shared(start_chord[1]);
@@ -96,7 +96,7 @@ impl DspEngine {
         let music_shared = shared(music_level as f32);
         let mod_depth_shared = shared(modulation_depth as f32);
         let atm_level_shared = shared(0.5); // Default, will be set in from_scene
-        
+
         // Crossfader starts at 0.0 (Voice A)
         let crossfader = shared(0.0);
 
@@ -109,8 +109,18 @@ impl DspEngine {
             sample_rate as f32,
             carrier_freq as f32,
             beat_freq as f32,
-            [freq_a1.clone(), freq_a2.clone(), freq_a3.clone(), freq_a4.clone()],
-            [freq_b1.clone(), freq_b2.clone(), freq_b3.clone(), freq_b4.clone()],
+            [
+                freq_a1.clone(),
+                freq_a2.clone(),
+                freq_a3.clone(),
+                freq_a4.clone(),
+            ],
+            [
+                freq_b1.clone(),
+                freq_b2.clone(),
+                freq_b3.clone(),
+                freq_b4.clone(),
+            ],
             crossfader.clone(),
             melody_freq.clone(),
             melody_gate.clone(),
@@ -153,11 +163,11 @@ impl DspEngine {
 
     pub fn from_scene(sample_rate: f64, scene: &Scene) -> Self {
         let chords = if !scene.musical.progression.is_empty() {
-             scene.musical.progression.clone()
+            scene.musical.progression.clone()
         } else {
-             vec![[C3, E3, G3, B3]] 
+            vec![[C3, E3, G3, B3]]
         };
-        
+
         let engine = Self::new(
             sample_rate,
             scene.entrainment.carrier_hz,
@@ -170,12 +180,11 @@ impl DspEngine {
             scene.entrainment.enabled,
             scene.melody.clone(),
         );
-        
+
         engine.atmosphere_level.set(scene.atmosphere.level as f32);
-        
+
         engine
     }
-
 
     fn build_graph(
         sample_rate: f32,
@@ -201,7 +210,8 @@ impl DspEngine {
         let atm_filter = highpass_hz(100.0, 1.0) >> lowpole_hz(400.0) >> lowpole_hz(350.0);
         let atm_gain = if atmosphere_enabled { 1.0 } else { 0.0 };
         let atm_l_shared = var(&atmosphere_level) * atm_gain;
-        let atmosphere = ((pink() >> atm_filter.clone()) | (pink() >> atm_filter)) >> ((pass() | pass()) * (atm_l_shared.clone() | atm_l_shared));
+        let atmosphere = ((pink() >> atm_filter.clone()) | (pink() >> atm_filter))
+            >> ((pass() | pass()) * (atm_l_shared.clone() | atm_l_shared));
 
         // =====================================================================
         // LAYER 2: HARMONIC PADS (Simplified)
@@ -214,9 +224,9 @@ impl DspEngine {
                 let osc2 = (var(&f) * 1.003) >> saw();
                 let osc3 = (var(&f) * 0.997) >> saw();
                 let sub = (var(&f) * 0.5) >> sine();
-                
+
                 // Higher gain for better visibility/audibility + Lowpass for warmth
-                (osc1 + osc2 + osc3 + sub) >> lowpass_hz(800.0, 1.0) * 0.2
+                (osc1 + osc2 + osc3 + sub) >> lowpass_hz(800.0, 1.0) * 0.5
             };
 
             // Create 4 voices and pan them
@@ -224,7 +234,7 @@ impl DspEngine {
             let v2 = make_osc(freqs[1].clone()) >> pan(0.6);
             let v3 = make_osc(freqs[2].clone()) >> pan(-0.2);
             let v4 = make_osc(freqs[3].clone()) >> pan(0.2);
-            
+
             v1 + v2 + v3 + v4
         };
 
@@ -234,8 +244,8 @@ impl DspEngine {
         let t = var(&crossfader);
         let t_inv = dc(1.0) - t.clone();
         // Use (pass() | pass()) * (ctrl | ctrl) to apply mono crossfader to stereo banks
-        let pad_stereo = (bank_a >> ((pass() | pass()) * (t_inv.clone() | t_inv))) 
-                       + (bank_b >> ((pass() | pass()) * (t.clone() | t)));
+        let pad_stereo = (bank_a >> ((pass() | pass()) * (t_inv.clone() | t_inv)))
+            + (bank_b >> ((pass() | pass()) * (t.clone() | t)));
 
         // Simple Chorus
         let pad_stereo = pad_stereo >> (chorus(0, 0.0, 0.01, 0.2) | chorus(1, 0.0, 0.012, 0.2));
@@ -244,31 +254,30 @@ impl DspEngine {
         // LAYER 3: MELODY (Flexible Synth)
         // =====================================================================
         let melody_f = var(&melody_freq);
-        
+
         let (attack, decay, mod_level, timbre_sine) = match melody_config.instrument.as_str() {
-            "marimba" => (0.05, 0.5, 0.5, true), // Swell: 0.01 -> 0.05
-            "glass" => (0.1, 2.0, 2.0, false),   // Swell: 0.01 -> 0.1
+            "marimba" => (0.05, 0.5, 0.5, true),  // Swell: 0.01 -> 0.05
+            "glass" => (0.1, 2.0, 2.0, false),    // Swell: 0.01 -> 0.1
             "soft_sine" => (0.3, 3.0, 0.0, true), // Even softer
             _ => (0.1, 1.0, 1.0, false),
         };
 
         let gate_env = var(&melody_gate) >> adsr_live(attack, 0.1, 0.8, decay);
-        
+
         let mod_idx = gate_env.clone() * mod_level;
         let modulator = ((melody_f.clone() * 2.0) >> sine()) * mod_idx * melody_f.clone();
         let sine_branch = ((melody_f.clone() + modulator) >> sine()) * gate_env.clone();
-        
-        let analog_branch = (melody_f.clone() >> saw() + (melody_f.clone() * 1.002 >> saw())) 
-            >> lowpass_hz(2000.0, 1.0) 
-            * gate_env;
-            
+
+        let analog_branch = (melody_f.clone() >> saw() + (melody_f.clone() * 1.002 >> saw()))
+            >> lowpass_hz(2000.0, 1.0) * gate_env;
+
         let s_sine = if timbre_sine { 1.0 } else { 0.0 };
         let s_analog = 1.0 - s_sine;
-        
+
         let melody_final = (sine_branch * dc(s_sine)) + (analog_branch * dc(s_analog));
 
-        // Use configured volume (default 0.5) * gain correction (0.3)
-        let vol = melody_config.volume as f32 * 0.3;
+        // Use configured volume (default 0.5) * gain correction
+        let vol = melody_config.volume as f32 * 0.6;
         let melody_filtered = melody_final * vol >> lowpass_hz(2000.0, 1.0);
         let melody_stereo = melody_filtered.clone() | melody_filtered;
 
@@ -276,15 +285,16 @@ impl DspEngine {
         // COMBINED SOURCE
         // =====================================================================
         let music_gain = var(&music_level);
-        let m_gain = music_gain * 1.5;
-        
+        let m_gain = music_gain * 3.0;
+
         // MIXING: Simple Sum
-        let source_stereo = (atmosphere * 0.1) + (pad_stereo >> ((pass() | pass()) * (m_gain.clone() | m_gain))); 
+        let source_stereo =
+            (atmosphere * 0.3) + (pad_stereo >> ((pass() | pass()) * (m_gain.clone() | m_gain)));
 
         // =====================================================================
         // BINAURAL CARRIER
         // =====================================================================
-        let binaural_gain = if entrainment_enabled { 0.02 } else { 0.0 };
+        let binaural_gain = if entrainment_enabled { 0.05 } else { 0.0 };
         let binaural_left = sine_hz(carrier_freq - beat_freq / 2.0) * binaural_gain;
         let binaural_right = sine_hz(carrier_freq + beat_freq / 2.0) * binaural_gain;
         let binaural_stereo = binaural_left | binaural_right;
@@ -295,13 +305,10 @@ impl DspEngine {
         let mix_stereo = source_stereo + melody_stereo + binaural_stereo;
 
         // Final Polish: Reverb + Limiter
-        let stereo_out = mix_stereo
-            >> reverb_stereo(40.0, 3.0, 0.4) 
-            >> limiter_stereo(0.1, 0.1);
-        
+        let stereo_out = mix_stereo >> reverb_stereo(40.0, 3.0, 0.4) >> limiter_stereo(0.1, 0.1);
+
         Box::new(stereo_out)
     }
-
 
     /// Update engine state based on elapsed time ("Small AI" Logic)
     pub fn update(&mut self, delta_time: f64) {
@@ -310,7 +317,7 @@ impl DspEngine {
 
         // 2. Sync Parameters to AI Intensity
         let intensity = self.session_manager.intensity;
-        
+
         // Music starts at 50% and ramps to 100% of target
         let current_music = self.base_music_level * (0.5 + 0.5 * intensity);
         self.music_level.set(current_music);
@@ -323,24 +330,23 @@ impl DspEngine {
         let prev_second = (self.session_manager.current_time - delta_time).floor();
         let curr_second = self.session_manager.current_time.floor();
         if curr_second > prev_second {
-            println!(" [DSP] T={:.0}s | Int={:.2} | MusicLvl={:.3} | XFade={:.2} | Active={:?}",
-                curr_second,
-                intensity,
-                current_music,
-                self.crossfade_current,
-                self.active_voice
+            println!(
+                " [DSP] T={:.0}s | Int={:.2} | MusicLvl={:.3} | XFade={:.2} | Active={:?}",
+                curr_second, intensity, current_music, self.crossfade_current, self.active_voice
             );
         }
 
         // 3. Handle Crossfade Ramping
         if (self.crossfade_current - self.crossfade_target).abs() > 0.001 {
             // Ramp speed: 5 seconds full transition (1.0 / 5.0)
-            let ramp_speed = delta_time as f32 / 5.0; 
-            
+            let ramp_speed = delta_time as f32 / 5.0;
+
             if self.crossfade_current < self.crossfade_target {
-                self.crossfade_current = (self.crossfade_current + ramp_speed).min(self.crossfade_target);
+                self.crossfade_current =
+                    (self.crossfade_current + ramp_speed).min(self.crossfade_target);
             } else {
-                self.crossfade_current = (self.crossfade_current - ramp_speed).max(self.crossfade_target);
+                self.crossfade_current =
+                    (self.crossfade_current - ramp_speed).max(self.crossfade_target);
             }
             self.crossfader.set(self.crossfade_current);
         }
@@ -348,9 +354,13 @@ impl DspEngine {
         // 4. Process Generated Motifs
         while let Some(motif) = self.session_manager.pop_motif() {
             match motif {
-                Motif::Pad { root: _, chord, duration } => {
+                Motif::Pad {
+                    root: _,
+                    chord,
+                    duration,
+                } => {
                     println!(" [DSP] New Chord: {:?} (Duration: {:.1}s)", chord, duration);
-                    
+
                     // Trigger Crossfade
                     match self.active_voice {
                         ActiveVoice::A => {
@@ -360,10 +370,10 @@ impl DspEngine {
                             self.voice_b_freqs[1].set(chord[1]);
                             self.voice_b_freqs[2].set(chord[2]);
                             self.voice_b_freqs[3].set(chord[3]);
-                            
+
                             self.crossfade_target = 1.0;
                             self.active_voice = ActiveVoice::B;
-                        },
+                        }
                         ActiveVoice::B => {
                             println!(" [DSP] Switching to Voice A (Crossfading 1.0 -> 0.0)");
                             // Currently B, Switch to A
@@ -371,21 +381,25 @@ impl DspEngine {
                             self.voice_a_freqs[1].set(chord[1]);
                             self.voice_a_freqs[2].set(chord[2]);
                             self.voice_a_freqs[3].set(chord[3]);
-                            
+
                             self.crossfade_target = 0.0;
                             self.active_voice = ActiveVoice::A;
                         }
                     }
-                },
-                Motif::Melody { freq, velocity: _, duration } => {
+                }
+                Motif::Melody {
+                    freq,
+                    velocity: _,
+                    duration,
+                } => {
                     if self.melody_enabled {
                         println!(" [DSP] Melody Triggered: {:.1} Hz", freq);
                         self.melody_freq.set(freq);
-                        self.melody_gate.set(1.0); 
-                        self.melody_note_duration = duration; 
+                        self.melody_gate.set(1.0);
+                        self.melody_note_duration = duration;
                         self.is_melody_playing = true;
                     }
-                },
+                }
                 Motif::Blanket => {}
             }
         }
@@ -400,16 +414,11 @@ impl DspEngine {
         }
     }
 
-        /// Generate next stereo sample
+    /// Generate next stereo sample
 
-        pub fn next_sample(&mut self) -> (f64, f64) {
+    pub fn next_sample(&mut self) -> (f64, f64) {
+        let (l, r) = self.graph.get_stereo();
 
-            let (l, r) = self.graph.get_stereo();
-
-            (l as f64, r as f64)
-
-        }
-
+        (l as f64, r as f64)
     }
-
-    
+}
