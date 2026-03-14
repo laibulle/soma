@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Soma26 Cast Receiver</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #020617;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .player {
+      text-align: center;
+      padding: 40px;
+    }
+    .title {
+      font-size: 48px;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+    .subtitle {
+      font-size: 14px;
+      font-weight: 600;
+      color: #64748b;
+      letter-spacing: 6px;
+      margin-top: 8px;
+    }
+    .scene-name {
+      font-size: 28px;
+      font-weight: 600;
+      color: #818cf8;
+      margin-top: 40px;
+    }
+    .scene-desc {
+      font-size: 16px;
+      color: #94a3b8;
+      margin-top: 8px;
+    }
+    .status {
+      font-size: 12px;
+      color: #475569;
+      letter-spacing: 4px;
+      margin-top: 40px;
+    }
+    .ring {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      border: 3px solid rgba(99, 102, 241, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 40px auto 0;
+      transition: border-color 0.5s;
+    }
+    .ring.active {
+      border-color: rgba(99, 102, 241, 0.5);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { border-color: rgba(99, 102, 241, 0.5); transform: scale(1); }
+      50% { border-color: rgba(129, 140, 248, 0.8); transform: scale(1.05); }
+    }
+    .dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #6366f1;
+      opacity: 0.4;
+      transition: opacity 0.3s;
+    }
+    .dot.active { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="player">
+    <div class="title">Soma26</div>
+    <div class="subtitle">NEURAL AUDIO ENGINE</div>
+    <div id="sceneName" class="scene-name"></div>
+    <div id="sceneDesc" class="scene-desc"></div>
+    <div id="ring" class="ring">
+      <div id="dot" class="dot"></div>
+    </div>
+    <div id="status" class="status">WAITING FOR CONNECTION</div>
+  </div>
+
+  <!-- Cast Receiver SDK -->
+  <script src="//www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+
+  <script type="module">
+    // ─── WASM Engine ───
+    let player = null;
+    let wasmReady = false;
+    const atmosphereCache = new Map();
+
+    async function initWasm() {
+      try {
+        const wasm = await import('/soma-wasm-pkg/soma_wasm.js');
+        await wasm.default('/soma_wasm_bg.wasm');
+        wasm.init_panic_hook();
+        player = new wasm.SomaPlayer();
+        wasmReady = true;
+        setStatus('ENGINE READY');
+        console.log('[Soma26 Receiver] WASM engine initialized');
+      } catch (err) {
+        console.error('[Soma26 Receiver] WASM init failed:', err);
+        setStatus('ENGINE ERROR');
+      }
+    }
+
+    async function fetchAtmosphere(scene) {
+      if (!scene.atmosphere?.enabled || !scene.atmosphere?.file) return null;
+      const file = scene.atmosphere.file;
+      if (atmosphereCache.has(file)) return atmosphereCache.get(file);
+      try {
+        const path = file.startsWith('/') ? file : '/' + file;
+        const res = await fetch(path);
+        if (res.ok) {
+          const data = new Uint8Array(await res.arrayBuffer());
+          atmosphereCache.set(file, data);
+          return data;
+        }
+      } catch (err) {
+        console.warn('[Soma26 Receiver] Atmosphere fetch error:', err);
+      }
+      return null;
+    }
+
+    async function playScene(scene, volume) {
+      if (!player || !wasmReady) return;
+      try {
+        player.stop();
+        const atmosphereData = await fetchAtmosphere(scene);
+        player.play_scene_json(JSON.stringify(scene), atmosphereData, volume ?? 0.8);
+        document.getElementById('sceneName').textContent = scene.name || '';
+        document.getElementById('sceneDesc').textContent = scene.description || '';
+        document.getElementById('ring').classList.add('active');
+        document.getElementById('dot').classList.add('active');
+        setStatus('PLAYING');
+        console.log('[Soma26 Receiver] Playing:', scene.name);
+      } catch (err) {
+        console.error('[Soma26 Receiver] Playback error:', err);
+        setStatus('PLAYBACK ERROR');
+      }
+    }
+
+    function stopPlayback() {
+      if (player) {
+        try { player.stop(); } catch {}
+      }
+      document.getElementById('ring').classList.remove('active');
+      document.getElementById('dot').classList.remove('active');
+      setStatus('STOPPED');
+    }
+
+    function setVolume(scene, volume) {
+      // Re-play with new volume (WASM player doesn't support live volume change)
+      if (player && wasmReady && scene) {
+        playScene(scene, volume);
+      }
+    }
+
+    function setStatus(text) {
+      document.getElementById('status').textContent = text;
+    }
+
+    // ─── Cast Receiver Setup ───
+    const context = cast.framework.CastReceiverContext.getInstance();
+    const NAMESPACE = 'urn:x-cast:com.soma26.audio';
+
+    let currentScene = null;
+    let currentVolume = 0.8;
+
+    context.addCustomMessageListener(NAMESPACE, (event) => {
+      console.log('[Soma26 Receiver] Message:', event.data);
+      const msg = event.data;
+
+      switch (msg.type) {
+        case 'play':
+          currentScene = msg.scene;
+          currentVolume = msg.volume ?? currentVolume;
+          playScene(currentScene, currentVolume);
+          break;
+        case 'stop':
+          stopPlayback();
+          currentScene = null;
+          break;
+        case 'volume':
+          currentVolume = msg.volume;
+          if (currentScene) {
+            setVolume(currentScene, currentVolume);
+          }
+          break;
+        default:
+          console.warn('[Soma26 Receiver] Unknown message type:', msg.type);
+      }
+    });
+
+    context.addEventListener(cast.framework.system.EventType.READY, () => {
+      console.log('[Soma26 Receiver] Cast receiver ready');
+      setStatus('CONNECTED');
+    });
+
+    context.addEventListener(cast.framework.system.EventType.SENDER_DISCONNECTED, (event) => {
+      console.log('[Soma26 Receiver] Sender disconnected');
+      stopPlayback();
+      if (context.getSenders().length === 0) {
+        window.close();
+      }
+    });
+
+    // Start receiver and WASM engine
+    const options = new cast.framework.CastReceiverOptions();
+    options.disableIdleTimeout = true;
+    context.start(options);
+    initWasm();
+  </script>
+</body>
+</html>

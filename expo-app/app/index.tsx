@@ -12,8 +12,9 @@ import {
 } from "react-native";
 import { Scene, SCENES } from "@/data/scenes";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
+import { useChromecast } from "@/hooks/useChromecast";
 
-// Google Cast — only available on Android native
+// Google Cast — native module (Android)
 let CastButton: any = null;
 let useRemoteMediaClient: any = () => null;
 let useCastDevice: any = () => null;
@@ -166,20 +167,24 @@ export default function HomeScreen() {
   // Platform-aware audio engine
   const engine = useAudioEngine();
 
-  // Google Cast (Android only)
+  // Google Cast (Android native)
   const castClient = useRemoteMediaClient();
   const castDevice = useCastDevice();
-  const isCasting = !!castClient;
+  const androidCasting = !!castClient;
   const [castLoading, setCastLoading] = useState(false);
 
-  // Stop audio server when Cast disconnects
+  // Web Chromecast
+  const webCast = useChromecast();
+  const isCasting = androidCasting || webCast.connected;
+
+  // Stop audio server when Android Cast disconnects
   useEffect(() => {
-    if (!isCasting && SomaNative) {
+    if (!androidCasting && SomaNative) {
       try {
         SomaNative.stopAudioServer();
       } catch {}
     }
-  }, [isCasting]);
+  }, [androidCasting]);
 
   const playCast = useCallback(
     async (scene: Scene, vol: number) => {
@@ -219,17 +224,22 @@ export default function HomeScreen() {
     async (scene: Scene, vol?: number) => {
       const v = vol ?? volumeRef.current;
       engine.stop();
-      if (isCasting) {
+      if (webCast.connected) {
+        webCast.castPlay(scene, v);
+      } else if (androidCasting) {
         await playCast(scene, v);
       } else {
         await engine.play(scene, v);
       }
     },
-    [engine, isCasting, playCast],
+    [engine, webCast, androidCasting, playCast],
   );
 
   const handleStop = useCallback(() => {
     engine.stop();
+    if (webCast.connected) {
+      webCast.castStop();
+    }
     if (SomaNative) {
       try {
         SomaNative.stop();
@@ -243,7 +253,7 @@ export default function HomeScreen() {
         castClient.stop();
       } catch {}
     }
-  }, [engine, castClient]);
+  }, [engine, webCast, castClient]);
 
   const handleTogglePlay = () => {
     if (engine.isPlaying) {
@@ -279,13 +289,27 @@ export default function HomeScreen() {
               {CastButton && (
                 <CastButton style={styles.castButton} tintColor="#818cf8" />
               )}
+              {Platform.OS === "web" && webCast.available && (
+                <TouchableOpacity
+                  onPress={() => {
+                    // Clicking the google-cast-launcher custom element triggers the SDK dialog
+                    const btn = document.querySelector("google-cast-launcher") as HTMLElement | null;
+                    btn?.click();
+                  }}
+                  style={styles.webCastButton}
+                >
+                  <Text style={[styles.webCastIcon, webCast.connected && styles.webCastIconActive]}>
+                    {"\u{1F4E1}"}
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
-          {castDevice && (
+          {(castDevice || webCast.connected) && (
             <View style={styles.castStatus}>
               <View style={styles.castDot} />
               <Text style={styles.castStatusText}>
-                {castDevice.friendlyName}
+                {castDevice?.friendlyName ?? webCast.deviceName ?? "Chromecast"}
               </Text>
             </View>
           )}
@@ -344,7 +368,9 @@ export default function HomeScreen() {
             volumeRef.current = v;
           }}
           onSlidingComplete={(v) => {
-            if (engine.isPlaying && selectedScene) {
+            if (webCast.connected && selectedScene) {
+              webCast.castVolume(selectedScene, v);
+            } else if (engine.isPlaying && selectedScene) {
               handlePlay(selectedScene, v);
             }
           }}
@@ -476,6 +502,19 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "600",
     color: "#818cf8",
+  },
+  webCastButton: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  webCastIcon: {
+    fontSize: 18,
+    opacity: 0.5,
+  },
+  webCastIconActive: {
+    opacity: 1,
   },
   title: {
     fontSize: 28,
