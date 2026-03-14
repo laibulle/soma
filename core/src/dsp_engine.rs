@@ -226,7 +226,7 @@ impl DspEngine {
                 let sub = (var(&f) * 0.5) >> sine();
 
                 // Higher gain for better visibility/audibility + Lowpass for warmth
-                (osc1 + osc2 + osc3 + sub) >> lowpass_hz(800.0, 1.0) * 0.5
+                (osc1 + osc2 + osc3 + sub) >> lowpass_hz(800.0, 1.0) * 1.0
             };
 
             // Create 4 voices and pan them
@@ -277,7 +277,7 @@ impl DspEngine {
         let melody_final = (sine_branch * dc(s_sine)) + (analog_branch * dc(s_analog));
 
         // Use configured volume (default 0.5) * gain correction
-        let vol = melody_config.volume as f32 * 0.6;
+        let vol = melody_config.volume as f32 * 1.2;
         let melody_filtered = melody_final * vol >> lowpass_hz(2000.0, 1.0);
         let melody_stereo = melody_filtered.clone() | melody_filtered;
 
@@ -285,16 +285,16 @@ impl DspEngine {
         // COMBINED SOURCE
         // =====================================================================
         let music_gain = var(&music_level);
-        let m_gain = music_gain * 3.0;
+        let m_gain = music_gain * 6.0;
 
         // MIXING: Simple Sum
         let source_stereo =
-            (atmosphere * 0.3) + (pad_stereo >> ((pass() | pass()) * (m_gain.clone() | m_gain)));
+            (atmosphere * 0.6) + (pad_stereo >> ((pass() | pass()) * (m_gain.clone() | m_gain)));
 
         // =====================================================================
         // BINAURAL CARRIER
         // =====================================================================
-        let binaural_gain = if entrainment_enabled { 0.05 } else { 0.0 };
+        let binaural_gain = if entrainment_enabled { 0.1 } else { 0.0 };
         let binaural_left = sine_hz(carrier_freq - beat_freq / 2.0) * binaural_gain;
         let binaural_right = sine_hz(carrier_freq + beat_freq / 2.0) * binaural_gain;
         let binaural_stereo = binaural_left | binaural_right;
