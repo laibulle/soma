@@ -41,6 +41,6 @@ build-expo-web: update-ambiances
 	rm -r expo-app/dist/.vercel/output/
 
 deploy-expo-web: build-expo-web
-	cd expo-app/dist && npx vercel build --prod && npx vercel deploy --prod --yes
+	cd expo-app/dist && npx vercel build --prod && npx vercel deploy --prebuilt --prod --yes
 
 .PHONY: update-ambiances build-xcframework deploy-web build-deploy-web build-expo-android run-expo-android build-expo-web deploy-expo-web
