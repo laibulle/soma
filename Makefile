@@ -6,7 +6,6 @@ update-ambiances:
 	cp -r sounds/* Soma26-iOS/Soma26\ macOS/sounds/
 	cp -r sounds/* web/public/sounds/
 
-
 build-wasm: update-ambiances
 	cd web && npm run build:wasm
 
