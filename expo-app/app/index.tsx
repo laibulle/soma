@@ -9,6 +9,9 @@ import {
   Modal,
   ActivityIndicator,
   Platform,
+  PanResponder,
+  GestureResponderEvent,
+  LayoutChangeEvent,
 } from "react-native";
 import { Asset } from "expo-asset";
 import * as FileSystem from "expo-file-system";
@@ -32,6 +35,116 @@ if (Platform.OS === "android") {
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
+function VolumeSlider({
+  value,
+  onValueChange,
+  onSlidingComplete,
+}: {
+  value: number;
+  onValueChange: (v: number) => void;
+  onSlidingComplete: (v: number) => void;
+}) {
+  const trackWidth = useRef(0);
+  const currentValue = useRef(value);
+
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: (e: GestureResponderEvent) => {
+        if (trackWidth.current > 0) {
+          const v = clamp(e.nativeEvent.locationX / trackWidth.current);
+          currentValue.current = v;
+          onValueChange(v);
+        }
+      },
+      onPanResponderMove: (e: GestureResponderEvent) => {
+        if (trackWidth.current > 0) {
+          const v = clamp(e.nativeEvent.locationX / trackWidth.current);
+          currentValue.current = v;
+          onValueChange(v);
+        }
+      },
+      onPanResponderRelease: () => {
+        onSlidingComplete(currentValue.current);
+      },
+    }),
+  ).current;
+
+  const pct = Math.round(value * 100);
+
+  return (
+    <View style={sliderStyles.container}>
+      <Text style={sliderStyles.icon}>🔈</Text>
+      <View
+        style={sliderStyles.track}
+        onLayout={(e: LayoutChangeEvent) => {
+          trackWidth.current = e.nativeEvent.layout.width;
+        }}
+        {...panResponder.panHandlers}
+      >
+        <View style={sliderStyles.trackBg} />
+        <View style={[sliderStyles.trackFill, { width: `${pct}%` }]} />
+        <View
+          style={[sliderStyles.thumb, { left: `${pct}%`, marginLeft: -8 }]}
+        />
+      </View>
+      <Text style={sliderStyles.icon}>🔊</Text>
+    </View>
+  );
+}
+
+const sliderStyles = StyleSheet.create({
+  container: {
+    flexDirection: "row",
+    alignItems: "center",
+    width: "100%",
+    paddingHorizontal: 4,
+    marginBottom: 20,
+    gap: 10,
+  },
+  icon: {
+    fontSize: 14,
+  },
+  track: {
+    flex: 1,
+    height: 32,
+    justifyContent: "center",
+    position: "relative",
+  },
+  trackBg: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "rgba(30, 41, 59, 0.8)",
+  },
+  trackFill: {
+    position: "absolute",
+    left: 0,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#818cf8",
+  },
+  thumb: {
+    position: "absolute",
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: "#c7d2fe",
+    borderWidth: 2,
+    borderColor: "#6366f1",
+    elevation: 4,
+    shadowColor: "#6366f1",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.4,
+    shadowRadius: 4,
+  },
+});
+
 export default function HomeScreen() {
   const [scenes] = useState<Scene[]>(SCENES);
   const [selectedScene, setSelectedScene] = useState<Scene>(SCENES[0]);
@@ -39,7 +152,9 @@ export default function HomeScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [isReady, setIsReady] = useState(false);
   const [showSceneMenu, setShowSceneMenu] = useState(false);
+  const [volume, setVolume] = useState(0.8);
   const initialized = useRef(false);
+  const volumeRef = useRef(0.8);
 
   useEffect(() => {
     if (!initialized.current && SomaNative) {
@@ -56,12 +171,15 @@ export default function HomeScreen() {
     }
   }, []);
 
-  const playScene = useCallback(async (scene: Scene) => {
+  const playScene = useCallback(async (scene: Scene, vol?: number) => {
     if (!SomaNative) return;
     setIsLoading(true);
     try {
       SomaNative.stop();
-      await SomaNative.playScene(JSON.stringify(scene), 0.8);
+      await SomaNative.playScene(
+        JSON.stringify(scene),
+        vol ?? volumeRef.current,
+      );
       setIsPlaying(true);
     } catch (e) {
       console.error("Playback failed:", e);
@@ -144,6 +262,20 @@ export default function HomeScreen() {
             {selectedScene.description}
           </Text>
         </View>
+
+        {/* Volume Control */}
+        <VolumeSlider
+          value={volume}
+          onValueChange={(v) => {
+            setVolume(v);
+            volumeRef.current = v;
+          }}
+          onSlidingComplete={(v) => {
+            if (isPlaying && selectedScene) {
+              playScene(selectedScene, v);
+            }
+          }}
+        />
 
         {/* Stats */}
         <View style={styles.statsRow}>
