@@ -21,6 +21,4 @@ add-arch:
 deploy-web: build-wasm
 	cd web && npx vercel deploy --prod --yes
 
-build-deploy-web: build-kmp-web deploy-web
-
 .PHONY: update-ambiances build-xcframework deploy-web build-deploy-web
