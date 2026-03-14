@@ -11,6 +11,9 @@ import {
   Platform,
 } from "react-native";
 import { Scene, SCENES } from "@/data/scenes";
+// AirPlay MUST be imported before useAudioEngine so the AudioContext patch
+// is in place when the WASM glue JS captures the constructor.
+import { useAirPlay } from "@/hooks/useAirPlay";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { useChromecast } from "@/hooks/useChromecast";
 
@@ -175,6 +178,10 @@ export default function HomeScreen() {
 
   // Web Chromecast
   const webCast = useChromecast();
+
+  // AirPlay (Safari)
+  const airPlay = useAirPlay();
+
   const isCasting = androidCasting || webCast.connected;
   const [webCastPlaying, setWebCastPlaying] = useState(false);
 

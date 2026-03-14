@@ -38,6 +38,7 @@ build-expo-web: update-ambiances
 	cp expo-app/soma-wasm-pkg/soma_wasm_bg.wasm expo-app/public/soma_wasm_bg.wasm
 	cd expo-app && npx expo export --platform web
 	cp -r expo-app/.vercel expo-app/dist/
+	rm -r expo-app/dist/.vercel/output/
 
 deploy-expo-web: build-expo-web
 	cd expo-app/dist && npx vercel build --prod && npx vercel deploy --prod --yes
