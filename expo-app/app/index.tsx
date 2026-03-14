@@ -9,9 +9,6 @@ import {
   Modal,
   ActivityIndicator,
   Platform,
-  PanResponder,
-  GestureResponderEvent,
-  LayoutChangeEvent,
 } from "react-native";
 import { Asset } from "expo-asset";
 import * as FileSystem from "expo-file-system";
@@ -44,34 +41,31 @@ function VolumeSlider({
   onValueChange: (v: number) => void;
   onSlidingComplete: (v: number) => void;
 }) {
-  const trackWidth = useRef(0);
+  const trackRef = useRef<View>(null);
+  const trackLayout = useRef({ x: 0, width: 0 });
   const currentValue = useRef(value);
+  const onChangeRef = useRef(onValueChange);
+  const onCompleteRef = useRef(onSlidingComplete);
+  onChangeRef.current = onValueChange;
+  onCompleteRef.current = onSlidingComplete;
 
   const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: (e: GestureResponderEvent) => {
-        if (trackWidth.current > 0) {
-          const v = clamp(e.nativeEvent.locationX / trackWidth.current);
-          currentValue.current = v;
-          onValueChange(v);
-        }
-      },
-      onPanResponderMove: (e: GestureResponderEvent) => {
-        if (trackWidth.current > 0) {
-          const v = clamp(e.nativeEvent.locationX / trackWidth.current);
-          currentValue.current = v;
-          onValueChange(v);
-        }
-      },
-      onPanResponderRelease: () => {
-        onSlidingComplete(currentValue.current);
-      },
-    }),
-  ).current;
+  const measureTrack = useCallback(() => {
+    trackRef.current?.measureInWindow((x, _y, width) => {
+      if (x != null && width != null && width > 0) {
+        trackLayout.current = { x, width };
+      }
+    });
+  }, []);
+
+  const handleTouch = useCallback((pageX: number) => {
+    const { x, width } = trackLayout.current;
+    if (width <= 0) return;
+    const v = clamp((pageX - x) / width);
+    currentValue.current = v;
+    onChangeRef.current(v);
+  }, []);
 
   const pct = Math.round(value * 100);
 
@@ -79,16 +73,30 @@ function VolumeSlider({
     <View style={sliderStyles.container}>
       <Text style={sliderStyles.icon}>🔈</Text>
       <View
+        ref={trackRef}
         style={sliderStyles.track}
-        onLayout={(e: LayoutChangeEvent) => {
-          trackWidth.current = e.nativeEvent.layout.width;
+        onLayout={() => measureTrack()}
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        onResponderGrant={(e) => {
+          measureTrack();
+          handleTouch(e.nativeEvent.pageX);
         }}
-        {...panResponder.panHandlers}
+        onResponderMove={(e) => {
+          handleTouch(e.nativeEvent.pageX);
+        }}
+        onResponderRelease={() => {
+          onCompleteRef.current(currentValue.current);
+        }}
       >
-        <View style={sliderStyles.trackBg} />
-        <View style={[sliderStyles.trackFill, { width: `${pct}%` }]} />
+        <View style={sliderStyles.trackBg} pointerEvents="none" />
+        <View
+          style={[sliderStyles.trackFill, { width: `${pct}%` }]}
+          pointerEvents="none"
+        />
         <View
           style={[sliderStyles.thumb, { left: `${pct}%`, marginLeft: -8 }]}
+          pointerEvents="none"
         />
       </View>
       <Text style={sliderStyles.icon}>🔊</Text>
