@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Soma26",
+    "slug": "soma26",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "scheme": "soma26",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#020617"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.soma26.app"
+    },
+    "android": {
+      "package": "com.soma26.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#020617",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "./modules/soma-native/expo-module.plugin.js"
+      ],
+      "expo-font",
+      "expo-asset"
+    ]
+  }
+}

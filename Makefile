@@ -21,4 +21,10 @@ add-arch:
 deploy-web: build-wasm
 	cd web && npx vercel build --prod && npx vercel deploy --prod --yes
 
-.PHONY: update-ambiances build-xcframework deploy-web build-deploy-web
+build-expo-android:
+	./expo-app/build_android_expo.sh
+
+run-expo-android: build-expo-android
+	cd expo-app && npx expo run:android
+
+.PHONY: update-ambiances build-xcframework deploy-web build-deploy-web build-expo-android run-expo-android
