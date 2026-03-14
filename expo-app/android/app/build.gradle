@@ -114,21 +114,13 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
-        release {
-            if (project.hasProperty('SOMA_UPLOAD_STORE_FILE')) {
-                storeFile file(project.property('SOMA_UPLOAD_STORE_FILE'))
-                storePassword project.property('SOMA_UPLOAD_STORE_PASSWORD')
-                keyAlias project.property('SOMA_UPLOAD_KEY_ALIAS')
-                keyPassword project.property('SOMA_UPLOAD_KEY_PASSWORD')
-            }
-        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            signingConfig project.hasProperty('SOMA_UPLOAD_STORE_FILE') ? signingConfigs.release : signingConfigs.debug
+            signingConfig signingConfigs.debug
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds

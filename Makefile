@@ -40,6 +40,9 @@ build-expo-web: update-ambiances
 	cp -r expo-app/.vercel expo-app/dist/
 	rm -r expo-app/dist/.vercel/output/
 
+build-android-release: build-expo-android
+	cd expo-app/android && ./gradlew app:bundleRelease
+
 deploy-expo-web: build-expo-web
 	cd expo-app/dist && npx vercel build --prod && npx vercel deploy --prebuilt --prod --yes
 
