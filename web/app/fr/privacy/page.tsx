@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPolicy() {
   return (
-    <div className="min-h-screen p-8 sm:p-20 font-[family-name:var(--font-geist-sans)] bg-slate-950 text-slate-100">
+    <div className="min-h-screen p-8 sm:p-20 font-(family-name:--font-geist-sans) bg-slate-950 text-slate-100">
       <div className="max-w-3xl mx-auto">
         <Link
           href="/"
