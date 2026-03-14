@@ -26,7 +26,11 @@ let SomaNative: {
   playScene(json: string, volume: number): Promise<void>;
   stop(): void;
   isPlaying(): Promise<boolean>;
-  renderToWav(json: string, volume: number, durationSecs: number): Promise<string>;
+  renderToWav(
+    json: string,
+    volume: number,
+    durationSecs: number,
+  ): Promise<string>;
   startAudioServer(filePath: string): string;
   stopAudioServer(): void;
   getDeviceIp(): string;
@@ -208,14 +212,19 @@ export default function HomeScreen() {
       if (!SomaNative || !castClient) return;
       setIsLoading(true);
       try {
-        // Render 60 minutes of audio offline
+        // Stop local playback first
+        SomaNative.stop();
+        console.log("[Cast] Rendering WAV...");
+        // Render 5 minutes of audio
         const wavPath = await SomaNative.renderToWav(
           JSON.stringify(scene),
           vol,
-          3600,
+          300,
         );
+        console.log("[Cast] WAV rendered at:", wavPath);
         // Start local HTTP server to serve the file
         const url = SomaNative.startAudioServer(wavPath);
+        console.log("[Cast] Audio server URL:", url);
         // Load on Cast device
         await castClient.loadMedia({
           autoplay: true,
@@ -230,6 +239,7 @@ export default function HomeScreen() {
             },
           },
         });
+        console.log("[Cast] loadMedia sent to Cast device");
         setIsPlaying(true);
       } catch (e) {
         console.error("Cast playback failed:", e);
@@ -260,6 +270,8 @@ export default function HomeScreen() {
   const playScene = useCallback(
     async (scene: Scene, vol?: number) => {
       const v = vol ?? volumeRef.current;
+      // Always stop local playback before starting anything
+      if (SomaNative) SomaNative.stop();
       if (isCasting) {
         await playCast(scene, v);
       } else {
@@ -271,14 +283,18 @@ export default function HomeScreen() {
 
   const stopScene = useCallback(() => {
     if (!SomaNative) return;
-    if (isCasting && castClient) {
-      castClient.stop();
-      try { SomaNative.stopAudioServer(); } catch {}
-    } else {
-      SomaNative.stop();
+    // Always stop both local and cast playback
+    SomaNative.stop();
+    try {
+      SomaNative.stopAudioServer();
+    } catch {}
+    if (castClient) {
+      try {
+        castClient.stop();
+      } catch {}
     }
     setIsPlaying(false);
-  }, [isCasting, castClient]);
+  }, [castClient]);
 
   const handleTogglePlay = () => {
     if (isPlaying) {
@@ -397,11 +413,7 @@ export default function HomeScreen() {
 
         {/* Status */}
         <Text style={styles.status}>
-          {isCasting
-            ? "CASTING"
-            : isReady
-              ? "ENGINE READY"
-              : "INITIALIZING..."}
+          {isCasting ? "CASTING" : isReady ? "ENGINE READY" : "INITIALIZING..."}
         </Text>
       </View>
 

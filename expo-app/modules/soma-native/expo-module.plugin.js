@@ -1,6 +1,7 @@
 const {
   withProjectBuildGradle,
   withAppBuildGradle,
+  withAndroidManifest,
 } = require("expo/config-plugins");
 
 function withSomaNative(config) {
@@ -17,6 +18,23 @@ function withSomaNative(config) {
     }`,
       );
     }
+    return config;
+  });
+
+  // Add network permissions needed for Cast HTTP server
+  config = withAndroidManifest(config, (config) => {
+    const manifest = config.modResults.manifest;
+    const permissions = manifest["uses-permission"] || [];
+
+    const addPerm = (name) => {
+      if (!permissions.find((p) => p.$?.["android:name"] === name)) {
+        permissions.push({ $: { "android:name": name } });
+      }
+    };
+    addPerm("android.permission.ACCESS_WIFI_STATE");
+    addPerm("android.permission.ACCESS_NETWORK_STATE");
+
+    manifest["uses-permission"] = permissions;
     return config;
   });
 
