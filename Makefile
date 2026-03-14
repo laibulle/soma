@@ -18,9 +18,9 @@ add-arch:
 	rustup target add aarch64-apple-ios
 	rustup target add aarch64-apple-ios-sim
 
-deploy-kmp-web: build-wasm
+deploy-web: build-wasm
 	cd web && npx vercel deploy --prod --yes
 
-build-deploy-kmp-web: build-kmp-web deploy-kmp-web
+build-deploy-web: build-kmp-web deploy-web
 
-.PHONY: update-ambiances build-xcframework deploy-kmp-web build-deploy-kmp-web
+.PHONY: update-ambiances build-xcframework deploy-web build-deploy-web
