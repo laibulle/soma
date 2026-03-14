@@ -728,6 +728,8 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
 
@@ -761,6 +763,8 @@ internal interface UniffiLib : Library {
     ): Unit
     fun uniffi_soma_android_fn_method_somaplayer_play_scene(`ptr`: Pointer,`jsonConfig`: RustBuffer.ByValue,`volume`: Float,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    fun uniffi_soma_android_fn_method_somaplayer_render_to_wav(`ptr`: Pointer,`jsonConfig`: RustBuffer.ByValue,`volume`: Float,`durationSecs`: Int,`outputPath`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_soma_android_fn_method_somaplayer_stop(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     fun uniffi_soma_android_fn_func_init_logging(uniffi_out_err: UniffiRustCallStatus, 
@@ -887,6 +891,8 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_soma_android_checksum_method_somaplayer_play_scene(
     ): Short
+    fun uniffi_soma_android_checksum_method_somaplayer_render_to_wav(
+    ): Short
     fun uniffi_soma_android_checksum_method_somaplayer_stop(
     ): Short
     fun uniffi_soma_android_checksum_constructor_somaplayer_new(
@@ -921,6 +927,9 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_soma_android_checksum_method_somaplayer_play_scene() != 55028.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_soma_android_checksum_method_somaplayer_render_to_wav() != 27380.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_soma_android_checksum_method_somaplayer_stop() != 59117.toShort()) {
@@ -975,6 +984,29 @@ inline fun <T : Disposable?, R> T.use(block: (T) -> R) =
  * @suppress
  * */
 object NoPointer
+
+/**
+ * @suppress
+ */
+public object FfiConverterUInt: FfiConverter<UInt, Int> {
+    override fun lift(value: Int): UInt {
+        return value.toUInt()
+    }
+
+    override fun read(buf: ByteBuffer): UInt {
+        return lift(buf.getInt())
+    }
+
+    override fun lower(value: UInt): Int {
+        return value.toInt()
+    }
+
+    override fun allocationSize(value: UInt) = 4UL
+
+    override fun write(value: UInt, buf: ByteBuffer) {
+        buf.putInt(value.toInt())
+    }
+}
 
 /**
  * @suppress
@@ -1251,6 +1283,12 @@ public interface SomaPlayerInterface {
     
     fun `playScene`(`jsonConfig`: kotlin.String, `volume`: kotlin.Float)
     
+    /**
+     * Render a scene to a WAV file (offline, no speaker output).
+     * Returns the absolute path of the written file.
+     */
+    fun `renderToWav`(`jsonConfig`: kotlin.String, `volume`: kotlin.Float, `durationSecs`: kotlin.UInt, `outputPath`: kotlin.String): kotlin.String
+    
     fun `stop`()
     
     companion object
@@ -1390,6 +1428,23 @@ open class SomaPlayer: Disposable, AutoCloseable, SomaPlayerInterface {
 }
     }
     
+    
+
+    
+    /**
+     * Render a scene to a WAV file (offline, no speaker output).
+     * Returns the absolute path of the written file.
+     */
+    @Throws(PlayerException::class)override fun `renderToWav`(`jsonConfig`: kotlin.String, `volume`: kotlin.Float, `durationSecs`: kotlin.UInt, `outputPath`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithPointer {
+    uniffiRustCallWithError(PlayerException) { _status ->
+    UniffiLib.INSTANCE.uniffi_soma_android_fn_method_somaplayer_render_to_wav(
+        it, FfiConverterString.lower(`jsonConfig`),FfiConverterFloat.lower(`volume`),FfiConverterUInt.lower(`durationSecs`),FfiConverterString.lower(`outputPath`),_status)
+}
+    }
+    )
+    }
     
 
     override fun `stop`()

@@ -13,6 +13,12 @@ import {
 import { Asset } from "expo-asset";
 import * as FileSystem from "expo-file-system";
 import { Scene, SCENES } from "@/data/scenes";
+import {
+  CastButton,
+  useRemoteMediaClient,
+  useCastDevice,
+  MediaStreamType,
+} from "react-native-google-cast";
 
 // Conditionally import native module (only on Android)
 let SomaNative: {
@@ -20,6 +26,10 @@ let SomaNative: {
   playScene(json: string, volume: number): Promise<void>;
   stop(): void;
   isPlaying(): Promise<boolean>;
+  renderToWav(json: string, volume: number, durationSecs: number): Promise<string>;
+  startAudioServer(filePath: string): string;
+  stopAudioServer(): void;
+  getDeviceIp(): string;
 } | null = null;
 
 if (Platform.OS === "android") {
@@ -164,6 +174,11 @@ export default function HomeScreen() {
   const initialized = useRef(false);
   const volumeRef = useRef(0.8);
 
+  // Google Cast hooks
+  const castClient = useRemoteMediaClient();
+  const castDevice = useCastDevice();
+  const isCasting = !!castClient;
+
   useEffect(() => {
     if (!initialized.current && SomaNative) {
       initialized.current = true;
@@ -179,7 +194,53 @@ export default function HomeScreen() {
     }
   }, []);
 
-  const playScene = useCallback(async (scene: Scene, vol?: number) => {
+  // Stop local audio server when Cast disconnects
+  useEffect(() => {
+    if (!isCasting && SomaNative) {
+      try {
+        SomaNative.stopAudioServer();
+      } catch {}
+    }
+  }, [isCasting]);
+
+  const playCast = useCallback(
+    async (scene: Scene, vol: number) => {
+      if (!SomaNative || !castClient) return;
+      setIsLoading(true);
+      try {
+        // Render 60 minutes of audio offline
+        const wavPath = await SomaNative.renderToWav(
+          JSON.stringify(scene),
+          vol,
+          3600,
+        );
+        // Start local HTTP server to serve the file
+        const url = SomaNative.startAudioServer(wavPath);
+        // Load on Cast device
+        await castClient.loadMedia({
+          autoplay: true,
+          mediaInfo: {
+            contentUrl: url,
+            contentType: "audio/wav",
+            streamType: MediaStreamType.BUFFERED,
+            metadata: {
+              type: "musicTrack",
+              title: scene.name,
+              artist: "Soma26",
+            },
+          },
+        });
+        setIsPlaying(true);
+      } catch (e) {
+        console.error("Cast playback failed:", e);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [castClient],
+  );
+
+  const playLocal = useCallback(async (scene: Scene, vol?: number) => {
     if (!SomaNative) return;
     setIsLoading(true);
     try {
@@ -196,11 +257,28 @@ export default function HomeScreen() {
     }
   }, []);
 
+  const playScene = useCallback(
+    async (scene: Scene, vol?: number) => {
+      const v = vol ?? volumeRef.current;
+      if (isCasting) {
+        await playCast(scene, v);
+      } else {
+        await playLocal(scene, v);
+      }
+    },
+    [isCasting, playCast, playLocal],
+  );
+
   const stopScene = useCallback(() => {
     if (!SomaNative) return;
-    SomaNative.stop();
+    if (isCasting && castClient) {
+      castClient.stop();
+      try { SomaNative.stopAudioServer(); } catch {}
+    } else {
+      SomaNative.stop();
+    }
     setIsPlaying(false);
-  }, []);
+  }, [isCasting, castClient]);
 
   const handleTogglePlay = () => {
     if (isPlaying) {
@@ -222,10 +300,26 @@ export default function HomeScreen() {
     <View style={styles.container}>
       {/* Player Card */}
       <View style={styles.card}>
-        {/* Title */}
+        {/* Title + Cast Button */}
         <View style={styles.header}>
-          <Text style={styles.title}>Soma26</Text>
-          <Text style={styles.subtitle}>NEURAL AUDIO ENGINE</Text>
+          <View style={styles.titleRow}>
+            <View style={{ flex: 1 }} />
+            <View style={styles.titleCenter}>
+              <Text style={styles.title}>Soma26</Text>
+              <Text style={styles.subtitle}>NEURAL AUDIO ENGINE</Text>
+            </View>
+            <View style={styles.castButtonWrapper}>
+              <CastButton style={styles.castButton} tintColor="#818cf8" />
+            </View>
+          </View>
+          {castDevice && (
+            <View style={styles.castStatus}>
+              <View style={styles.castDot} />
+              <Text style={styles.castStatusText}>
+                {castDevice.friendlyName}
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* Scene Selector */}
@@ -303,7 +397,11 @@ export default function HomeScreen() {
 
         {/* Status */}
         <Text style={styles.status}>
-          {isReady ? "ENGINE READY" : "INITIALIZING..."}
+          {isCasting
+            ? "CASTING"
+            : isReady
+              ? "ENGINE READY"
+              : "INITIALIZING..."}
         </Text>
       </View>
 
@@ -368,6 +466,45 @@ const styles = StyleSheet.create({
   header: {
     alignItems: "center",
     marginBottom: 24,
+    width: "100%",
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    width: "100%",
+  },
+  titleCenter: {
+    alignItems: "center",
+    flex: 1,
+  },
+  castButtonWrapper: {
+    flex: 1,
+    alignItems: "flex-end",
+  },
+  castButton: {
+    width: 28,
+    height: 28,
+  },
+  castStatus: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    backgroundColor: "rgba(99, 102, 241, 0.12)",
+    borderRadius: 999,
+  },
+  castDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#818cf8",
+    marginRight: 6,
+  },
+  castStatusText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#818cf8",
   },
   title: {
     fontSize: 28,

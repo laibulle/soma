@@ -1,4 +1,5 @@
 use soma_core::audio_engine::play_scene;
+use soma_core::dsp_engine::DspEngine;
 use soma_core::scene::Scene;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
@@ -113,6 +114,65 @@ impl SomaPlayer {
         if let Some(tx) = guard.take() {
             let _ = tx.send(AudioCommand::Stop);
         }
+    }
+
+    /// Render a scene to a WAV file (offline, no speaker output).
+    /// Returns the absolute path of the written file.
+    pub fn render_to_wav(
+        &self,
+        json_config: String,
+        volume: f32,
+        duration_secs: u32,
+        output_path: String,
+    ) -> Result<String, PlayerError> {
+        let scene = Scene::from_json(&json_config)
+            .map_err(|e| PlayerError::InvalidConfiguration(e.to_string()))?;
+
+        const SAMPLE_RATE: u32 = 44100;
+        let total_samples = SAMPLE_RATE as u64 * duration_secs as u64;
+        let mut engine = DspEngine::from_scene(SAMPLE_RATE as f64, &scene);
+        let delta_time = 1.0 / SAMPLE_RATE as f64;
+
+        // Build WAV file in memory then write
+        let num_channels: u16 = 2;
+        let bits_per_sample: u16 = 16;
+        let byte_rate = SAMPLE_RATE * num_channels as u32 * bits_per_sample as u32 / 8;
+        let block_align = num_channels * bits_per_sample / 8;
+        let data_size = total_samples as u32 * block_align as u32;
+
+        let mut buf: Vec<u8> = Vec::with_capacity(44 + data_size as usize);
+
+        // RIFF header
+        buf.extend_from_slice(b"RIFF");
+        buf.extend_from_slice(&(36 + data_size).to_le_bytes());
+        buf.extend_from_slice(b"WAVE");
+        // fmt chunk
+        buf.extend_from_slice(b"fmt ");
+        buf.extend_from_slice(&16u32.to_le_bytes());
+        buf.extend_from_slice(&1u16.to_le_bytes()); // PCM
+        buf.extend_from_slice(&num_channels.to_le_bytes());
+        buf.extend_from_slice(&SAMPLE_RATE.to_le_bytes());
+        buf.extend_from_slice(&byte_rate.to_le_bytes());
+        buf.extend_from_slice(&block_align.to_le_bytes());
+        buf.extend_from_slice(&bits_per_sample.to_le_bytes());
+        // data chunk
+        buf.extend_from_slice(b"data");
+        buf.extend_from_slice(&data_size.to_le_bytes());
+
+        for _ in 0..total_samples {
+            engine.update(delta_time);
+            let (l, r) = engine.next_sample();
+            let ls = ((l * volume as f64).clamp(-1.0, 1.0) * 32767.0) as i16;
+            let rs = ((r * volume as f64).clamp(-1.0, 1.0) * 32767.0) as i16;
+            buf.extend_from_slice(&ls.to_le_bytes());
+            buf.extend_from_slice(&rs.to_le_bytes());
+        }
+
+        std::fs::write(&output_path, &buf)
+            .map_err(|e| PlayerError::PlaybackFailed(format!("Failed to write WAV: {}", e)))?;
+
+        log::info!("Rendered {} seconds to {}", duration_secs, output_path);
+        Ok(output_path)
     }
 }
 
