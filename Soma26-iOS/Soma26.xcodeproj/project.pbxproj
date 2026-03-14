@@ -7,13 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		1691C5312F2B655D006A3F1F /* NOW_PLAYING_FIX.md in Resources */ = {isa = PBXBuildFile; fileRef = 1691C5302F2B655D006A3F1F /* NOW_PLAYING_FIX.md */; };
-		1691C5332F2B72C5006A3F1F /* TROUBLESHOOTING_NOW_PLAYING.md in Resources */ = {isa = PBXBuildFile; fileRef = 1691C5322F2B72C5006A3F1F /* TROUBLESHOOTING_NOW_PLAYING.md */; };
-		1691C5352F2B72EA006A3F1F /* ENABLE_BACKGROUND_AUDIO.md in Resources */ = {isa = PBXBuildFile; fileRef = 1691C5342F2B72EA006A3F1F /* ENABLE_BACKGROUND_AUDIO.md */; };
-		16ED9D822F283CDB00C6CC29 /* soma_ios.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16ED9D7F2F283CDB00C6CC29 /* soma_ios.swift */; };
-		16ED9D892F283DEA00C6CC29 /* CoreAudio.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D882F283DEA00C6CC29 /* CoreAudio.framework */; };
-		16ED9D8B2F283DF400C6CC29 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D8A2F283DF400C6CC29 /* AudioToolbox.framework */; };
-		16ED9D8D2F283DFE00C6CC29 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D8C2F283DFE00C6CC29 /* AVFoundation.framework */; };
 		16ED9DEC2F295DB600C6CC29 /* SomaIos.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */; };
 		16ED9DF52F2961B800C6CC29 /* soma_ios.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16ED9D7F2F283CDB00C6CC29 /* soma_ios.swift */; };
 		16ED9DF72F2961E600C6CC29 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9DF62F2961E600C6CC29 /* AVFoundation.framework */; };
@@ -21,24 +14,9 @@
 		16ED9DFB2F2961F600C6CC29 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9DFA2F2961F600C6CC29 /* AudioToolbox.framework */; };
 		16ED9E542F296DFA00C6CC29 /* SomaIos.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */; };
 		16ED9E552F296FFB00C6CC29 /* SomaIos.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */; };
-		16ED9E562F29848900C6CC29 /* SomaIos.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		16ED9D572F28388F00C6CC29 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 16ED9D412F28388E00C6CC29 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 16ED9D482F28388E00C6CC29;
-			remoteInfo = Soma26;
-		};
-		16ED9D612F28388F00C6CC29 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 16ED9D412F28388E00C6CC29 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 16ED9D482F28388E00C6CC29;
-			remoteInfo = Soma26;
-		};
 		16ED9DC62F29592300C6CC29 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 16ED9D412F28388E00C6CC29 /* Project object */;
@@ -55,31 +33,9 @@
 		};
 /* End PBXContainerItemProxy section */
 
-/* Begin PBXCopyFilesBuildPhase section */
-		16ED9D872F283D3B00C6CC29 /* Embed Frameworks */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 10;
-			files = (
-			);
-			name = "Embed Frameworks";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
-
 /* Begin PBXFileReference section */
-		1691C5302F2B655D006A3F1F /* NOW_PLAYING_FIX.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = NOW_PLAYING_FIX.md; sourceTree = "<group>"; };
-		1691C5322F2B72C5006A3F1F /* TROUBLESHOOTING_NOW_PLAYING.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = TROUBLESHOOTING_NOW_PLAYING.md; sourceTree = "<group>"; };
-		1691C5342F2B72EA006A3F1F /* ENABLE_BACKGROUND_AUDIO.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ENABLE_BACKGROUND_AUDIO.md; sourceTree = "<group>"; };
-		16ED9D492F28388E00C6CC29 /* Soma26.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Soma26.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		16ED9D562F28388F00C6CC29 /* Soma26Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Soma26Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		16ED9D602F28388F00C6CC29 /* Soma26UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Soma26UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		16ED9D7F2F283CDB00C6CC29 /* soma_ios.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = soma_ios.swift; sourceTree = "<group>"; };
 		16ED9D802F283CDB00C6CC29 /* SomaIos.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = SomaIos.xcframework; sourceTree = "<group>"; };
-		16ED9D882F283DEA00C6CC29 /* CoreAudio.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreAudio.framework; path = System/Library/Frameworks/CoreAudio.framework; sourceTree = SDKROOT; };
-		16ED9D8A2F283DF400C6CC29 /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = System/Library/Frameworks/AudioToolbox.framework; sourceTree = SDKROOT; };
-		16ED9D8C2F283DFE00C6CC29 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		16ED9DB92F29592200C6CC29 /* Soma26 macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Soma26 macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		16ED9DC52F29592300C6CC29 /* Soma26 macOSTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Soma26 macOSTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		16ED9DCF2F29592300C6CC29 /* Soma26 macOSUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Soma26 macOSUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -88,35 +44,7 @@
 		16ED9DFA2F2961F600C6CC29 /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk/System/Library/Frameworks/AudioToolbox.framework; sourceTree = DEVELOPER_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		16ED9D982F284B3D00C6CC29 /* Exceptions for "Soma26" folder in "Soma26" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = 16ED9D482F28388E00C6CC29 /* Soma26 */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		16ED9D4B2F28388E00C6CC29 /* Soma26 */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				16ED9D982F284B3D00C6CC29 /* Exceptions for "Soma26" folder in "Soma26" target */,
-			);
-			path = Soma26;
-			sourceTree = "<group>";
-		};
-		16ED9D592F28388F00C6CC29 /* Soma26Tests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Soma26Tests;
-			sourceTree = "<group>";
-		};
-		16ED9D632F28388F00C6CC29 /* Soma26UITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Soma26UITests;
-			sourceTree = "<group>";
-		};
 		16ED9DBA2F29592200C6CC29 /* Soma26 macOS */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = "Soma26 macOS";
@@ -135,31 +63,6 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		16ED9D462F28388E00C6CC29 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				16ED9E562F29848900C6CC29 /* SomaIos.xcframework in Frameworks */,
-				16ED9D8D2F283DFE00C6CC29 /* AVFoundation.framework in Frameworks */,
-				16ED9D8B2F283DF400C6CC29 /* AudioToolbox.framework in Frameworks */,
-				16ED9D892F283DEA00C6CC29 /* CoreAudio.framework in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		16ED9D532F28388F00C6CC29 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		16ED9D5D2F28388F00C6CC29 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		16ED9DB62F29592200C6CC29 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -193,27 +96,18 @@
 		16ED9D402F28388E00C6CC29 = {
 			isa = PBXGroup;
 			children = (
-				16ED9D4B2F28388E00C6CC29 /* Soma26 */,
-				16ED9D592F28388F00C6CC29 /* Soma26Tests */,
-				16ED9D632F28388F00C6CC29 /* Soma26UITests */,
 				16ED9DBA2F29592200C6CC29 /* Soma26 macOS */,
 				16ED9DC82F29592300C6CC29 /* Soma26 macOSTests */,
 				16ED9DD22F29592300C6CC29 /* Soma26 macOSUITests */,
 				16ED9D4A2F28388E00C6CC29 /* Products */,
 				16ED9D812F283CDB00C6CC29 /* SomaLib */,
 				16ED9D842F283D3B00C6CC29 /* Frameworks */,
-				1691C5302F2B655D006A3F1F /* NOW_PLAYING_FIX.md */,
-				1691C5322F2B72C5006A3F1F /* TROUBLESHOOTING_NOW_PLAYING.md */,
-				1691C5342F2B72EA006A3F1F /* ENABLE_BACKGROUND_AUDIO.md */,
 			);
 			sourceTree = "<group>";
 		};
 		16ED9D4A2F28388E00C6CC29 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				16ED9D492F28388E00C6CC29 /* Soma26.app */,
-				16ED9D562F28388F00C6CC29 /* Soma26Tests.xctest */,
-				16ED9D602F28388F00C6CC29 /* Soma26UITests.xctest */,
 				16ED9DB92F29592200C6CC29 /* Soma26 macOS.app */,
 				16ED9DC52F29592300C6CC29 /* Soma26 macOSTests.xctest */,
 				16ED9DCF2F29592300C6CC29 /* Soma26 macOSUITests.xctest */,
@@ -235,10 +129,7 @@
 			children = (
 				16ED9DFA2F2961F600C6CC29 /* AudioToolbox.framework */,
 				16ED9DF82F2961EC00C6CC29 /* CoreAudio.framework */,
-				16ED9D8C2F283DFE00C6CC29 /* AVFoundation.framework */,
 				16ED9DF62F2961E600C6CC29 /* AVFoundation.framework */,
-				16ED9D8A2F283DF400C6CC29 /* AudioToolbox.framework */,
-				16ED9D882F283DEA00C6CC29 /* CoreAudio.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -246,75 +137,6 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		16ED9D482F28388E00C6CC29 /* Soma26 */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 16ED9D6A2F28388F00C6CC29 /* Build configuration list for PBXNativeTarget "Soma26" */;
-			buildPhases = (
-				16ED9D452F28388E00C6CC29 /* Sources */,
-				16ED9D462F28388E00C6CC29 /* Frameworks */,
-				16ED9D472F28388E00C6CC29 /* Resources */,
-				16ED9D872F283D3B00C6CC29 /* Embed Frameworks */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				16ED9D4B2F28388E00C6CC29 /* Soma26 */,
-			);
-			name = Soma26;
-			packageProductDependencies = (
-			);
-			productName = Soma26;
-			productReference = 16ED9D492F28388E00C6CC29 /* Soma26.app */;
-			productType = "com.apple.product-type.application";
-		};
-		16ED9D552F28388F00C6CC29 /* Soma26Tests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 16ED9D6D2F28388F00C6CC29 /* Build configuration list for PBXNativeTarget "Soma26Tests" */;
-			buildPhases = (
-				16ED9D522F28388F00C6CC29 /* Sources */,
-				16ED9D532F28388F00C6CC29 /* Frameworks */,
-				16ED9D542F28388F00C6CC29 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				16ED9D582F28388F00C6CC29 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				16ED9D592F28388F00C6CC29 /* Soma26Tests */,
-			);
-			name = Soma26Tests;
-			packageProductDependencies = (
-			);
-			productName = Soma26Tests;
-			productReference = 16ED9D562F28388F00C6CC29 /* Soma26Tests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
-		};
-		16ED9D5F2F28388F00C6CC29 /* Soma26UITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 16ED9D702F28388F00C6CC29 /* Build configuration list for PBXNativeTarget "Soma26UITests" */;
-			buildPhases = (
-				16ED9D5C2F28388F00C6CC29 /* Sources */,
-				16ED9D5D2F28388F00C6CC29 /* Frameworks */,
-				16ED9D5E2F28388F00C6CC29 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				16ED9D622F28388F00C6CC29 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				16ED9D632F28388F00C6CC29 /* Soma26UITests */,
-			);
-			name = Soma26UITests;
-			packageProductDependencies = (
-			);
-			productName = Soma26UITests;
-			productReference = 16ED9D602F28388F00C6CC29 /* Soma26UITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
-		};
 		16ED9DB82F29592200C6CC29 /* Soma26 macOS */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 16ED9DD72F29592300C6CC29 /* Build configuration list for PBXNativeTarget "Soma26 macOS" */;
@@ -393,17 +215,6 @@
 				LastSwiftUpdateCheck = 2620;
 				LastUpgradeCheck = 2620;
 				TargetAttributes = {
-					16ED9D482F28388E00C6CC29 = {
-						CreatedOnToolsVersion = 26.2;
-					};
-					16ED9D552F28388F00C6CC29 = {
-						CreatedOnToolsVersion = 26.2;
-						TestTargetID = 16ED9D482F28388E00C6CC29;
-					};
-					16ED9D5F2F28388F00C6CC29 = {
-						CreatedOnToolsVersion = 26.2;
-						TestTargetID = 16ED9D482F28388E00C6CC29;
-					};
 					16ED9DB82F29592200C6CC29 = {
 						CreatedOnToolsVersion = 26.2;
 					};
@@ -431,9 +242,6 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				16ED9D482F28388E00C6CC29 /* Soma26 */,
-				16ED9D552F28388F00C6CC29 /* Soma26Tests */,
-				16ED9D5F2F28388F00C6CC29 /* Soma26UITests */,
 				16ED9DB82F29592200C6CC29 /* Soma26 macOS */,
 				16ED9DC42F29592300C6CC29 /* Soma26 macOSTests */,
 				16ED9DCE2F29592300C6CC29 /* Soma26 macOSUITests */,
@@ -442,30 +250,6 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		16ED9D472F28388E00C6CC29 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				1691C5352F2B72EA006A3F1F /* ENABLE_BACKGROUND_AUDIO.md in Resources */,
-				1691C5332F2B72C5006A3F1F /* TROUBLESHOOTING_NOW_PLAYING.md in Resources */,
-				1691C5312F2B655D006A3F1F /* NOW_PLAYING_FIX.md in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		16ED9D542F28388F00C6CC29 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		16ED9D5E2F28388F00C6CC29 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		16ED9DB72F29592200C6CC29 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -490,28 +274,6 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		16ED9D452F28388E00C6CC29 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				16ED9D822F283CDB00C6CC29 /* soma_ios.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		16ED9D522F28388F00C6CC29 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		16ED9D5C2F28388F00C6CC29 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		16ED9DB52F29592200C6CC29 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -537,16 +299,6 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		16ED9D582F28388F00C6CC29 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 16ED9D482F28388E00C6CC29 /* Soma26 */;
-			targetProxy = 16ED9D572F28388F00C6CC29 /* PBXContainerItemProxy */;
-		};
-		16ED9D622F28388F00C6CC29 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 16ED9D482F28388E00C6CC29 /* Soma26 */;
-			targetProxy = 16ED9D612F28388F00C6CC29 /* PBXContainerItemProxy */;
-		};
 		16ED9DC72F29592300C6CC29 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 16ED9DB82F29592200C6CC29 /* Soma26 macOS */;
@@ -613,12 +365,12 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				MACOSX_DEPLOYMENT_TARGET = 26.2;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				SDKROOT = iphoneos;
+				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -671,167 +423,13 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				MACOSX_DEPLOYMENT_TARGET = 26.2;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
-				SDKROOT = iphoneos;
+				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		16ED9D6B2F28388F00C6CC29 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
-				DEVELOPMENT_TEAM = 986VZQX8W4;
-				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Soma26/Info.plist;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
-				LIBRARY_SEARCH_PATHS = "$(PROJECT_DIR)/SomaLib/**";
-				MARKETING_VERSION = 1.0;
-				OTHER_LDFLAGS = "-lsoma_ios";
-				PRODUCT_BUNDLE_IDENTIFIER = dev.base59.Soma26;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		16ED9D6C2F28388F00C6CC29 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
-				DEVELOPMENT_TEAM = 986VZQX8W4;
-				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Soma26/Info.plist;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
-				LIBRARY_SEARCH_PATHS = "$(PROJECT_DIR)/SomaLib/**";
-				MARKETING_VERSION = 1.0;
-				OTHER_LDFLAGS = "-lsoma_ios";
-				PRODUCT_BUNDLE_IDENTIFIER = dev.base59.Soma26;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
-		16ED9D6E2F28388F00C6CC29 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 986VZQX8W4;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.base59.Soma26Tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Soma26.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Soma26";
-			};
-			name = Debug;
-		};
-		16ED9D6F2F28388F00C6CC29 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 986VZQX8W4;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.base59.Soma26Tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Soma26.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Soma26";
-			};
-			name = Release;
-		};
-		16ED9D712F28388F00C6CC29 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 986VZQX8W4;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.base59.Soma26UITests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = Soma26;
-			};
-			name = Debug;
-		};
-		16ED9D722F28388F00C6CC29 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 986VZQX8W4;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.base59.Soma26UITests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = Soma26;
 			};
 			name = Release;
 		};
@@ -1008,33 +606,6 @@
 			buildConfigurations = (
 				16ED9D682F28388F00C6CC29 /* Debug */,
 				16ED9D692F28388F00C6CC29 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		16ED9D6A2F28388F00C6CC29 /* Build configuration list for PBXNativeTarget "Soma26" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				16ED9D6B2F28388F00C6CC29 /* Debug */,
-				16ED9D6C2F28388F00C6CC29 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		16ED9D6D2F28388F00C6CC29 /* Build configuration list for PBXNativeTarget "Soma26Tests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				16ED9D6E2F28388F00C6CC29 /* Debug */,
-				16ED9D6F2F28388F00C6CC29 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		16ED9D702F28388F00C6CC29 /* Build configuration list for PBXNativeTarget "Soma26UITests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				16ED9D712F28388F00C6CC29 /* Debug */,
-				16ED9D722F28388F00C6CC29 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
