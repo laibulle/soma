@@ -27,7 +27,9 @@
     "react-native-google-cast": "^4.9.1",
     "react-native-safe-area-context": "~5.6.2",
     "react-native-screens": "~4.23.0",
-    "react-native-svg": "15.15.3"
+    "react-native-svg": "15.15.3",
+    "react-native-web": "^0.21.0",
+    "soma-wasm": "file:soma-wasm-pkg"
   },
   "devDependencies": {
     "@types/react": "~19.2.2",

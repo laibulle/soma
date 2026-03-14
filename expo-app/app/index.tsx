@@ -10,38 +10,27 @@ import {
   ActivityIndicator,
   Platform,
 } from "react-native";
-import { Asset } from "expo-asset";
-import * as FileSystem from "expo-file-system";
 import { Scene, SCENES } from "@/data/scenes";
-import {
-  CastButton,
-  useRemoteMediaClient,
-  useCastDevice,
-  MediaStreamType,
-} from "react-native-google-cast";
+import { useAudioEngine } from "@/hooks/useAudioEngine";
 
-// Conditionally import native module (only on Android)
-let SomaNative: {
-  initLogging(): void;
-  playScene(json: string, volume: number): Promise<void>;
-  stop(): void;
-  isPlaying(): Promise<boolean>;
-  renderToWav(
-    json: string,
-    volume: number,
-    durationSecs: number,
-  ): Promise<string>;
-  startAudioServer(filePath: string): string;
-  stopAudioServer(): void;
-  getDeviceIp(): string;
-} | null = null;
+// Google Cast — only available on Android native
+let CastButton: any = null;
+let useRemoteMediaClient: any = () => null;
+let useCastDevice: any = () => null;
+let MediaStreamType: any = {};
+let SomaNative: any = null;
 
 if (Platform.OS === "android") {
   try {
+    const cast = require("react-native-google-cast");
+    CastButton = cast.CastButton;
+    useRemoteMediaClient = cast.useRemoteMediaClient;
+    useCastDevice = cast.useCastDevice;
+    MediaStreamType = cast.MediaStreamType;
+  } catch {}
+  try {
     SomaNative = require("@/modules/soma-native").default;
-  } catch {
-    console.warn("SomaNative module not available");
-  }
+  } catch {}
 }
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -170,35 +159,20 @@ const sliderStyles = StyleSheet.create({
 export default function HomeScreen() {
   const [scenes] = useState<Scene[]>(SCENES);
   const [selectedScene, setSelectedScene] = useState<Scene>(SCENES[0]);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isReady, setIsReady] = useState(false);
   const [showSceneMenu, setShowSceneMenu] = useState(false);
   const [volume, setVolume] = useState(0.8);
-  const initialized = useRef(false);
   const volumeRef = useRef(0.8);
 
-  // Google Cast hooks
+  // Platform-aware audio engine
+  const engine = useAudioEngine();
+
+  // Google Cast (Android only)
   const castClient = useRemoteMediaClient();
   const castDevice = useCastDevice();
   const isCasting = !!castClient;
+  const [castLoading, setCastLoading] = useState(false);
 
-  useEffect(() => {
-    if (!initialized.current && SomaNative) {
-      initialized.current = true;
-      try {
-        SomaNative.initLogging();
-        setIsReady(true);
-      } catch (e) {
-        console.error("Failed to init native module:", e);
-      }
-    } else if (!SomaNative) {
-      // No native module — show UI anyway for dev
-      setIsReady(true);
-    }
-  }, []);
-
-  // Stop local audio server when Cast disconnects
+  // Stop audio server when Cast disconnects
   useEffect(() => {
     if (!isCasting && SomaNative) {
       try {
@@ -210,22 +184,15 @@ export default function HomeScreen() {
   const playCast = useCallback(
     async (scene: Scene, vol: number) => {
       if (!SomaNative || !castClient) return;
-      setIsLoading(true);
+      setCastLoading(true);
       try {
-        // Stop local playback first
         SomaNative.stop();
-        console.log("[Cast] Rendering WAV...");
-        // Render 5 minutes of audio
         const wavPath = await SomaNative.renderToWav(
           JSON.stringify(scene),
           vol,
           300,
         );
-        console.log("[Cast] WAV rendered at:", wavPath);
-        // Start local HTTP server to serve the file
         const url = SomaNative.startAudioServer(wavPath);
-        console.log("[Cast] Audio server URL:", url);
-        // Load on Cast device
         await castClient.loadMedia({
           autoplay: true,
           mediaInfo: {
@@ -239,78 +206,62 @@ export default function HomeScreen() {
             },
           },
         });
-        console.log("[Cast] loadMedia sent to Cast device");
-        setIsPlaying(true);
       } catch (e) {
         console.error("Cast playback failed:", e);
       } finally {
-        setIsLoading(false);
+        setCastLoading(false);
       }
     },
     [castClient],
   );
 
-  const playLocal = useCallback(async (scene: Scene, vol?: number) => {
-    if (!SomaNative) return;
-    setIsLoading(true);
-    try {
-      SomaNative.stop();
-      await SomaNative.playScene(
-        JSON.stringify(scene),
-        vol ?? volumeRef.current,
-      );
-      setIsPlaying(true);
-    } catch (e) {
-      console.error("Playback failed:", e);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  const playScene = useCallback(
+  const handlePlay = useCallback(
     async (scene: Scene, vol?: number) => {
       const v = vol ?? volumeRef.current;
-      // Always stop local playback before starting anything
-      if (SomaNative) SomaNative.stop();
+      engine.stop();
       if (isCasting) {
         await playCast(scene, v);
       } else {
-        await playLocal(scene, v);
+        await engine.play(scene, v);
       }
     },
-    [isCasting, playCast, playLocal],
+    [engine, isCasting, playCast],
   );
 
-  const stopScene = useCallback(() => {
-    if (!SomaNative) return;
-    // Always stop both local and cast playback
-    SomaNative.stop();
-    try {
-      SomaNative.stopAudioServer();
-    } catch {}
+  const handleStop = useCallback(() => {
+    engine.stop();
+    if (SomaNative) {
+      try {
+        SomaNative.stop();
+      } catch {}
+      try {
+        SomaNative.stopAudioServer();
+      } catch {}
+    }
     if (castClient) {
       try {
         castClient.stop();
       } catch {}
     }
-    setIsPlaying(false);
-  }, [castClient]);
+  }, [engine, castClient]);
 
   const handleTogglePlay = () => {
-    if (isPlaying) {
-      stopScene();
+    if (engine.isPlaying) {
+      handleStop();
     } else {
-      playScene(selectedScene);
+      handlePlay(selectedScene);
     }
   };
 
   const handleSceneSelect = (scene: Scene) => {
     setSelectedScene(scene);
     setShowSceneMenu(false);
-    if (isPlaying) {
-      playScene(scene);
+    if (engine.isPlaying) {
+      handlePlay(scene);
     }
   };
+
+  const isLoading = engine.isLoading || castLoading;
 
   return (
     <View style={styles.container}>
@@ -325,7 +276,9 @@ export default function HomeScreen() {
               <Text style={styles.subtitle}>NEURAL AUDIO ENGINE</Text>
             </View>
             <View style={styles.castButtonWrapper}>
-              <CastButton style={styles.castButton} tintColor="#818cf8" />
+              {CastButton && (
+                <CastButton style={styles.castButton} tintColor="#818cf8" />
+              )}
             </View>
           </View>
           {castDevice && (
@@ -349,20 +302,22 @@ export default function HomeScreen() {
 
         {/* Play Button */}
         <View style={styles.playArea}>
-          <View style={[styles.playRing, isPlaying && styles.playRingActive]} />
+          <View
+            style={[styles.playRing, engine.isPlaying && styles.playRingActive]}
+          />
           <TouchableOpacity
             style={[
               styles.playButton,
-              isPlaying ? styles.playButtonStop : styles.playButtonPlay,
-              (!isReady || isLoading) && styles.playButtonDisabled,
+              engine.isPlaying ? styles.playButtonStop : styles.playButtonPlay,
+              (!engine.isReady || isLoading) && styles.playButtonDisabled,
             ]}
             onPress={handleTogglePlay}
-            disabled={!isReady || isLoading}
+            disabled={!engine.isReady || isLoading}
             activeOpacity={0.8}
           >
             {isLoading ? (
               <ActivityIndicator color="#fff" size="large" />
-            ) : isPlaying ? (
+            ) : engine.isPlaying ? (
               <View style={styles.pauseIcon}>
                 <View style={styles.pauseBar} />
                 <View style={styles.pauseBar} />
@@ -389,8 +344,8 @@ export default function HomeScreen() {
             volumeRef.current = v;
           }}
           onSlidingComplete={(v) => {
-            if (isPlaying && selectedScene) {
-              playScene(selectedScene, v);
+            if (engine.isPlaying && selectedScene) {
+              handlePlay(selectedScene, v);
             }
           }}
         />
@@ -413,7 +368,11 @@ export default function HomeScreen() {
 
         {/* Status */}
         <Text style={styles.status}>
-          {isCasting ? "CASTING" : isReady ? "ENGINE READY" : "INITIALIZING..."}
+          {isCasting
+            ? "CASTING"
+            : engine.isReady
+              ? "ENGINE READY"
+              : "INITIALIZING..."}
         </Text>
       </View>
 
