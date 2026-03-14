@@ -24,8 +24,8 @@ export interface InitOutput {
     readonly somaplayer_play_scene_json: (a: number, b: number, c: number, d: number, e: number) => [number, number];
     readonly somaplayer_stop: (a: number) => void;
     readonly init_panic_hook: () => void;
-    readonly wasm_bindgen__closure__destroy__he4562cbb33ec09cc: (a: number, b: number) => void;
-    readonly wasm_bindgen__convert__closures_____invoke__h9d6520cc4c6b5600: (a: number, b: number) => void;
+    readonly wasm_bindgen__closure__destroy__h9a5cc62208fedc8b: (a: number, b: number) => void;
+    readonly wasm_bindgen__convert__closures_____invoke__h2b06dac2caff721a: (a: number, b: number) => void;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_exn_store: (a: number) => void;
