@@ -1,0 +1,1 @@
+com.soma26.nativemodule

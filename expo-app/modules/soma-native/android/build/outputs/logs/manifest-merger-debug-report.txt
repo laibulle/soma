@@ -1,0 +1,16 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /Users/guillaume/sources/soma/expo-app/modules/soma-native/android/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest3196347372445111624.xml:2:13-83
+INJECTED from /Users/guillaume/sources/soma/expo-app/modules/soma-native/android/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest3196347372445111624.xml:2:13-83
+	package
+		INJECTED from /Users/guillaume/sources/soma/expo-app/modules/soma-native/android/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest3196347372445111624.xml
+	xmlns:android
+		ADDED from /Users/guillaume/sources/soma/expo-app/modules/soma-native/android/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest3196347372445111624.xml:2:23-81
+uses-sdk
+INJECTED from /Users/guillaume/sources/soma/expo-app/modules/soma-native/android/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest3196347372445111624.xml reason: use-sdk injection requested
+INJECTED from /Users/guillaume/sources/soma/expo-app/modules/soma-native/android/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest3196347372445111624.xml
+INJECTED from /Users/guillaume/sources/soma/expo-app/modules/soma-native/android/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest3196347372445111624.xml
+	android:targetSdkVersion
+		INJECTED from /Users/guillaume/sources/soma/expo-app/modules/soma-native/android/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest3196347372445111624.xml
+	android:minSdkVersion
+		INJECTED from /Users/guillaume/sources/soma/expo-app/modules/soma-native/android/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest3196347372445111624.xml
