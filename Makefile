@@ -18,11 +18,8 @@ add-arch:
 	rustup target add aarch64-apple-ios
 	rustup target add aarch64-apple-ios-sim
 
-build-kmp-web: build-wasm
-	cd web && npm run build
-
-deploy-kmp-web:
-	cd web/.next/ && npx vercel deploy --prod --yes --name soma
+deploy-kmp-web: build-wasm
+	cd web && npx vercel deploy --prod --yes
 
 build-deploy-kmp-web: build-kmp-web deploy-kmp-web
 
