@@ -19,6 +19,6 @@ add-arch:
 	rustup target add aarch64-apple-ios-sim
 
 deploy-web: build-wasm
-	cd web && npx vercel deploy --prod --yes
+	cd web && npx vercel build --prod && npx vercel deploy --prod --yes
 
 .PHONY: update-ambiances build-xcframework deploy-web build-deploy-web
