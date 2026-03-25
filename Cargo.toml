@@ -11,6 +11,7 @@ members = [
     "experimental",
     "experimental/renick-bell",
     "experimental/glicol",
+    "android-glicol",
 ]
 
 # Optimize dependencies even in debug builds (crucial for real-time audio)
