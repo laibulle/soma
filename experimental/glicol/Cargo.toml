@@ -1,0 +1,15 @@
+[package]
+name = "glicol-experimental"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "glicol-experimental"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0"
+cpal = "0.15"
+glicol = "0.13.5"
+rand = "0.8"
+clap = { version = "4.0", features = ["derive"] }
