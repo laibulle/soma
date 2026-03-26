@@ -44,7 +44,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.activity.compose)
-            implementation(libs.jna)
+            implementation("net.java.dev.jna:jna:5.14.0@aar")
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)

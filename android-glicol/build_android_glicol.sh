@@ -44,6 +44,32 @@ cargo ndk \
 
 echo "✅ Native libraries built in $JNILIBS_DIR"
 
+# ─── Copy libc++_shared.so from NDK ────────────────────────────
+echo "📂 Copying libc++_shared.so from NDK..."
+
+# Path structure in modern NDK: toolchains/llvm/prebuilt/darwin-x86_64/sysroot/usr/lib/<target>/libc++_shared.so
+# Note: darwin-x86_64 is the host, change if on Linux/Windows
+HOST_TAG="darwin-x86_64"
+
+for abi in "arm64-v8a" "armeabi-v7a" "x86_64"; do
+    case $abi in
+        "arm64-v8a") target="aarch64-linux-android" ;;
+        "armeabi-v7a") target="arm-linux-androideabi" ;;
+        "x86_64") target="x86_64-linux-android" ;;
+        *) continue ;;
+    esac
+    
+    LIBCPP_PATH="${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/${HOST_TAG}/sysroot/usr/lib/${target}/libc++_shared.so"
+    
+    if [ -f "$LIBCPP_PATH" ]; then
+        echo "  Copying for $abi..."
+        mkdir -p "${JNILIBS_DIR}/${abi}"
+        cp "$LIBCPP_PATH" "${JNILIBS_DIR}/${abi}/"
+    else
+        echo "  ⚠️ Warning: libc++_shared.so not found for $abi at $LIBCPP_PATH"
+    fi
+done
+
 # ─── Generate Kotlin bindings ───────────────────────────────────
 echo ""
 echo "📝 Generating UniFFI Kotlin bindings..."
