@@ -31,7 +31,7 @@ for target in "${TARGETS[@]}"; do
 done
 
 # ─── Build native libraries ─────────────────────────────────────
-echo "🔨 Building android-glicol for Android targets..."
+echo "🔨 Building native-glicol for Android targets..."
 
 mkdir -p "$JNILIBS_DIR"
 
@@ -40,7 +40,7 @@ cargo ndk \
     -t armeabi-v7a \
     -t x86_64 \
     -o "$JNILIBS_DIR" \
-    build --release -p android-glicol
+    build --release -p native-glicol
 
 echo "✅ Native libraries built in $JNILIBS_DIR"
 
@@ -75,12 +75,12 @@ echo ""
 echo "📝 Generating UniFFI Kotlin bindings..."
 
 # Use the arm64 library for binding generation
-BINDGEN_LIB="${REPO_ROOT}/target/aarch64-linux-android/release/libandroid_glicol.so"
+BINDGEN_LIB="${REPO_ROOT}/target/aarch64-linux-android/release/libnative_glicol.so"
 
 if [ -f "$BINDGEN_LIB" ]; then
     mkdir -p "$KOTLIN_OUT_DIR"
-    # We use the uniffi-bindgen binary from the android-glicol crate
-    cargo run -p android-glicol --bin uniffi-bindgen generate \
+    # We use the uniffi-bindgen binary from the native-glicol crate
+    cargo run -p native-glicol --bin uniffi-bindgen generate \
         --library "$BINDGEN_LIB" \
         --language kotlin \
         --out-dir "$KOTLIN_OUT_DIR"
