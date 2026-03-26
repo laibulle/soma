@@ -34,11 +34,21 @@ val ambients = listOf(
         "High-beta entrainment for intense concentration.",
         Color(0xFF3B1006),
         Color(0xFF140200),
-        """// Deep Work: Beta 16Hz
-~b: sin 192 | sin 208 >> mul 0.05;
-~atm: pinknoise >> lpf 400 1.0 >> mul 0.1;
-~pad: saw 65.4 >> lpf 200 1.0 >> mul 0.1;
-o: mix ~b ~atm ~pad;""",
+        """~gate: speed 2.0
+>> seq 60 _60 _~a 48;
+~a: choose 48 48 48 72 0 0 0
+~amp: ~gate >> envperc 0.001 0.1;
+~pit: ~gate
+>> mul ##Math.pow(2, (60-69)/12) * 440#
+// mix js to get 261.63
+~lead: saw ~pit >> mul ~amp >> lpf ~mod 5.0
+>> meta `
+    output = input.map(|x|x*0.1);
+    output
+` // rhai script, same as "mul 0.1"
+~mod: sin 0.2 >> mul 1300 >> add 1500;
+out: ~lead >> add ~drum >> plate 0.1 // optional semicolon
+~drum: speed 4.0 >> seq 60 >> sp \808bd;""",
         3000
     ),
     AmbientTheme(
