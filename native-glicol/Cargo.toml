@@ -1,0 +1,29 @@
+[package]
+name = "native-glicol"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+name = "native_glicol"
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[dependencies]
+uniffi = { version = "0.28", features = ["cli"] }
+anyhow = "1.0"
+glicol = "0.13.5"
+thiserror = "1.0"
+log = "0.4"
+
+[target.'cfg(target_os = "android")'.dependencies]
+cpal = { version = "0.15", features = ["oboe-shared-stdcxx"] }
+jni = "0.21"
+ndk-context = "0.1"
+android_logger = "0.13"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+cpal = "0.15"
+env_logger = "0.10"

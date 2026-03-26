@@ -8,6 +8,7 @@ use std::time::Duration;
 
 uniffi::setup_scaffolding!();
 
+#[cfg(target_os = "android")]
 #[no_mangle]
 pub extern "C" fn JNI_OnLoad(
     vm: *mut jni::sys::JavaVM,
@@ -27,6 +28,10 @@ pub fn init_logging() {
             .with_max_level(log::LevelFilter::Debug)
             .with_tag("GlicolAudio"),
     );
+    
+    #[cfg(not(target_os = "android"))]
+    env_logger::try_init().ok();
+
     log::info!("Logging initialized");
 }
 
@@ -58,7 +63,6 @@ impl GlicolPlayer {
 
     pub fn update_code(&self, code: String) {
         let mut engine = self.engine.lock().unwrap();
-        // Ensure the code ends with a semicolon for Glicol's parser safety
         let clean_code = if code.trim().ends_with(';') { code } else { format!("{};", code) };
         engine.update_with_code(&clean_code);
         log::info!("Glicol code updated: {}", clean_code);
@@ -68,7 +72,6 @@ impl GlicolPlayer {
         log::info!("Play requested");
         self.stop();
         
-        // Small delay to ensure previous stream is cleaned up
         thread::sleep(Duration::from_millis(50));
 
         let (tx, rx) = channel();
@@ -113,7 +116,6 @@ impl GlicolPlayer {
             {
                 let mut engine = engine_clone.lock().unwrap();
                 engine.set_sr(sample_rate as usize);
-                // Prime the engine
                 engine.next_block(vec![]);
             }
 
@@ -129,7 +131,6 @@ impl GlicolPlayer {
                             let (block, _info) = engine_locked.next_block(vec![]);
                             let num_channels = block.len();
                             if num_channels > 0 {
-                                // Glicol block size is 128
                                 for i in (0..128).rev() {
                                     if num_channels >= 2 {
                                         samples_buffer.push(block[1][i]);
@@ -140,7 +141,6 @@ impl GlicolPlayer {
                                     }
                                 }
                             } else {
-                                // Fill with silence if no channels returned
                                 for _ in 0..256 { samples_buffer.push(0.0); }
                             }
                         }
@@ -176,10 +176,7 @@ impl GlicolPlayer {
             }
 
             log::info!("Glicol stream is now playing");
-            
-            // Wait for stop signal
             let _ = rx.recv();
-            
             log::info!("Glicol stream stopping and dropping");
             drop(stream);
             is_playing_clone.store(false, Ordering::SeqCst);
