@@ -4,24 +4,21 @@ use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::thread;
+use std::time::Duration;
 
 uniffi::setup_scaffolding!();
 
-/// Called by the JVM when `System.loadLibrary("android_glicol")` is invoked.
-/// Initializes the Android NDK context needed by cpal/oboe.
 #[no_mangle]
 pub extern "C" fn JNI_OnLoad(
     vm: *mut jni::sys::JavaVM,
     _reserved: *mut std::ffi::c_void,
 ) -> jni::sys::jint {
-    // Initialize ndk-context so cpal/oboe can access the Android audio system
     unsafe {
         ndk_context::initialize_android_context(vm as *mut _, std::ptr::null_mut());
     }
     jni::sys::JNI_VERSION_1_6
 }
 
-/// Initialize Android logging so that Rust log macros appear in logcat.
 #[uniffi::export]
 pub fn init_logging() {
     #[cfg(target_os = "android")]
@@ -30,11 +27,7 @@ pub fn init_logging() {
             .with_max_level(log::LevelFilter::Debug)
             .with_tag("GlicolAudio"),
     );
-
-    // Route panics to logcat
-    std::panic::set_hook(Box::new(|info| {
-        log::error!("RUST PANIC: {}", info);
-    }));
+    log::info!("Logging initialized");
 }
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
@@ -55,7 +48,7 @@ impl GlicolPlayer {
     #[uniffi::constructor]
     pub fn new() -> Self {
         let mut engine = Engine::<128>::new();
-        engine.update_with_code("o: sin 440 >> mul 0.1");
+        engine.update_with_code("o: sin 440 >> mul 0.1;");
         Self {
             engine: Arc::new(Mutex::new(engine)),
             is_playing: Arc::new(AtomicBool::new(false)),
@@ -65,12 +58,18 @@ impl GlicolPlayer {
 
     pub fn update_code(&self, code: String) {
         let mut engine = self.engine.lock().unwrap();
-        engine.update_with_code(&code);
-        log::info!("Glicol code updated: {}", code);
+        // Ensure the code ends with a semicolon for Glicol's parser safety
+        let clean_code = if code.trim().ends_with(';') { code } else { format!("{};", code) };
+        engine.update_with_code(&clean_code);
+        log::info!("Glicol code updated: {}", clean_code);
     }
 
     pub fn play(&self) -> Result<(), GlicolError> {
+        log::info!("Play requested");
         self.stop();
+        
+        // Small delay to ensure previous stream is cleaned up
+        thread::sleep(Duration::from_millis(50));
 
         let (tx, rx) = channel();
         {
@@ -82,6 +81,7 @@ impl GlicolPlayer {
         let is_playing_clone = Arc::clone(&self.is_playing);
 
         thread::spawn(move || {
+            log::info!("Audio thread started");
             is_playing_clone.store(true, Ordering::SeqCst);
             
             let host = cpal::default_host();
@@ -94,6 +94,9 @@ impl GlicolPlayer {
                 }
             };
             
+            let device_name = device.name().unwrap_or_else(|_| "Unknown".to_string());
+            log::info!("Using device: {}", device_name);
+
             let config = match device.default_output_config() {
                 Ok(c) => c,
                 Err(e) => {
@@ -105,10 +108,13 @@ impl GlicolPlayer {
             
             let sample_rate = config.sample_rate().0 as f32;
             let channels = config.channels() as usize;
+            log::info!("Config: sr={}, channels={}", sample_rate, channels);
 
             {
                 let mut engine = engine_clone.lock().unwrap();
                 engine.set_sr(sample_rate as usize);
+                // Prime the engine
+                engine.next_block(vec![]);
             }
 
             let mut samples_buffer: Vec<f32> = Vec::new();
@@ -123,6 +129,7 @@ impl GlicolPlayer {
                             let (block, _info) = engine_locked.next_block(vec![]);
                             let num_channels = block.len();
                             if num_channels > 0 {
+                                // Glicol block size is 128
                                 for i in (0..128).rev() {
                                     if num_channels >= 2 {
                                         samples_buffer.push(block[1][i]);
@@ -132,6 +139,9 @@ impl GlicolPlayer {
                                         samples_buffer.push(block[0][i]);
                                     }
                                 }
+                            } else {
+                                // Fill with silence if no channels returned
+                                for _ in 0..256 { samples_buffer.push(0.0); }
                             }
                         }
                         
@@ -165,12 +175,12 @@ impl GlicolPlayer {
                 return;
             }
 
-            log::info!("Glicol stream started");
+            log::info!("Glicol stream is now playing");
             
             // Wait for stop signal
             let _ = rx.recv();
             
-            log::info!("Glicol stream stopping");
+            log::info!("Glicol stream stopping and dropping");
             drop(stream);
             is_playing_clone.store(false, Ordering::SeqCst);
         });
@@ -182,8 +192,8 @@ impl GlicolPlayer {
         let mut guard = self.stop_tx.lock().unwrap();
         if let Some(tx) = guard.take() {
             let _ = tx.send(());
+            log::info!("Stop signal sent to audio thread");
         }
-        log::info!("Glicol stop signal sent");
     }
 
     pub fn is_playing(&self) -> bool {

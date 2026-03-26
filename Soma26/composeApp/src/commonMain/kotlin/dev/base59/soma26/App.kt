@@ -56,11 +56,21 @@ out: ~lead >> add ~drum >> plate 0.1 // optional semicolon
         "Theta entrainment for stress relief and calm.",
         Color(0xFF03332D),
         Color(0xFF00120F),
-        """// Relaxation: Theta 6Hz
-~b: sin 147 | sin 153 >> mul 0.05;
-~atm: pinknoise >> lpf 600 1.0 >> mul 0.08;
-~pad: saw 110 >> lpf 400 1.0 >> mul 0.08;
-o: mix ~b ~atm ~pad;""",
+        """~gate: speed 2.0
+>> seq 60 _60 _~a 48;
+~a: choose 48 48 48 72 0 0 0
+~amp: ~gate >> envperc 0.001 0.1;
+~pit: ~gate
+>> mul ##Math.pow(2, (60-69)/12) * 440#
+// mix js to get 261.63
+~lead: saw ~pit >> mul ~amp >> lpf ~mod 5.0
+>> meta `
+    output = input.map(|x|x*0.1);
+    output
+` // rhai script, same as "mul 0.1"
+~mod: sin 0.2 >> mul 1300 >> add 1500;
+out: ~lead >> add ~drum >> plate 0.1 // optional semicolon
+~drum: speed 4.0 >> seq 60 >> sp \808bd;""",
         5000
     ),
     AmbientTheme(
@@ -68,11 +78,21 @@ o: mix ~b ~atm ~pad;""",
         "Delta entrainment for restorative rest.",
         Color(0xFF070B2E),
         Color(0xFF01020A),
-        """// Deep Sleep: Delta 2Hz
-~b: sin 99 | sin 101 >> mul 0.05;
-~atm: pinknoise >> lpf 150 1.0 >> mul 0.15;
-~drone: sin 55 >> mul 0.1;
-o: mix ~b ~atm ~drone;""",
+        """~gate: speed 2.0
+>> seq 60 _60 _~a 48;
+~a: choose 48 48 48 72 0 0 0
+~amp: ~gate >> envperc 0.001 0.1;
+~pit: ~gate
+>> mul ##Math.pow(2, (60-69)/12) * 440#
+// mix js to get 261.63
+~lead: saw ~pit >> mul ~amp >> lpf ~mod 5.0
+>> meta `
+    output = input.map(|x|x*0.1);
+    output
+` // rhai script, same as "mul 0.1"
+~mod: sin 0.2 >> mul 1300 >> add 1500;
+out: ~lead >> add ~drum >> plate 0.1 // optional semicolon
+~drum: speed 4.0 >> seq 60 >> sp \808bd;""",
         6000
     ),
     AmbientTheme(
@@ -80,12 +100,21 @@ o: mix ~b ~atm ~drone;""",
         "Alpha entrainment for lateral thinking.",
         Color(0xFF2E072D),
         Color(0xFF0C010C),
-        """// Creative: Alpha 10Hz
-~b: sin 175 | sin 185 >> mul 0.05;
-~pad1: triangle 110 >> mul 0.05;
-~pad2: triangle 164.8 >> mul 0.05;
-~pad3: triangle 196 >> mul 0.05;
-o: mix ~b ~pad1 ~pad2 ~pad3;""",
+        """~gate: speed 2.0
+>> seq 60 _60 _~a 48;
+~a: choose 48 48 48 72 0 0 0
+~amp: ~gate >> envperc 0.001 0.1;
+~pit: ~gate
+>> mul ##Math.pow(2, (60-69)/12) * 440#
+// mix js to get 261.63
+~lead: saw ~pit >> mul ~amp >> lpf ~mod 5.0
+>> meta `
+    output = input.map(|x|x*0.1);
+    output
+` // rhai script, same as "mul 0.1"
+~mod: sin 0.2 >> mul 1300 >> add 1500;
+out: ~lead >> add ~drum >> plate 0.1 // optional semicolon
+~drum: speed 4.0 >> seq 60 >> sp \808bd;""",
         4000
     )
 )

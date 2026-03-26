@@ -1,6 +1,8 @@
 package dev.base59.soma26
 
 import android.os.Bundle
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -16,15 +18,42 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        // Initialize library and player
-        System.loadLibrary("android_glicol")
-        initLogging()
-        glicolPlayer = GlicolPlayer()
+        try {
+            // Initialize library and player
+            System.loadLibrary("android_glicol")
+            initLogging()
+            glicolPlayer = GlicolPlayer()
+            Log.d("Soma", "GlicolPlayer initialized successfully")
+        } catch (e: Exception) {
+            Log.e("Soma", "Failed to initialize Glicol", e)
+            Toast.makeText(this, "Audio Init Failed: ${e.message}", Toast.LENGTH_LONG).show()
+        }
 
         val controller = object : AudioController {
-            override fun play() = glicolPlayer.play()
-            override fun stop() = glicolPlayer.stop()
-            override fun updateCode(code: String) = glicolPlayer.updateCode(code)
+            override fun play() {
+                try {
+                    glicolPlayer.play()
+                    Log.d("Soma", "Player.play() called")
+                } catch (e: Exception) {
+                    Log.e("Soma", "Play failed", e)
+                    Toast.makeText(this@MainActivity, "Play Error: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+            override fun stop() {
+                try {
+                    glicolPlayer.stop()
+                    Log.d("Soma", "Player.stop() called")
+                } catch (e: Exception) {
+                    Log.e("Soma", "Stop failed", e)
+                }
+            }
+            override fun updateCode(code: String) {
+                try {
+                    glicolPlayer.updateCode(code)
+                } catch (e: Exception) {
+                    Log.e("Soma", "Update code failed", e)
+                }
+            }
             override fun isPlaying(): Boolean = glicolPlayer.isPlaying()
         }
 

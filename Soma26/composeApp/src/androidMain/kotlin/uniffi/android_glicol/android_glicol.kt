@@ -902,7 +902,7 @@ private fun uniffiCheckContractApiVersion(lib: UniffiLib) {
 
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: UniffiLib) {
-    if (lib.uniffi_android_glicol_checksum_func_init_logging() != 22453.toShort()) {
+    if (lib.uniffi_android_glicol_checksum_func_init_logging() != 7768.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_android_glicol_checksum_method_glicolplayer_is_playing() != 60211.toShort()) {
@@ -1449,10 +1449,7 @@ public object FfiConverterTypeGlicolError : FfiConverterRustBuffer<GlicolExcepti
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
     }
 
-}
-        /**
-         * Initialize Android logging so that Rust log macros appear in logcat.
-         */ fun `initLogging`()
+} fun `initLogging`()
         = 
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_android_glicol_fn_func_init_logging(
