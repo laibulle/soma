@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 data class AmbientTheme(
     val name: String,
@@ -128,7 +128,7 @@ fun App(audioController: AudioController? = null) {
                         text = "SOMA",
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontWeight = FontWeight.Light,
-                            letterSpacing = 8.dp
+                            letterSpacing = 8.sp
                         ),
                         color = Color.White.copy(alpha = 0.8f)
                     )
@@ -196,7 +196,6 @@ fun App(audioController: AudioController? = null) {
                             }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            // Simple text for now, can be replaced with an icon
                             Text(
                                 text = if (isPlaying) "PAUSE" else "PLAY",
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
@@ -221,7 +220,6 @@ fun App(audioController: AudioController? = null) {
                                     .clickable {
                                         selectedIndex = index
                                         if (isPlaying) {
-                                            // Seamlessly update code while playing
                                             audioController?.updateCode(ambients[index].glicolCode)
                                         }
                                     }
@@ -235,7 +233,7 @@ fun App(audioController: AudioController? = null) {
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = theme.name.split(" ").first(), // Short name
+                                    text = theme.name.split(" ").first(),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color.White.copy(alpha = indicatorAlpha)
                                 )
@@ -257,7 +255,7 @@ fun BreathingVisualizer(isPlaying: Boolean, color: Color, speedMs: Int) {
         initialValue = 0.8f,
         targetValue = 1.2f,
         animationSpec = infiniteRepeatable(
-            animation = tween(speedMs, easing = SineEasing),
+            animation = tween(speedMs, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         )
     )
@@ -267,7 +265,7 @@ fun BreathingVisualizer(isPlaying: Boolean, color: Color, speedMs: Int) {
         initialValue = 0.2f,
         targetValue = 0.6f,
         animationSpec = infiniteRepeatable(
-            animation = tween(speedMs, easing = SineEasing),
+            animation = tween(speedMs, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         )
     )
