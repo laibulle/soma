@@ -44,6 +44,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.activity.compose)
+            implementation("net.java.dev.jna:jna:5.14.0@aar")
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -54,7 +55,6 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
-            implementation(libs.jna)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -62,6 +62,7 @@ kotlin {
         jvmMain.dependencies {
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutinesSwing)
+            implementation(libs.jna)
         }
     }
 }

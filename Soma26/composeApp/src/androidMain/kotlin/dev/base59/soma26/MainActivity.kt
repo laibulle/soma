@@ -8,8 +8,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import uniffi.android_glicol.GlicolPlayer
-import uniffi.android_glicol.initLogging
+import uniffi.native_glicol.GlicolPlayer
+import uniffi.native_glicol.initLogging
 
 class MainActivity : ComponentActivity() {
     private lateinit var glicolPlayer: GlicolPlayer
@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
 
         try {
             // Initialize library and player
-            System.loadLibrary("android_glicol")
+            System.loadLibrary("native_glicol")
             initLogging()
             glicolPlayer = GlicolPlayer()
             Log.d("Soma", "GlicolPlayer initialized successfully")
