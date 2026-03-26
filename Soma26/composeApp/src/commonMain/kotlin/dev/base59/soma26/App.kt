@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,13 +20,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+// Simple helper for logging in common code if needed, 
+// but we'll rely on the platform to handle the controller calls.
+
 data class AmbientTheme(
     val name: String,
     val description: String,
     val colorStart: Color,
     val colorEnd: Color,
     val glicolCode: String,
-    val animationSpeed: Int = 4000 // duration of breath cycle
+    val animationSpeed: Int = 4000
 )
 
 val ambients = listOf(
@@ -34,21 +38,7 @@ val ambients = listOf(
         "High-beta entrainment for intense concentration.",
         Color(0xFF3B1006),
         Color(0xFF140200),
-        """~gate: speed 2.0
->> seq 60 _60 _~a 48;
-~a: choose 48 48 48 72 0 0 0
-~amp: ~gate >> envperc 0.001 0.1;
-~pit: ~gate
->> mul ##Math.pow(2, (60-69)/12) * 440#
-// mix js to get 261.63
-~lead: saw ~pit >> mul ~amp >> lpf ~mod 5.0
->> meta `
-    output = input.map(|x|x*0.1);
-    output
-` // rhai script, same as "mul 0.1"
-~mod: sin 0.2 >> mul 1300 >> add 1500;
-out: ~lead >> add ~drum >> plate 0.1 // optional semicolon
-~drum: speed 4.0 >> seq 60 >> sp \808bd;""",
+        "o: sin 192 >> mul 0.05; o: sin 208 >> mul 0.05;", // Simple stereo
         3000
     ),
     AmbientTheme(
@@ -56,21 +46,7 @@ out: ~lead >> add ~drum >> plate 0.1 // optional semicolon
         "Theta entrainment for stress relief and calm.",
         Color(0xFF03332D),
         Color(0xFF00120F),
-        """~gate: speed 2.0
->> seq 60 _60 _~a 48;
-~a: choose 48 48 48 72 0 0 0
-~amp: ~gate >> envperc 0.001 0.1;
-~pit: ~gate
->> mul ##Math.pow(2, (60-69)/12) * 440#
-// mix js to get 261.63
-~lead: saw ~pit >> mul ~amp >> lpf ~mod 5.0
->> meta `
-    output = input.map(|x|x*0.1);
-    output
-` // rhai script, same as "mul 0.1"
-~mod: sin 0.2 >> mul 1300 >> add 1500;
-out: ~lead >> add ~drum >> plate 0.1 // optional semicolon
-~drum: speed 4.0 >> seq 60 >> sp \808bd;""",
+        "o: sin 147 >> mul 0.05; o: sin 153 >> mul 0.05;",
         5000
     ),
     AmbientTheme(
@@ -78,21 +54,7 @@ out: ~lead >> add ~drum >> plate 0.1 // optional semicolon
         "Delta entrainment for restorative rest.",
         Color(0xFF070B2E),
         Color(0xFF01020A),
-        """~gate: speed 2.0
->> seq 60 _60 _~a 48;
-~a: choose 48 48 48 72 0 0 0
-~amp: ~gate >> envperc 0.001 0.1;
-~pit: ~gate
->> mul ##Math.pow(2, (60-69)/12) * 440#
-// mix js to get 261.63
-~lead: saw ~pit >> mul ~amp >> lpf ~mod 5.0
->> meta `
-    output = input.map(|x|x*0.1);
-    output
-` // rhai script, same as "mul 0.1"
-~mod: sin 0.2 >> mul 1300 >> add 1500;
-out: ~lead >> add ~drum >> plate 0.1 // optional semicolon
-~drum: speed 4.0 >> seq 60 >> sp \808bd;""",
+        "o: sin 99 >> mul 0.05; o: sin 101 >> mul 0.05;",
         6000
     ),
     AmbientTheme(
@@ -100,21 +62,7 @@ out: ~lead >> add ~drum >> plate 0.1 // optional semicolon
         "Alpha entrainment for lateral thinking.",
         Color(0xFF2E072D),
         Color(0xFF0C010C),
-        """~gate: speed 2.0
->> seq 60 _60 _~a 48;
-~a: choose 48 48 48 72 0 0 0
-~amp: ~gate >> envperc 0.001 0.1;
-~pit: ~gate
->> mul ##Math.pow(2, (60-69)/12) * 440#
-// mix js to get 261.63
-~lead: saw ~pit >> mul ~amp >> lpf ~mod 5.0
->> meta `
-    output = input.map(|x|x*0.1);
-    output
-` // rhai script, same as "mul 0.1"
-~mod: sin 0.2 >> mul 1300 >> add 1500;
-out: ~lead >> add ~drum >> plate 0.1 // optional semicolon
-~drum: speed 4.0 >> seq 60 >> sp \808bd;""",
+        "o: sin 175 >> mul 0.05; o: sin 185 >> mul 0.05;",
         4000
     )
 )
@@ -122,11 +70,10 @@ out: ~lead >> add ~drum >> plate 0.1 // optional semicolon
 @Composable
 fun App(audioController: AudioController? = null) {
     var selectedIndex by remember { mutableStateOf(0) }
-    var isPlaying by remember { mutableStateOf(audioController?.isPlaying() ?: false) }
+    var isPlaying by remember { mutableStateOf(false) }
     
     val currentTheme = ambients[selectedIndex]
 
-    // Animate background colors smoothly when switching themes
     val animatedStartColor by animateColorAsState(
         targetValue = currentTheme.colorStart,
         animationSpec = tween(1500)
@@ -136,14 +83,7 @@ fun App(audioController: AudioController? = null) {
         animationSpec = tween(1500)
     )
 
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            background = animatedEndColor,
-            surface = Color.Transparent,
-            onBackground = Color.White,
-            onSurface = Color.White
-        )
-    ) {
+    MaterialTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -161,19 +101,15 @@ fun App(audioController: AudioController? = null) {
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 
-                // Top Header
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = "SOMA",
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Light,
-                            letterSpacing = 8.sp
-                        ),
-                        color = Color.White.copy(alpha = 0.8f)
-                    )
-                }
+                Text(
+                    text = "SOMA",
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontWeight = FontWeight.Light,
+                        letterSpacing = 8.sp
+                    ),
+                    color = Color.White.copy(alpha = 0.8f)
+                )
 
-                // Central Visualizer
                 Box(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.Center
@@ -185,14 +121,12 @@ fun App(audioController: AudioController? = null) {
                     )
                 }
 
-                // Bottom Controls
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Title and description
                     AnimatedContent(
                         targetState = currentTheme,
                         transitionSpec = {
@@ -216,35 +150,34 @@ fun App(audioController: AudioController? = null) {
                     
                     Spacer(modifier = Modifier.height(32.dp))
 
-                    // Play/Pause Button
-                    Surface(
-                        shape = CircleShape,
-                        color = Color.White,
-                        contentColor = animatedEndColor,
-                        modifier = Modifier
-                            .size(72.dp)
-                            .clickable {
-                                if (isPlaying) {
-                                    audioController?.stop()
-                                    isPlaying = false
-                                } else {
-                                    audioController?.updateCode(currentTheme.glicolCode)
-                                    audioController?.play()
-                                    isPlaying = true
-                                }
+                    // Using a standard Button for better touch target and reliability
+                    Button(
+                        onClick = {
+                            if (isPlaying) {
+                                audioController?.stop()
+                                isPlaying = false
+                            } else {
+                                audioController?.updateCode(currentTheme.glicolCode)
+                                audioController?.play()
+                                isPlaying = true
                             }
+                        },
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.White,
+                            contentColor = Color.Black
+                        ),
+                        modifier = Modifier.size(80.dp),
+                        contentPadding = PaddingValues(0.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = if (isPlaying) "PAUSE" else "PLAY",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                            )
-                        }
+                        Text(
+                            text = if (isPlaying) "STOP" else "PLAY",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(48.dp))
 
-                    // Selector Carousel
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly
@@ -256,6 +189,7 @@ fun App(audioController: AudioController? = null) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
                                     .clickable {
                                         selectedIndex = index
                                         if (isPlaying) {
@@ -287,60 +221,46 @@ fun App(audioController: AudioController? = null) {
 
 @Composable
 fun BreathingVisualizer(isPlaying: Boolean, color: Color, speedMs: Int) {
-    val infiniteTransition = rememberInfiniteTransition()
+    val infiniteTransition = rememberInfiniteTransition(label = "breathing")
     
-    // Scale animation
+    val baseScale = if (isPlaying) 1.2f else 0.8f
+    val baseAlpha = if (isPlaying) 0.6f else 0.1f
+
     val scale by infiniteTransition.animateFloat(
         initialValue = 0.8f,
-        targetValue = 1.2f,
+        targetValue = baseScale,
         animationSpec = infiniteRepeatable(
-            animation = tween(speedMs, easing = FastOutSlowInEasing),
+            animation = tween(speedMs, easing = LinearOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
-        )
+        ),
+        label = "scale"
     )
 
-    // Opacity animation
     val alpha by infiniteTransition.animateFloat(
-        initialValue = 0.2f,
-        targetValue = 0.6f,
+        initialValue = 0.1f,
+        targetValue = baseAlpha,
         animationSpec = infiniteRepeatable(
-            animation = tween(speedMs, easing = FastOutSlowInEasing),
+            animation = tween(speedMs, easing = LinearOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
-        )
+        ),
+        label = "alpha"
     )
 
-    val actualScale = if (isPlaying) scale else 0.8f
-    val actualAlpha = if (isPlaying) alpha else 0.1f
-
-    // Smooth return to resting state when paused
-    val animatedScale by animateFloatAsState(targetValue = actualScale, animationSpec = tween(1000))
-    val animatedAlpha by animateFloatAsState(targetValue = actualAlpha, animationSpec = tween(1000))
-
-    Canvas(modifier = Modifier.size(300.dp)) {
+    Canvas(modifier = Modifier.size(250.dp)) {
         val center = center
         val baseRadius = size.minDimension / 4
         
-        // Inner glowing core
         drawCircle(
-            color = Color.White.copy(alpha = animatedAlpha * 0.5f),
-            radius = baseRadius * animatedScale,
+            color = Color.White.copy(alpha = alpha * 0.4f),
+            radius = baseRadius * scale,
             center = center
         )
 
-        // Middle ring
         drawCircle(
-            color = Color.White.copy(alpha = animatedAlpha * 0.3f),
-            radius = baseRadius * 1.5f * animatedScale,
+            color = color.copy(alpha = alpha),
+            radius = baseRadius * 1.8f * scale,
             center = center,
             style = Stroke(width = 2.dp.toPx())
-        )
-
-        // Outer expanding ring
-        drawCircle(
-            color = color.copy(alpha = animatedAlpha),
-            radius = baseRadius * 2f * animatedScale,
-            center = center,
-            style = Stroke(width = 1.dp.toPx())
         )
     }
 }
