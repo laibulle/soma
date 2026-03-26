@@ -1,141 +1,309 @@
 package dev.base59.soma26
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.jetbrains.compose.resources.painterResource
 
-import soma26.composeapp.generated.resources.Res
-import soma26.composeapp.generated.resources.compose_multiplatform
+data class AmbientTheme(
+    val name: String,
+    val description: String,
+    val colorStart: Color,
+    val colorEnd: Color,
+    val glicolCode: String,
+    val animationSpeed: Int = 4000 // duration of breath cycle
+)
 
-@Composable
-@Preview
-fun App(audioController: AudioController? = null) {
-    MaterialTheme {
-        val scrollState = rememberScrollState()
-        var showContent by remember { mutableStateOf(false) }
-        
-        val presets = mapOf(
-            "Deep Work" to """// Deep Work: Beta 16Hz
+val ambients = listOf(
+    AmbientTheme(
+        "Deep Work",
+        "High-beta entrainment for intense concentration.",
+        Color(0xFF3B1006),
+        Color(0xFF140200),
+        """// Deep Work: Beta 16Hz
 ~b: sin 192 | sin 208 >> mul 0.05;
 ~atm: pinknoise >> lpf 400 1.0 >> mul 0.1;
 ~pad: saw 65.4 >> lpf 200 1.0 >> mul 0.1;
 o: mix ~b ~atm ~pad;""",
-            
-            "Deep Sleep" to """// Deep Sleep: Delta 2Hz
-~b: sin 99 | sin 101 >> mul 0.05;
-~atm: pinknoise >> lpf 150 1.0 >> mul 0.15;
-~drone: sin 55 >> mul 0.1;
-o: mix ~b ~atm ~drone;""",
-            
-            "Relaxation" to """// Relaxation: Theta 6Hz
+        3000
+    ),
+    AmbientTheme(
+        "Relaxation",
+        "Theta entrainment for stress relief and calm.",
+        Color(0xFF03332D),
+        Color(0xFF00120F),
+        """// Relaxation: Theta 6Hz
 ~b: sin 147 | sin 153 >> mul 0.05;
 ~atm: pinknoise >> lpf 600 1.0 >> mul 0.08;
 ~pad: saw 110 >> lpf 400 1.0 >> mul 0.08;
 o: mix ~b ~atm ~pad;""",
-            
-            "Creative" to """// Creative: Alpha 10Hz
+        5000
+    ),
+    AmbientTheme(
+        "Deep Sleep",
+        "Delta entrainment for restorative rest.",
+        Color(0xFF070B2E),
+        Color(0xFF01020A),
+        """// Deep Sleep: Delta 2Hz
+~b: sin 99 | sin 101 >> mul 0.05;
+~atm: pinknoise >> lpf 150 1.0 >> mul 0.15;
+~drone: sin 55 >> mul 0.1;
+o: mix ~b ~atm ~drone;""",
+        6000
+    ),
+    AmbientTheme(
+        "Creative",
+        "Alpha entrainment for lateral thinking.",
+        Color(0xFF2E072D),
+        Color(0xFF0C010C),
+        """// Creative: Alpha 10Hz
 ~b: sin 175 | sin 185 >> mul 0.05;
 ~pad1: triangle 110 >> mul 0.05;
 ~pad2: triangle 164.8 >> mul 0.05;
 ~pad3: triangle 196 >> mul 0.05;
-o: mix ~b ~pad1 ~pad2 ~pad3;"""
+o: mix ~b ~pad1 ~pad2 ~pad3;""",
+        4000
+    )
+)
+
+@Composable
+fun App(audioController: AudioController? = null) {
+    var selectedIndex by remember { mutableStateOf(0) }
+    var isPlaying by remember { mutableStateOf(audioController?.isPlaying() ?: false) }
+    
+    val currentTheme = ambients[selectedIndex]
+
+    // Animate background colors smoothly when switching themes
+    val animatedStartColor by animateColorAsState(
+        targetValue = currentTheme.colorStart,
+        animationSpec = tween(1500)
+    )
+    val animatedEndColor by animateColorAsState(
+        targetValue = currentTheme.colorEnd,
+        animationSpec = tween(1500)
+    )
+
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            background = animatedEndColor,
+            surface = Color.Transparent,
+            onBackground = Color.White,
+            onSurface = Color.White
         )
-
-        var glicolCode by remember { mutableStateOf(TextFieldValue(presets["Deep Work"]!!)) }
-        var isPlaying by remember { mutableStateOf(audioController?.isPlaying() ?: false) }
-
-        Column(
+    ) {
+        Box(
             modifier = Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .safeContentPadding()
                 .fillMaxSize()
-                .verticalScroll(scrollState),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(animatedStartColor, animatedEndColor)
+                    )
+                )
         ) {
-            Text("Soma Glicol", style = MaterialTheme.typography.headlineMedium)
-            
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Preset Buttons
-            Text("Ambients", style = MaterialTheme.typography.titleMedium)
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(vertical = 48.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                presets.keys.forEach { name ->
-                    Button(
-                        onClick = {
-                            glicolCode = TextFieldValue(presets[name]!!)
-                            audioController?.updateCode(presets[name]!!)
-                        },
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(4.dp)
+                
+                // Top Header
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "SOMA",
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Light,
+                            letterSpacing = 8.dp
+                        ),
+                        color = Color.White.copy(alpha = 0.8f)
+                    )
+                }
+
+                // Central Visualizer
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    BreathingVisualizer(
+                        isPlaying = isPlaying, 
+                        color = animatedStartColor,
+                        speedMs = currentTheme.animationSpeed
+                    )
+                }
+
+                // Bottom Controls
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    // Title and description
+                    AnimatedContent(
+                        targetState = currentTheme,
+                        transitionSpec = {
+                            fadeIn(tween(500)) togetherWith fadeOut(tween(500))
+                        }
+                    ) { theme ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = theme.name,
+                                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Medium),
+                                color = Color.White
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = theme.description,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.6f)
+                            )
+                        }
+                    }
+                    
+                    Spacer(modifier = Modifier.height(32.dp))
+
+                    // Play/Pause Button
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White,
+                        contentColor = animatedEndColor,
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clickable {
+                                if (isPlaying) {
+                                    audioController?.stop()
+                                    isPlaying = false
+                                } else {
+                                    audioController?.updateCode(currentTheme.glicolCode)
+                                    audioController?.play()
+                                    isPlaying = true
+                                }
+                            }
                     ) {
-                        Text(name, style = MaterialTheme.typography.labelSmall)
+                        Box(contentAlignment = Alignment.Center) {
+                            // Simple text for now, can be replaced with an icon
+                            Text(
+                                text = if (isPlaying) "PAUSE" else "PLAY",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(48.dp))
+
+                    // Selector Carousel
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        ambients.forEachIndexed { index, theme ->
+                            val isSelected = index == selectedIndex
+                            val indicatorAlpha by animateFloatAsState(if (isSelected) 1f else 0.3f)
+                            
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .clickable {
+                                        selectedIndex = index
+                                        if (isPlaying) {
+                                            // Seamlessly update code while playing
+                                            audioController?.updateCode(ambients[index].glicolCode)
+                                        }
+                                    }
+                                    .padding(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(12.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = indicatorAlpha))
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = theme.name.split(" ").first(), // Short name
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White.copy(alpha = indicatorAlpha)
+                                )
+                            }
+                        }
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            OutlinedTextField(
-                value = glicolCode,
-                onValueChange = { 
-                    glicolCode = it
-                    audioController?.updateCode(it.text)
-                },
-                label = { Text("Glicol Code") },
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                minLines = 5
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Button(
-                    onClick = { 
-                        audioController?.play()
-                        isPlaying = true
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isPlaying) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
-                    )
-                ) {
-                    Text(if (isPlaying) "Playing..." else "Start")
-                }
-                Button(onClick = { 
-                    audioController?.stop()
-                    isPlaying = false
-                }) {
-                    Text("Stop")
-                }
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Button(onClick = { showContent = !showContent }) {
-                Text(if (showContent) "Hide Info" else "Show Info")
-            }
-            
-            AnimatedVisibility(showContent) {
-                val greeting = remember { Greeting().greet() }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(painterResource(Res.drawable.compose_multiplatform), null)
-                    Text("Compose: $greeting")
-                }
-            }
         }
+    }
+}
+
+@Composable
+fun BreathingVisualizer(isPlaying: Boolean, color: Color, speedMs: Int) {
+    val infiniteTransition = rememberInfiniteTransition()
+    
+    // Scale animation
+    val scale by infiniteTransition.animateFloat(
+        initialValue = 0.8f,
+        targetValue = 1.2f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(speedMs, easing = SineEasing),
+            repeatMode = RepeatMode.Reverse
+        )
+    )
+
+    // Opacity animation
+    val alpha by infiniteTransition.animateFloat(
+        initialValue = 0.2f,
+        targetValue = 0.6f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(speedMs, easing = SineEasing),
+            repeatMode = RepeatMode.Reverse
+        )
+    )
+
+    val actualScale = if (isPlaying) scale else 0.8f
+    val actualAlpha = if (isPlaying) alpha else 0.1f
+
+    // Smooth return to resting state when paused
+    val animatedScale by animateFloatAsState(targetValue = actualScale, animationSpec = tween(1000))
+    val animatedAlpha by animateFloatAsState(targetValue = actualAlpha, animationSpec = tween(1000))
+
+    Canvas(modifier = Modifier.size(300.dp)) {
+        val center = center
+        val baseRadius = size.minDimension / 4
+        
+        // Inner glowing core
+        drawCircle(
+            color = Color.White.copy(alpha = animatedAlpha * 0.5f),
+            radius = baseRadius * animatedScale,
+            center = center
+        )
+
+        // Middle ring
+        drawCircle(
+            color = Color.White.copy(alpha = animatedAlpha * 0.3f),
+            radius = baseRadius * 1.5f * animatedScale,
+            center = center,
+            style = Stroke(width = 2.dp.toPx())
+        )
+
+        // Outer expanding ring
+        drawCircle(
+            color = color.copy(alpha = animatedAlpha),
+            radius = baseRadius * 2f * animatedScale,
+            center = center,
+            style = Stroke(width = 1.dp.toPx())
+        )
     }
 }
