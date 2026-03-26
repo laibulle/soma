@@ -2,6 +2,8 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use glicol::Engine;
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, Sender};
+use std::thread;
 
 uniffi::setup_scaffolding!();
 
@@ -45,7 +47,7 @@ pub enum GlicolError {
 pub struct GlicolPlayer {
     engine: Arc<Mutex<Engine<128>>>,
     is_playing: Arc<AtomicBool>,
-    stream: Mutex<Option<cpal::Stream>>,
+    stop_tx: Mutex<Option<Sender<()>>>,
 }
 
 #[uniffi::export]
@@ -57,7 +59,7 @@ impl GlicolPlayer {
         Self {
             engine: Arc::new(Mutex::new(engine)),
             is_playing: Arc::new(AtomicBool::new(false)),
-            stream: Mutex::new(None),
+            stop_tx: Mutex::new(None),
         }
     }
 
@@ -70,83 +72,118 @@ impl GlicolPlayer {
     pub fn play(&self) -> Result<(), GlicolError> {
         self.stop();
 
-        let host = cpal::default_host();
-        let device = host
-            .default_output_device()
-            .ok_or_else(|| GlicolError::PlaybackFailed("No output device available".to_string()))?;
-        
-        let config = device.default_output_config()
-            .map_err(|e| GlicolError::PlaybackFailed(format!("Failed to get default output config: {}", e)))?;
-        
-        let sample_rate = config.sample_rate().0 as f32;
-        let channels = config.channels() as usize;
-
+        let (tx, rx) = channel();
         {
-            let mut engine = self.engine.lock().unwrap();
-            engine.set_sr(sample_rate as usize);
+            let mut guard = self.stop_tx.lock().unwrap();
+            *guard = Some(tx);
         }
 
         let engine_clone = Arc::clone(&self.engine);
-        let mut samples_buffer: Vec<f32> = Vec::new();
         let is_playing_clone = Arc::clone(&self.is_playing);
 
-        let stream = device.build_output_stream(
-            &config.into(),
-            move |data: &mut [f32], _| {
-                let mut engine_locked = engine_clone.lock().unwrap();
-                
-                for frame in data.chunks_mut(channels) {
-                    if samples_buffer.is_empty() {
-                        // Get next block from Glicol
-                        let (block, _info) = engine_locked.next_block(vec![]);
-                        
-                        let num_channels = block.len();
-                        if num_channels > 0 {
-                            let block_size = 128;
-                            for i in (0..block_size).rev() {
-                                if num_channels >= 2 {
-                                    samples_buffer.push(block[1][i]);
-                                    samples_buffer.push(block[0][i]);
-                                } else {
-                                    samples_buffer.push(block[0][i]);
-                                    samples_buffer.push(block[0][i]);
+        thread::spawn(move || {
+            is_playing_clone.store(true, Ordering::SeqCst);
+            
+            let host = cpal::default_host();
+            let device = match host.default_output_device() {
+                Some(d) => d,
+                None => {
+                    log::error!("No output device available");
+                    is_playing_clone.store(false, Ordering::SeqCst);
+                    return;
+                }
+            };
+            
+            let config = match device.default_output_config() {
+                Ok(c) => c,
+                Err(e) => {
+                    log::error!("Failed to get default output config: {}", e);
+                    is_playing_clone.store(false, Ordering::SeqCst);
+                    return;
+                }
+            };
+            
+            let sample_rate = config.sample_rate().0 as f32;
+            let channels = config.channels() as usize;
+
+            {
+                let mut engine = engine_clone.lock().unwrap();
+                engine.set_sr(sample_rate as usize);
+            }
+
+            let mut samples_buffer: Vec<f32> = Vec::new();
+
+            let stream = match device.build_output_stream(
+                &config.into(),
+                move |data: &mut [f32], _| {
+                    let mut engine_locked = engine_clone.lock().unwrap();
+                    
+                    for frame in data.chunks_mut(channels) {
+                        if samples_buffer.is_empty() {
+                            let (block, _info) = engine_locked.next_block(vec![]);
+                            let num_channels = block.len();
+                            if num_channels > 0 {
+                                for i in (0..128).rev() {
+                                    if num_channels >= 2 {
+                                        samples_buffer.push(block[1][i]);
+                                        samples_buffer.push(block[0][i]);
+                                    } else {
+                                        samples_buffer.push(block[0][i]);
+                                        samples_buffer.push(block[0][i]);
+                                    }
                                 }
                             }
                         }
-                    }
-                    
-                    if let (Some(l), Some(r)) = (samples_buffer.pop(), samples_buffer.pop()) {
-                        if channels >= 2 {
-                            frame[0] = l;
-                            frame[1] = r;
-                            for ch in &mut frame[2..] {
-                                *ch = r;
+                        
+                        if let (Some(l), Some(r)) = (samples_buffer.pop(), samples_buffer.pop()) {
+                            if channels >= 2 {
+                                frame[0] = l;
+                                frame[1] = r;
+                                for ch in &mut frame[2..] {
+                                    *ch = r;
+                                }
+                            } else if channels == 1 {
+                                frame[0] = (l + r) * 0.5;
                             }
-                        } else if channels == 1 {
-                            frame[0] = (l + r) * 0.5;
                         }
                     }
+                },
+                |err| log::error!("Audio stream error: {}", err),
+                None,
+            ) {
+                Ok(s) => s,
+                Err(e) => {
+                    log::error!("Failed to build output stream: {}", e);
+                    is_playing_clone.store(false, Ordering::SeqCst);
+                    return;
                 }
-            },
-            |err| log::error!("Audio stream error: {}", err),
-            None,
-        ).map_err(|e| GlicolError::PlaybackFailed(format!("Failed to build output stream: {}", e)))?;
+            };
 
-        stream.play().map_err(|e| GlicolError::PlaybackFailed(format!("Failed to start stream: {}", e)))?;
-        
-        let mut guard = self.stream.lock().unwrap();
-        *guard = Some(stream);
-        is_playing_clone.store(true, Ordering::SeqCst);
-        
-        log::info!("Glicol stream started");
+            if let Err(e) = stream.play() {
+                log::error!("Failed to start stream: {}", e);
+                is_playing_clone.store(false, Ordering::SeqCst);
+                return;
+            }
+
+            log::info!("Glicol stream started");
+            
+            // Wait for stop signal
+            let _ = rx.recv();
+            
+            log::info!("Glicol stream stopping");
+            drop(stream);
+            is_playing_clone.store(false, Ordering::SeqCst);
+        });
+
         Ok(())
     }
 
     pub fn stop(&self) {
-        let mut guard = self.stream.lock().unwrap();
-        *guard = None;
-        self.is_playing.store(false, Ordering::SeqCst);
-        log::info!("Glicol stream stopped");
+        let mut guard = self.stop_tx.lock().unwrap();
+        if let Some(tx) = guard.take() {
+            let _ = tx.send(());
+        }
+        log::info!("Glicol stop signal sent");
     }
 
     pub fn is_playing(&self) -> bool {
