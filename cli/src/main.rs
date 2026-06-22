@@ -180,11 +180,11 @@ struct RenderFocusTextureCommand {
     pulse_layer_gain: f32,
 
     /// Harmonic pad gain.
-    #[arg(long, default_value_t = 0.40)]
+    #[arg(long, default_value_t = 0.55)]
     harmony_gain: f32,
 
     /// Harmonic overtone amount.
-    #[arg(long, default_value_t = 0.36)]
+    #[arg(long, default_value_t = 0.42)]
     harmony_brightness: f32,
 
     /// Harmonic root frequency.
@@ -255,11 +255,11 @@ struct PlayFocusTextureCommand {
     pulse_layer_gain: f32,
 
     /// Harmonic pad gain.
-    #[arg(long, default_value_t = 0.40)]
+    #[arg(long, default_value_t = 0.55)]
     harmony_gain: f32,
 
     /// Harmonic overtone amount.
-    #[arg(long, default_value_t = 0.36)]
+    #[arg(long, default_value_t = 0.42)]
     harmony_brightness: f32,
 
     /// Harmonic root frequency.

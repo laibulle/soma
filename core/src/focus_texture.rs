@@ -32,8 +32,8 @@ impl FocusTextureConfig {
         Self {
             base_gain: 0.56,
             pulse_layer_gain: 0.38,
-            harmony_gain: 0.40,
-            harmony_brightness: 0.36,
+            harmony_gain: 0.55,
+            harmony_brightness: 0.42,
             harmony_root_hz: 65.40639,
             harmony_change_secs: 18.0,
             harmony_crossfade_secs: 5.0,
@@ -83,7 +83,7 @@ impl FocusTexture {
             pulse: SubtleRhythmicPulse::new(config.pulse, sample_rate),
             left_band: GentleBandPass::new(config.low_cut_hz, config.high_cut_hz, sample_rate),
             right_band: GentleBandPass::new(config.low_cut_hz, config.high_cut_hz, sample_rate),
-            noise_eq: StereoSpectralMasker::new(sample_rate, 0.44),
+            noise_eq: StereoSpectralMasker::new(sample_rate, 0.62),
             harmony: HarmonyPad::new(config, sample_rate, seed ^ 0x7a5f_4923_c0de_2601),
             config,
         }

@@ -1,8 +1,8 @@
 {
   "base_gain": 0.56,
   "pulse_layer_gain": 0.38,
-  "harmony_gain": 0.40,
-  "harmony_brightness": 0.36,
+  "harmony_gain": 0.55,
+  "harmony_brightness": 0.42,
   "harmony_root_hz": 65.40639,
   "harmony_change_secs": 18.0,
   "harmony_crossfade_secs": 5.0,
