@@ -17,6 +17,7 @@ const VOICE_WEIGHTS: [f32; HARMONY_VOICES] = [0.30, 0.24, 0.22, 0.18];
 pub struct FocusTextureConfig {
     pub base_gain: f32,
     pub pulse_layer_gain: f32,
+    pub percussion_gain: f32,
     pub harmony_gain: f32,
     pub harmony_brightness: f32,
     pub harmony_root_hz: f32,
@@ -32,6 +33,7 @@ impl FocusTextureConfig {
         Self {
             base_gain: 0.56,
             pulse_layer_gain: 0.38,
+            percussion_gain: 0.10,
             harmony_gain: 0.55,
             harmony_brightness: 0.42,
             harmony_root_hz: 65.40639,
@@ -71,6 +73,7 @@ pub struct FocusTexture {
     left_band: GentleBandPass,
     right_band: GentleBandPass,
     noise_eq: StereoSpectralMasker,
+    percussion: GhostPercussion,
     harmony: HarmonyPad,
     config: FocusTextureConfig,
 }
@@ -84,6 +87,11 @@ impl FocusTexture {
             left_band: GentleBandPass::new(config.low_cut_hz, config.high_cut_hz, sample_rate),
             right_band: GentleBandPass::new(config.low_cut_hz, config.high_cut_hz, sample_rate),
             noise_eq: StereoSpectralMasker::new(sample_rate, 0.62),
+            percussion: GhostPercussion::new(
+                sample_rate,
+                seed ^ 0x6b1d_fade_2601_0001,
+                config.harmony_change_secs,
+            ),
             harmony: HarmonyPad::new(config, sample_rate, seed ^ 0x7a5f_4923_c0de_2601),
             config,
         }
@@ -98,9 +106,14 @@ impl FocusTexture {
         let pulse_r = self.right_band.process(pulse_r);
         let (pulse_l, pulse_r) = self.pulse.process_frame(pulse_l, pulse_r);
         let (harmony_l, harmony_r) = self.harmony.next_frame();
+        let (perc_l, perc_r) = self.percussion.next_frame();
 
-        let noise_l = base_l * self.config.base_gain + pulse_l * self.config.pulse_layer_gain;
-        let noise_r = base_r * self.config.base_gain + pulse_r * self.config.pulse_layer_gain;
+        let noise_l = base_l * self.config.base_gain
+            + pulse_l * self.config.pulse_layer_gain
+            + perc_l * self.config.percussion_gain;
+        let noise_r = base_r * self.config.base_gain
+            + pulse_r * self.config.pulse_layer_gain
+            + perc_r * self.config.percussion_gain;
         let (noise_l, noise_r) = self.noise_eq.process_frame(noise_l, noise_r, mask_bands);
 
         let left = noise_l + harmony_l * self.config.harmony_gain;
@@ -124,6 +137,85 @@ impl HarmonyTexture {
     pub fn next_frame(&mut self) -> (f32, f32) {
         self.pad.next_frame()
     }
+}
+
+struct GhostPercussion {
+    sample_rate: f32,
+    interval_samples: usize,
+    samples_until_trigger: usize,
+    envelope_sample: usize,
+    active: bool,
+    phase: f32,
+    seed: u64,
+}
+
+impl GhostPercussion {
+    fn new(sample_rate: u32, seed: u64, harmony_change_secs: f32) -> Self {
+        let sample_rate = sample_rate as f32;
+        let harmony_cycle_secs = harmony_change_secs.max(1.0);
+        let interval_secs = (harmony_cycle_secs / 8.0).clamp(1.25, 3.0);
+        let first_trigger_secs = INITIAL_HARMONY_CHANGE_SECS.min(harmony_cycle_secs * 0.75);
+        let interval_samples = (sample_rate * interval_secs).round() as usize;
+
+        Self {
+            sample_rate,
+            interval_samples,
+            samples_until_trigger: (sample_rate * first_trigger_secs).round() as usize,
+            envelope_sample: 0,
+            active: false,
+            phase: 0.0,
+            seed,
+        }
+    }
+
+    fn next_frame(&mut self) -> (f32, f32) {
+        if self.samples_until_trigger == 0 {
+            self.active = true;
+            self.envelope_sample = 0;
+            self.samples_until_trigger = self.next_interval();
+        } else {
+            self.samples_until_trigger -= 1;
+        }
+
+        if !self.active {
+            return (0.0, 0.0);
+        }
+
+        let time = self.envelope_sample as f32 / self.sample_rate;
+        let env = ghost_percussion_envelope(time);
+        if env <= 0.0001 {
+            self.active = false;
+            return (0.0, 0.0);
+        }
+
+        let freq = 72.0 - 18.0 * (time * 5.0).clamp(0.0, 1.0);
+        self.phase = wrap_phase(self.phase + TAU * freq / self.sample_rate);
+        let clickless_thump = self.phase.sin() * env;
+        let air = (self.next_noise_sample() * env * 0.08).tanh();
+        self.envelope_sample += 1;
+
+        let sample = clickless_thump * 0.85 + air * 0.15;
+        (sample * 0.9, sample * 0.82)
+    }
+
+    fn next_interval(&mut self) -> usize {
+        self.interval_samples
+    }
+
+    fn next_noise_sample(&mut self) -> f32 {
+        self.seed = self
+            .seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        let value = ((self.seed >> 32) as u32) as f32 / u32::MAX as f32;
+        value * 2.0 - 1.0
+    }
+}
+
+fn ghost_percussion_envelope(time: f32) -> f32 {
+    let attack = (time / 0.055).clamp(0.0, 1.0);
+    let decay = (-time / 0.42).exp();
+    smoothstep(attack) * decay
 }
 
 struct HarmonyPad {

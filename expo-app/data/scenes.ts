@@ -9,6 +9,7 @@ export interface FocusPulseConfig {
 export interface FocusTextureConfig {
   base_gain: number;
   pulse_layer_gain: number;
+  percussion_gain: number;
   harmony_gain: number;
   harmony_brightness: number;
   harmony_root_hz: number;

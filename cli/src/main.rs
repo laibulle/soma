@@ -179,6 +179,10 @@ struct RenderFocusTextureCommand {
     #[arg(long, default_value_t = 0.38)]
     pulse_layer_gain: f32,
 
+    /// Ghost percussion gain; set to 0.0 to disable.
+    #[arg(long, default_value_t = 0.10)]
+    percussion_gain: f32,
+
     /// Harmonic pad gain.
     #[arg(long, default_value_t = 0.55)]
     harmony_gain: f32,
@@ -253,6 +257,10 @@ struct PlayFocusTextureCommand {
     /// Pulsed mid-band layer gain.
     #[arg(long, default_value_t = 0.38)]
     pulse_layer_gain: f32,
+
+    /// Ghost percussion gain; set to 0.0 to disable.
+    #[arg(long, default_value_t = 0.10)]
+    percussion_gain: f32,
 
     /// Harmonic pad gain.
     #[arg(long, default_value_t = 0.55)]
@@ -431,6 +439,7 @@ fn focus_texture_config(
     fade_in: f32,
     base_gain: f32,
     pulse_layer_gain: f32,
+    percussion_gain: f32,
     harmony_gain: f32,
     harmony_brightness: f32,
     harmony_root: f32,
@@ -442,6 +451,7 @@ fn focus_texture_config(
     FocusTextureConfig {
         base_gain,
         pulse_layer_gain,
+        percussion_gain,
         harmony_gain,
         harmony_brightness,
         harmony_root_hz: harmony_root,
@@ -468,6 +478,7 @@ fn play_focus_texture(command: PlayFocusTextureCommand) -> Result<()> {
         command.fade_in,
         command.base_gain,
         command.pulse_layer_gain,
+        command.percussion_gain,
         command.harmony_gain,
         command.harmony_brightness,
         command.harmony_root,
@@ -486,6 +497,7 @@ fn play_focus_texture(command: PlayFocusTextureCommand) -> Result<()> {
     println!("Fade in: {:.2}s", command.fade_in);
     println!("Base gain: {:.2}", command.base_gain);
     println!("Pulse layer gain: {:.2}", command.pulse_layer_gain);
+    println!("Ghost percussion gain: {:.2}", command.percussion_gain);
     println!("Harmony gain: {:.2}", command.harmony_gain);
     println!("Harmony brightness: {:.2}", command.harmony_brightness);
     println!(
@@ -661,6 +673,7 @@ fn render_focus_texture(command: RenderFocusTextureCommand) -> Result<()> {
         command.fade_in,
         command.base_gain,
         command.pulse_layer_gain,
+        command.percussion_gain,
         command.harmony_gain,
         command.harmony_brightness,
         command.harmony_root,
@@ -679,6 +692,7 @@ fn render_focus_texture(command: RenderFocusTextureCommand) -> Result<()> {
     println!("Fade in: {:.2}s", command.fade_in);
     println!("Base gain: {:.2}", command.base_gain);
     println!("Pulse layer gain: {:.2}", command.pulse_layer_gain);
+    println!("Ghost percussion gain: {:.2}", command.percussion_gain);
     println!("Harmony gain: {:.2}", command.harmony_gain);
     println!("Harmony brightness: {:.2}", command.harmony_brightness);
     println!(
@@ -775,6 +789,7 @@ fn print_focus_summary(config: &LoadedFocusConfig, mode: &str) {
         config.0.pulse_layer_gain, config.0.pulse.depth, config.0.pulse.floor
     );
     println!("Brown bed gain: {:.2}", config.0.base_gain);
+    println!("Ghost percussion gain: {:.2}", config.0.percussion_gain);
     println!(
         "Harmony: gain {:.2}, brightness {:.2}, root {:.2} Hz, change {:.1}s",
         config.0.harmony_gain,

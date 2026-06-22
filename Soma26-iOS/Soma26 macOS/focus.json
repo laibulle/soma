@@ -1,6 +1,7 @@
 {
   "base_gain": 0.56,
   "pulse_layer_gain": 0.38,
+  "percussion_gain": 0.10,
   "harmony_gain": 0.55,
   "harmony_brightness": 0.42,
   "harmony_root_hz": 65.40639,
