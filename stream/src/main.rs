@@ -3,8 +3,7 @@ mod visualizer;
 
 use anyhow::{Context, Result};
 use clap::Parser;
-use soma_core::dsp_engine::DspEngine;
-use soma_core::scene::Scene;
+use soma_core::focus_texture::{FocusTexture, FocusTextureConfig};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -13,9 +12,9 @@ use std::sync::Arc;
 #[command(name = "soma-stream")]
 #[command(about = "SOMA livestream — neural entrainment audio + visualizer over RTMP")]
 struct Cli {
-    /// Path to scene JSON file
+    /// Path to focus texture JSON file
     #[arg(short, long, value_name = "FILE")]
-    scene: PathBuf,
+    config: PathBuf,
 
     /// RTMP URL (e.g. rtmp://a.rtmp.youtube.com/live2/YOUR-STREAM-KEY)
     #[arg(short, long)]
@@ -43,33 +42,29 @@ const SAMPLE_RATE: u32 = 44100;
 fn main() -> Result<()> {
     let cli = Cli::parse();
 
-    let content = std::fs::read_to_string(&cli.scene)
-        .context(format!("Failed to read scene file: {:?}", cli.scene))?;
-    let scene = Scene::from_json(&content)?;
+    let content = std::fs::read_to_string(&cli.config).context(format!(
+        "Failed to read focus config file: {:?}",
+        cli.config
+    ))?;
+    let config = FocusTextureConfig::from_json(&content)?;
 
     println!("SOMA Stream");
     println!("===========");
-    println!("Scene: {}", scene.name);
+    println!("Focus: {:.2} Hz", config.pulse.frequency_hz);
     println!("Resolution: {}x{} @ {} fps", cli.width, cli.height, cli.fps);
     println!("RTMP target: {}", cli.rtmp_url);
     println!("Volume: {:.0}%", cli.volume * 100.0);
     println!("===========");
 
-    // Create DSP engine
-    let mut engine = DspEngine::from_scene(SAMPLE_RATE as f64, &scene);
-    let delta_time = 1.0 / SAMPLE_RATE as f64;
+    // Create custom DSP engine
+    let mut texture = FocusTexture::new(config, SAMPLE_RATE, 26);
 
     // Create visualizer
     let mut vis = visualizer::Visualizer::new(cli.width, cli.height);
 
     // Create RTMP encoder
-    let mut enc = encoder::StreamEncoder::new(
-        &cli.rtmp_url,
-        cli.width,
-        cli.height,
-        cli.fps,
-        SAMPLE_RATE,
-    )?;
+    let mut enc =
+        encoder::StreamEncoder::new(&cli.rtmp_url, cli.width, cli.height, cli.fps, SAMPLE_RATE)?;
 
     println!("Stream started. Press Ctrl+C to stop.\n");
 
@@ -87,8 +82,7 @@ fn main() -> Result<()> {
         let mut audio_buf: Vec<f32> = Vec::with_capacity((samples_per_frame * 2) as usize);
 
         for _ in 0..samples_per_frame {
-            engine.update(delta_time);
-            let (l, r) = engine.next_sample();
+            let (l, r) = texture.next_frame();
             audio_buf.push((l as f32 * volume).clamp(-1.0, 1.0));
             audio_buf.push((r as f32 * volume).clamp(-1.0, 1.0));
         }

@@ -73,10 +73,10 @@ impl HarmonicFunction {
     /// Returns the typical scale degrees for this harmonic function
     pub fn scale_degrees(&self) -> Vec<i32> {
         match self {
-            HarmonicFunction::Tonic => vec![1, 3, 6],           // I, III, VI
-            HarmonicFunction::Dominant => vec![5, 7],           // V, VII
-            HarmonicFunction::Subdominant => vec![2, 4],        // II, IV
-            HarmonicFunction::TonicPreparation => vec![3, 6],   // III, VI
+            HarmonicFunction::Tonic => vec![1, 3, 6],    // I, III, VI
+            HarmonicFunction::Dominant => vec![5, 7],    // V, VII
+            HarmonicFunction::Subdominant => vec![2, 4], // II, IV
+            HarmonicFunction::TonicPreparation => vec![3, 6], // III, VI
             HarmonicFunction::DominantPreparation => vec![2, 7], // II, VII
         }
     }

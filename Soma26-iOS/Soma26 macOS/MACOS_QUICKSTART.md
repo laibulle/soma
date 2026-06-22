@@ -13,7 +13,7 @@ Your macOS menu bar app is ready to build. Here's what you have:
 
 ### Shared/Required
 - **soma_ios.swift** - Rust FFI bindings (from iOS target)
-- **focus.json, creative.json, sleep.json, relax.json** - Audio scenes
+- **focus.json, creative.json, sleep.json, relax.json** - Focus texture configs
 
 ## 🎁 Optional Enhancements (Ready to Use)
 

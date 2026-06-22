@@ -101,10 +101,9 @@ impl GrammarRule {
                 HarmonicFunction::Tonic,
             ],
             GrammarRule::SubdominantToFunction => vec![HarmonicFunction::Subdominant],
-            GrammarRule::SubdominantToDominant => vec![
-                HarmonicFunction::Subdominant,
-                HarmonicFunction::Dominant,
-            ],
+            GrammarRule::SubdominantToDominant => {
+                vec![HarmonicFunction::Subdominant, HarmonicFunction::Dominant]
+            }
             GrammarRule::DominantToFunction => vec![HarmonicFunction::Dominant],
             GrammarRule::DominantWithPreparation => vec![
                 HarmonicFunction::DominantPreparation,
@@ -127,8 +126,9 @@ impl GrammarRule {
     pub fn level(&self) -> HierarchyLevel {
         match self {
             GrammarRule::PhraseToTonic => HierarchyLevel::Phrase,
-            GrammarRule::TonicRegionToTonic
-            | GrammarRule::TonicRegionWithDeparture => HierarchyLevel::Cadence,
+            GrammarRule::TonicRegionToTonic | GrammarRule::TonicRegionWithDeparture => {
+                HierarchyLevel::Cadence
+            }
             GrammarRule::SubdominantToFunction
             | GrammarRule::SubdominantToDominant
             | GrammarRule::DominantToFunction
@@ -160,7 +160,11 @@ impl PhraseNode {
     }
 
     /// Creates a new branch node
-    pub fn branch(function: HarmonicFunction, level: HierarchyLevel, children: Vec<PhraseNode>) -> Self {
+    pub fn branch(
+        function: HarmonicFunction,
+        level: HierarchyLevel,
+        children: Vec<PhraseNode>,
+    ) -> Self {
         PhraseNode {
             function,
             level,

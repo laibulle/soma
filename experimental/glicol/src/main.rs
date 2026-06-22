@@ -2,8 +2,8 @@ use anyhow::Result;
 use clap::Parser;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use glicol::Engine;
-use std::sync::{Arc, Mutex};
 use std::io::{self, Write};
+use std::sync::{Arc, Mutex};
 
 #[derive(Parser, Debug)]
 #[command(author, version, about = "Glicol Experimental CLI")]
@@ -18,11 +18,11 @@ fn main() -> Result<()> {
 
     // 1. Setup Glicol Engine
     // Block size of 128 is typical for Glicol
-    // Note: For more programmatic use without the string DSL, 
+    // Note: For more programmatic use without the string DSL,
     // you can use `glicol_synth` directly to build audio graphs in Rust code.
     let mut engine = Engine::<128>::new();
     engine.update_with_code("o: sin 440 >> mul 0.1");
-    
+
     let engine = Arc::new(Mutex::new(engine));
     let engine_clone = Arc::clone(&engine);
 
@@ -50,19 +50,19 @@ fn main() -> Result<()> {
         &config.into(),
         move |data: &mut [f32], _| {
             let mut engine_locked = engine_clone.lock().unwrap();
-            
+
             for frame in data.chunks_mut(2) {
                 if samples_buffer.is_empty() {
                     // Get next block from Glicol
                     // next_block returns a tuple (&[Buffer<N>], [u8; 256])
                     let (block, _info) = engine_locked.next_block(vec![]);
-                    
+
                     // We need to interleave the samples for CPAL
                     // Assuming stereo output from Glicol if configured, or mono
                     let num_channels = block.len();
                     if num_channels > 0 {
                         let block_size = 128; // Fixed block size for Glicol Engine<128>
-                        
+
                         for i in (0..block_size).rev() {
                             if num_channels >= 2 {
                                 samples_buffer.push(block[1][i]);
@@ -74,7 +74,7 @@ fn main() -> Result<()> {
                         }
                     }
                 }
-                
+
                 if let Some(r) = samples_buffer.pop() {
                     if let Some(l) = samples_buffer.pop() {
                         frame[0] = l;

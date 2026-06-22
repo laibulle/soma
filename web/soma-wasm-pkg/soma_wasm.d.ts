@@ -6,11 +6,10 @@ export class SomaPlayer {
     [Symbol.dispose](): void;
     constructor();
     /**
-     * Play a scene provided as a JSON string.
-     * Optionally accepts atmosphere audio data (mp3 bytes) to bypass file loading.
+     * Play a focus texture provided as a JSON string.
      * Volume is a float between 0.0 and 1.0.
      */
-    play_scene_json(json_data: string, atmosphere_data?: Uint8Array | null, volume?: number | null): void;
+    play_focus_json(json_data: string, volume?: number | null): void;
     stop(): void;
 }
 
@@ -22,17 +21,17 @@ export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_somaplayer_free: (a: number, b: number) => void;
     readonly somaplayer_new: () => number;
-    readonly somaplayer_play_scene_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+    readonly somaplayer_play_focus_json: (a: number, b: number, c: number, d: number) => [number, number];
     readonly somaplayer_stop: (a: number) => void;
     readonly init_panic_hook: () => void;
-    readonly wasm_bindgen__closure__destroy__h9a5cc62208fedc8b: (a: number, b: number) => void;
-    readonly wasm_bindgen__convert__closures_____invoke__h2b06dac2caff721a: (a: number, b: number) => void;
+    readonly wasm_bindgen__convert__closures_____invoke__h6e2770d2bcdec78a: (a: number, b: number) => void;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_exn_store: (a: number) => void;
     readonly __externref_table_alloc: () => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
+    readonly __wbindgen_destroy_closure: (a: number, b: number) => void;
     readonly __externref_table_dealloc: (a: number) => void;
     readonly __wbindgen_start: () => void;
 }

@@ -25,10 +25,10 @@ export default function SomaController({ locale }: { locale: Locale }) {
     const loadScenes = async () => {
       try {
         const loadedScenes = await Promise.all(
-          SCENE_FILES.map(async (file) => {
-            const res = await fetch(`/ambients/${file}`);
-            if (!res.ok) throw new Error(`Failed to load ${file}`);
-            return await res.json() as Scene;
+          SCENE_FILES.map(async (scene) => {
+            const res = await fetch(`/ambients/${scene.file}`);
+            if (!res.ok) throw new Error(`Failed to load ${scene.file}`);
+            return { ...scene, config: await res.json() } as Scene;
           })
         );
         setScenes(loadedScenes);
@@ -83,7 +83,7 @@ export default function SomaController({ locale }: { locale: Locale }) {
     }
   }, []);
 
-  const playScene = useCallback(async (scene: Scene) => {
+  const playFocus = useCallback(async (scene: Scene) => {
     if (!playerRef.current) return;
     
     setIsLoading(true);
@@ -92,25 +92,7 @@ export default function SomaController({ locale }: { locale: Locale }) {
       playerRef.current.stop();
       if (audioRef.current) audioRef.current.pause();
       
-      let atmosphereData: Uint8Array | undefined = undefined;
-
-      if (scene.atmosphere && scene.atmosphere.enabled && scene.atmosphere.file) {
-           try {
-               const path = scene.atmosphere.file.startsWith('/') 
-                   ? scene.atmosphere.file 
-                   : `/${scene.atmosphere.file}`;
-                   
-               const res = await fetch(path);
-               if (res.ok) {
-                   const buffer = await res.arrayBuffer();
-                   atmosphereData = new Uint8Array(buffer);
-               }
-           } catch (err) {
-               console.warn("Error fetching atmosphere:", err);
-           }
-      }
-
-      await playerRef.current.play_scene_json(JSON.stringify(scene), atmosphereData);
+      await playerRef.current.play_focus_json(JSON.stringify(scene.config));
       setIsPlaying(true);
       
       // Play hidden silent audio to trigger MediaSession 'playing' state
@@ -143,18 +125,18 @@ export default function SomaController({ locale }: { locale: Locale }) {
   useEffect(() => {
     if ('mediaSession' in navigator) {
       navigator.mediaSession.setActionHandler('play', () => {
-        if (selectedScene) playScene(selectedScene);
+        if (selectedScene) playFocus(selectedScene);
       });
       navigator.mediaSession.setActionHandler('pause', stopScene);
       navigator.mediaSession.setActionHandler('stop', stopScene);
     }
-  }, [selectedScene, playScene, stopScene]);
+  }, [selectedScene, playFocus, stopScene]);
 
   const handleTogglePlay = () => {
     if (isPlaying) {
       stopScene();
     } else {
-      if (selectedScene) playScene(selectedScene);
+      if (selectedScene) playFocus(selectedScene);
     }
   };
 
@@ -162,7 +144,7 @@ export default function SomaController({ locale }: { locale: Locale }) {
     setSelectedScene(scene);
     setIsSceneMenuOpen(false);
     if (isPlaying) {
-      playScene(scene);
+      playFocus(scene);
     }
   };
 
@@ -287,11 +269,11 @@ export default function SomaController({ locale }: { locale: Locale }) {
           <div className="grid grid-cols-2 gap-3 text-[10px] font-bold tracking-tighter text-slate-500 uppercase">
             <div className="bg-slate-950/50 p-3 rounded-2xl border border-slate-800/30">
               <span className="block text-slate-600 mb-1 text-[9px]">{t.waveType}</span>
-              <span className="text-slate-300">{selectedScene.entrainment.wave_type}</span>
+              <span className="text-slate-300">{selectedScene.tags[1] ?? "custom"}</span>
             </div>
             <div className="bg-slate-950/50 p-3 rounded-2xl border border-slate-800/30">
               <span className="block text-slate-600 mb-1 text-[9px]">{t.beatFreq}</span>
-              <span className="text-slate-300">{selectedScene.entrainment.beat_hz} Hz</span>
+              <span className="text-slate-300">{selectedScene.config?.pulse.frequency_hz} Hz</span>
             </div>
           </div>
         </div>

@@ -103,13 +103,13 @@ class PlayerViewModelMacOS: ObservableObject {
     }
     
     func playFocus() {
-        guard let jsonConfig = selectedActivity.loadSceneJSON() else {
-            print("Error: Could not load scene configuration")
+        guard let jsonConfig = selectedActivity.loadFocusJSON() else {
+            print("Error: Could not load focus configuration")
             return
         }
         
         do {
-            try player.playScene(jsonConfig: jsonConfig, volume: Float(volume))
+            try player.playFocus(jsonConfig: jsonConfig, volume: Float(volume))
             isPlaying = true
             startTimer()
             print("Started playing \(selectedActivity.rawValue)")
@@ -134,9 +134,9 @@ class PlayerViewModelMacOS: ObservableObject {
         
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             guard let self = self else { return }
-            if let jsonConfig = currentActivity.loadSceneJSON() {
+            if let jsonConfig = currentActivity.loadFocusJSON() {
                 do {
-                    try self.player.playScene(jsonConfig: jsonConfig, volume: Float(self.volume))
+                    try self.player.playFocus(jsonConfig: jsonConfig, volume: Float(self.volume))
                     self.sessionTime = currentTime
                 } catch {
                     self.isPlaying = false
@@ -150,8 +150,8 @@ class PlayerViewModelMacOS: ObservableObject {
             let currentActivity = selectedActivity
             let currentTime = sessionTime
             player.stop()
-            if let jsonConfig = currentActivity.loadSceneJSON() {
-                try? player.playScene(jsonConfig: jsonConfig, volume: Float(volume))
+            if let jsonConfig = currentActivity.loadFocusJSON() {
+                try? player.playFocus(jsonConfig: jsonConfig, volume: Float(volume))
                 sessionTime = currentTime
             }
         }
@@ -205,7 +205,7 @@ enum FocusActivityMacOS: String, CaseIterable {
         }
     }
     
-    func loadSceneJSON() -> String? {
+    func loadFocusJSON() -> String? {
         guard let url = Bundle.main.url(forResource: jsonFileName, withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let jsonString = String(data: data, encoding: .utf8) else {

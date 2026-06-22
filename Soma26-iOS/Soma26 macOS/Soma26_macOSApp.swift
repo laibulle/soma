@@ -115,8 +115,8 @@ class PlayerViewModel: ObservableObject {
     }
     
     func playFocus() {
-        guard let jsonConfig = selectedActivity.loadSceneJSON() else {
-            print("Error: Could not load scene configuration for \(selectedActivity.rawValue)")
+        guard let jsonConfig = selectedActivity.loadFocusJSON() else {
+            print("Error: Could not load focus configuration for \(selectedActivity.rawValue)")
             return
         }
         
@@ -125,7 +125,7 @@ class PlayerViewModel: ObservableObject {
                 print("🎵 Playing on: \(device.name)")
             }
             
-            try player.playScene(jsonConfig: jsonConfig, volume: Float(volume))
+            try player.playFocus(jsonConfig: jsonConfig, volume: Float(volume))
             isPlaying = true
             startTimer()
             print("Started playing \(selectedActivity.rawValue)")
@@ -152,9 +152,9 @@ class PlayerViewModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             guard let self = self else { return }
             
-            if let jsonConfig = currentActivity.loadSceneJSON() {
+            if let jsonConfig = currentActivity.loadFocusJSON() {
                 do {
-                    try self.player.playScene(jsonConfig: jsonConfig, volume: Float(self.volume))
+                    try self.player.playFocus(jsonConfig: jsonConfig, volume: Float(self.volume))
                     self.sessionTime = currentTime
                     print("✅ Playback restarted")
                 } catch {
@@ -172,8 +172,8 @@ class PlayerViewModel: ObservableObject {
             
             player.stop()
             
-            if let jsonConfig = currentActivity.loadSceneJSON() {
-                try? player.playScene(jsonConfig: jsonConfig, volume: Float(volume))
+            if let jsonConfig = currentActivity.loadFocusJSON() {
+                try? player.playFocus(jsonConfig: jsonConfig, volume: Float(volume))
                 sessionTime = currentTime
             }
         }
@@ -227,84 +227,17 @@ enum FocusActivity: String, CaseIterable {
         }
     }
     
-    func loadSceneJSON() -> String? {
+    func loadFocusJSON() -> String? {
         guard let url = Bundle.main.url(forResource: jsonFileName, withExtension: "json"),
               let data = try? Data(contentsOf: url),
-              var jsonString = String(data: data, encoding: .utf8) else {
+              let jsonString = String(data: data, encoding: .utf8) else {
             print("Failed to load \(jsonFileName).json")
             return nil
         }
-        
-        // Resolve any relative audio file paths to absolute bundle paths
-        jsonString = resolveAudioFilePaths(in: jsonString)
-        
+
         return jsonString
     }
     
-    private func resolveAudioFilePaths(in jsonString: String) -> String {
-        var modifiedJSON = jsonString
-        
-        // Find all "file": "path/to/file.mp3" patterns
-        let pattern = #""file"\s*:\s*"([^"]+)""#
-        
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: []) else {
-            return jsonString
-        }
-        
-        let matches = regex.matches(in: jsonString, options: [], range: NSRange(location: 0, length: jsonString.utf16.count))
-        
-        // Process matches in reverse order to maintain string positions
-        for match in matches.reversed() {
-            guard match.numberOfRanges >= 2 else { continue }
-            
-            let filePathRange = match.range(at: 1)
-            guard let swiftRange = Range(filePathRange, in: jsonString) else { continue }
-            
-            let relativePath = String(jsonString[swiftRange])
-            
-            // Try to find the file in the bundle
-            if let absolutePath = findAudioFileInBundle(relativePath: relativePath) {
-                let fullMatchRange = match.range(at: 0)
-                guard let fullSwiftRange = Range(fullMatchRange, in: modifiedJSON) else { continue }
-                
-                let replacement = #""file": "\#(absolutePath)""#
-                modifiedJSON.replaceSubrange(fullSwiftRange, with: replacement)
-                
-                print("📁 Resolved audio path: \(relativePath) -> \(absolutePath)")
-            } else {
-                print("⚠️ Warning: Could not find audio file in bundle: \(relativePath)")
-            }
-        }
-        
-        return modifiedJSON
-    }
-    
-    private func findAudioFileInBundle(relativePath: String) -> String? {
-        // Try direct path first
-        if let url = Bundle.main.url(forResource: relativePath, withExtension: nil) {
-            return url.path
-        }
-        
-        // Extract just the filename
-        let filename = (relativePath as NSString).lastPathComponent
-        let filenameWithoutExt = (filename as NSString).deletingPathExtension
-        let ext = (filename as NSString).pathExtension
-        
-        // Try to find by filename only
-        if let url = Bundle.main.url(forResource: filenameWithoutExt, withExtension: ext.isEmpty ? nil : ext) {
-            return url.path
-        }
-        
-        // Try to find in Resources folder with original structure
-        if let resourcesURL = Bundle.main.resourceURL {
-            let fullPath = resourcesURL.appendingPathComponent(relativePath)
-            if FileManager.default.fileExists(atPath: fullPath.path) {
-                return fullPath.path
-            }
-        }
-        
-        return nil
-    }
 }
 
 // MARK: - Menu Bar Content View
@@ -615,5 +548,3 @@ class MacOSAudioDeviceManager {
         return status == kAudioHardwareNoError ? (deviceName as String) : nil
     }
 }
-
-

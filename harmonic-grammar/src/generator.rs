@@ -71,17 +71,18 @@ impl ProgressionGenerator {
 
     /// Generates a hierarchical phrase structure
     pub fn generate_phrase_tree(&mut self, target_length: usize) -> PhraseNode {
-        let root = PhraseNode::branch(
-            HarmonicFunction::Tonic,
-            HierarchyLevel::Phrase,
-            Vec::new(),
-        );
+        let root = PhraseNode::branch(HarmonicFunction::Tonic, HierarchyLevel::Phrase, Vec::new());
 
         self.expand_node(root, target_length, 0)
     }
 
     /// Recursively expands a phrase node
-    fn expand_node(&mut self, mut node: PhraseNode, target_length: usize, depth: usize) -> PhraseNode {
+    fn expand_node(
+        &mut self,
+        mut node: PhraseNode,
+        target_length: usize,
+        depth: usize,
+    ) -> PhraseNode {
         if depth >= self.config.max_depth || target_length <= 1 {
             return PhraseNode::leaf(node.function);
         }
@@ -198,7 +199,11 @@ impl ProgressionGenerator {
     }
 
     /// Chooses an appropriate chord quality for the function and scale degree
-    fn choose_chord_quality(&mut self, function: HarmonicFunction, scale_degree: i32) -> ChordQuality {
+    fn choose_chord_quality(
+        &mut self,
+        function: HarmonicFunction,
+        scale_degree: i32,
+    ) -> ChordQuality {
         let use_seventh = self.rng.gen::<f32>() < self.config.seventh_probability;
 
         match (function, scale_degree, use_seventh) {
@@ -281,8 +286,8 @@ impl ProgressionGenerator {
                     ("I-VI-IV-V", 1) => tonic.transpose(9), // VI
                     ("I-VI-IV-V", 2) => tonic.transpose(5), // IV
                     ("I-VI-IV-V", 3) => tonic.transpose(7), // V
-                    ("II-V-I", 0) => tonic.transpose(2),   // II
-                    ("II-V-I", 1) => tonic.transpose(7),   // V
+                    ("II-V-I", 0) => tonic.transpose(2),    // II
+                    ("II-V-I", 1) => tonic.transpose(7),    // V
                     ("II-V-I", 2) => tonic,
                     ("I-V-VI-IV", 0) => tonic,
                     ("I-V-VI-IV", 1) => tonic.transpose(7), // V

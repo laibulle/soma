@@ -1,32 +1,22 @@
-export interface SceneEntrainment {
-  carrier_hz: number;
-  beat_hz: number;
-  wave_type: string;
-  modulation_depth: number;
+export interface FocusPulseConfig {
+  frequency_hz: number;
+  depth: number;
+  floor: number;
+  shape: number;
+  fade_in_secs: number;
 }
 
-export interface SceneAtmosphere {
-  enabled: boolean;
-  type: string;
-  filters: { type: string; freq: number }[];
-  file?: string;
-  level?: number;
-}
-
-export interface SceneMusical {
-  enabled: boolean;
-  base_level: number;
-  chord_interval_sec: number;
-  progression: (number | string)[][];
-}
-
-export interface SceneMelody {
-  enabled: boolean;
-  instrument: string;
-  scale: string;
-  complexity: string;
-  algorithm: string;
-  volume?: number;
+export interface FocusTextureConfig {
+  base_gain: number;
+  pulse_layer_gain: number;
+  harmony_gain: number;
+  harmony_brightness: number;
+  harmony_root_hz: number;
+  harmony_change_secs: number;
+  harmony_crossfade_secs: number;
+  low_cut_hz: number;
+  high_cut_hz: number;
+  pulse: FocusPulseConfig;
 }
 
 export interface Scene {
@@ -34,15 +24,37 @@ export interface Scene {
   name: string;
   description: string;
   tags: string[];
-  entrainment: SceneEntrainment;
-  atmosphere: SceneAtmosphere;
-  musical: SceneMusical;
-  melody: SceneMelody;
+  file: string;
+  config?: FocusTextureConfig;
 }
 
-export const SCENE_FILES = [
-  "focus.json",
-  "relax.json",
-  "creative.json",
-  "sleep.json"
+export const SCENE_FILES: Scene[] = [
+  {
+    id: "focus",
+    name: "Deep Work Flow",
+    description: "Strong masked 16 Hz focus texture with slow low-tension harmony.",
+    tags: ["focus", "beta", "productivity", "coding"],
+    file: "focus.json",
+  },
+  {
+    id: "relax",
+    name: "Deep Relaxation",
+    description: "Gentler 10 Hz texture for calm attention.",
+    tags: ["relax", "alpha", "meditation", "calm"],
+    file: "relax.json",
+  },
+  {
+    id: "creative",
+    name: "Creative Flow",
+    description: "Soft 6 Hz movement with a slightly brighter harmonic bed.",
+    tags: ["creativity", "theta", "flow", "art"],
+    file: "creative.json",
+  },
+  {
+    id: "sleep",
+    name: "Deep Sleep",
+    description: "Low, slow 2.5 Hz texture with sparse harmony.",
+    tags: ["sleep", "delta", "rest", "night"],
+    file: "sleep.json",
+  },
 ];

@@ -126,8 +126,6 @@
         // ─── WASM Engine ───
         let player = null;
         let wasmReady = false;
-        const atmosphereCache = new Map();
-
         async function initWasm() {
             try {
                 const wasm = await import('/soma-wasm-pkg/soma_wasm.js');
@@ -143,30 +141,11 @@
             }
         }
 
-        async function fetchAtmosphere(scene) {
-            if (!scene.atmosphere?.enabled || !scene.atmosphere?.file) return null;
-            const file = scene.atmosphere.file;
-            if (atmosphereCache.has(file)) return atmosphereCache.get(file);
-            try {
-                const path = file.startsWith('/') ? file : '/' + file;
-                const res = await fetch(path);
-                if (res.ok) {
-                    const data = new Uint8Array(await res.arrayBuffer());
-                    atmosphereCache.set(file, data);
-                    return data;
-                }
-            } catch (err) {
-                console.warn('[Soma26 Receiver] Atmosphere fetch error:', err);
-            }
-            return null;
-        }
-
-        async function playScene(scene, volume) {
+        async function playFocus(scene, volume) {
             if (!player || !wasmReady) return;
             try {
                 player.stop();
-                const atmosphereData = await fetchAtmosphere(scene);
-                player.play_scene_json(JSON.stringify(scene), atmosphereData, volume ?? 0.8);
+                player.play_focus_json(JSON.stringify(scene.config ?? scene), volume ?? 0.8);
                 document.getElementById('sceneName').textContent = scene.name || '';
                 document.getElementById('sceneDesc').textContent = scene.description || '';
                 document.getElementById('ring').classList.add('active');
@@ -191,7 +170,7 @@
         function setVolume(scene, volume) {
             // Re-play with new volume (WASM player doesn't support live volume change)
             if (player && wasmReady && scene) {
-                playScene(scene, volume);
+                playFocus(scene, volume);
             }
         }
 
@@ -214,7 +193,7 @@
                 case 'play':
                     currentScene = msg.scene;
                     currentVolume = msg.volume ?? currentVolume;
-                    playScene(currentScene, currentVolume);
+                    playFocus(currentScene, currentVolume);
                     break;
                 case 'stop':
                     stopPlayback();

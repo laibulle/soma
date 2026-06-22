@@ -167,8 +167,16 @@ mod tests {
     fn test_progression_validation() {
         let chords = vec![
             Chord::new(PitchClass::C, ChordQuality::Major, HarmonicFunction::Tonic),
-            Chord::new(PitchClass::F, ChordQuality::Major, HarmonicFunction::Subdominant),
-            Chord::new(PitchClass::G, ChordQuality::Major, HarmonicFunction::Dominant),
+            Chord::new(
+                PitchClass::F,
+                ChordQuality::Major,
+                HarmonicFunction::Subdominant,
+            ),
+            Chord::new(
+                PitchClass::G,
+                ChordQuality::Major,
+                HarmonicFunction::Dominant,
+            ),
             Chord::new(PitchClass::C, ChordQuality::Major, HarmonicFunction::Tonic),
         ];
 
@@ -181,7 +189,11 @@ mod tests {
         let chords = vec![
             Chord::new(PitchClass::C, ChordQuality::Major, HarmonicFunction::Tonic),
             Chord::new(PitchClass::C, ChordQuality::Major, HarmonicFunction::Tonic),
-            Chord::new(PitchClass::G, ChordQuality::Major, HarmonicFunction::Dominant),
+            Chord::new(
+                PitchClass::G,
+                ChordQuality::Major,
+                HarmonicFunction::Dominant,
+            ),
             Chord::new(PitchClass::C, ChordQuality::Major, HarmonicFunction::Tonic),
         ];
 

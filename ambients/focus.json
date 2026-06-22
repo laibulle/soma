@@ -1,56 +1,18 @@
 {
-  "id": "focus_deep_work_01",
-  "name": "Deep Work Flow",
-  "description": "High-beta entrainment for intense concentration with minimal melodic distraction.",
-  "tags": [
-    "focus",
-    "beta",
-    "productivity",
-    "coding"
-  ],
-  "entrainment": {
-    "carrier_hz": 200.0,
-    "beat_hz": 16.0,
-    "wave_type": "Beta",
-    "modulation_depth": 0.9
-  },
-  "atmosphere": {
-    "enabled": true,
-    "type": "Brown",
-    "filters": [
-      {
-        "type": "lowpass",
-        "freq": 400.0
-      }
-    ],
-    "file": "sounds/nature/white-rainy-day-in-town-with-birds-singing-194011.mp3",
-    "level": 0.18
-  },
-  "musical": {
-    "enabled": true,
-    "base_level": 0.65,
-    "chord_interval_sec": 20.0,
-    "progression": [
-      [
-        "C2",
-        "E2",
-        "G2",
-        "C3"
-      ],
-      [
-        "A2",
-        "C3",
-        "E3",
-        "G3"
-      ]
-    ]
-  },
-  "melody": {
-    "enabled": false,
-    "instrument": "marimba",
-    "scale": "pentatonic_c",
-    "complexity": "low",
-    "algorithm": "motif_loop",
-    "volume": 0.2
+  "base_gain": 0.56,
+  "pulse_layer_gain": 0.38,
+  "harmony_gain": 0.40,
+  "harmony_brightness": 0.36,
+  "harmony_root_hz": 65.40639,
+  "harmony_change_secs": 18.0,
+  "harmony_crossfade_secs": 5.0,
+  "low_cut_hz": 250.0,
+  "high_cut_hz": 1200.0,
+  "pulse": {
+    "frequency_hz": 16.0,
+    "depth": 0.22,
+    "floor": 0.84,
+    "shape": 1.9,
+    "fade_in_secs": 5.0
   }
 }

@@ -61,7 +61,7 @@ func setupRemoteCommands(player: SomaPlayer) {
     
     commandCenter.playCommand.addTarget { _ in
         // Resume playback logic
-        // You might need to expose a 'resume' method in SomaPlayer or just recall playScene
+        // You might need to expose a 'resume' method in SomaPlayer or just recall playFocus
         return .success
     }
     

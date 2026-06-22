@@ -5,7 +5,7 @@
 Soma audio work must be developed as an iterative lab loop, not by intuition
 alone.
 
-Every meaningful DSP, harmony, noise, pulse, or scene change should follow this
+Every meaningful DSP, harmony, noise, pulse, or preset change should follow this
 cycle:
 
 1. State the listening hypothesis.
@@ -132,7 +132,6 @@ Before calling an iteration good:
 ## Design Principles
 
 - Prefer Soma-owned DSP blocks for focus-critical behavior.
-- Keep FunDSP as legacy/prototype until replaced.
 - Make every important sonic parameter visible in the CLI.
 - Use deterministic seeds for comparisons.
 - Keep focus harmony slow, low-tension, and quiet.

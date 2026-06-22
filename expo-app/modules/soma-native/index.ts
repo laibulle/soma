@@ -9,10 +9,10 @@ export default {
   },
 
   /**
-   * Play a scene from its JSON configuration.
+   * Play a focus texture from its JSON configuration.
    */
-  async playScene(jsonConfig: string, volume: number): Promise<void> {
-    return SomaNativeModule.playScene(jsonConfig, volume);
+  async playFocus(jsonConfig: string, volume: number): Promise<void> {
+    return SomaNativeModule.playFocus(jsonConfig, volume);
   },
 
   /**
@@ -30,7 +30,7 @@ export default {
   },
 
   /**
-   * Render a scene to WAV file (offline) for Cast playback.
+   * Render a focus texture to WAV file (offline) for Cast playback.
    * Returns the file path.
    */
   async renderToWav(

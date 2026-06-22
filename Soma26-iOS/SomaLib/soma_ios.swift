@@ -399,6 +399,22 @@ fileprivate class UniffiHandleMap<T> {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
+    typealias FfiType = UInt32
+    typealias SwiftType = UInt32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterFloat: FfiConverterPrimitive {
     typealias FfiType = Float
     typealias SwiftType = Float
@@ -490,7 +506,13 @@ public protocol SomaPlayerProtocol : AnyObject {
     
     func playDefaultFocus(volume: Float) throws 
     
-    func playScene(jsonConfig: String, volume: Float) throws 
+    func playFocus(jsonConfig: String, volume: Float) throws 
+    
+    /**
+     * Render a focus texture to a WAV file (offline, no speaker output).
+     * Returns the absolute path of the written file.
+     */
+    func renderToWav(jsonConfig: String, volume: Float, durationSecs: UInt32, outputPath: String) throws  -> String
     
     func setOutputDevice(deviceName: String?) 
     
@@ -583,12 +605,27 @@ open func playDefaultFocus(volume: Float)throws  {try rustCallWithError(FfiConve
 }
 }
     
-open func playScene(jsonConfig: String, volume: Float)throws  {try rustCallWithError(FfiConverterTypePlayerError.lift) {
-    uniffi_soma_ios_fn_method_somaplayer_play_scene(self.uniffiClonePointer(),
+open func playFocus(jsonConfig: String, volume: Float)throws  {try rustCallWithError(FfiConverterTypePlayerError.lift) {
+    uniffi_soma_ios_fn_method_somaplayer_play_focus(self.uniffiClonePointer(),
         FfiConverterString.lower(jsonConfig),
         FfiConverterFloat.lower(volume),$0
     )
 }
+}
+    
+    /**
+     * Render a focus texture to a WAV file (offline, no speaker output).
+     * Returns the absolute path of the written file.
+     */
+open func renderToWav(jsonConfig: String, volume: Float, durationSecs: UInt32, outputPath: String)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypePlayerError.lift) {
+    uniffi_soma_ios_fn_method_somaplayer_render_to_wav(self.uniffiClonePointer(),
+        FfiConverterString.lower(jsonConfig),
+        FfiConverterFloat.lower(volume),
+        FfiConverterUInt32.lower(durationSecs),
+        FfiConverterString.lower(outputPath),$0
+    )
+})
 }
     
 open func setOutputDevice(deviceName: String?) {try! rustCall() {
@@ -879,7 +916,10 @@ private var initializationResult: InitializationResult = {
     if (uniffi_soma_ios_checksum_method_somaplayer_play_default_focus() != 49145) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_soma_ios_checksum_method_somaplayer_play_scene() != 16442) {
+    if (uniffi_soma_ios_checksum_method_somaplayer_play_focus() != 62572) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_soma_ios_checksum_method_somaplayer_render_to_wav() != 64568) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_soma_ios_checksum_method_somaplayer_set_output_device() != 44767) {

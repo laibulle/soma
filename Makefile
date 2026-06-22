@@ -1,9 +1,8 @@
 update-ambiances:
 	cp ambients/*.json web/public/ambients/
-	cp ambients/*.json Soma26-iOS/Soma26/
 	cp ambients/*.json Soma26-iOS/Soma26\ macOS/
+	cp ambients/*.json expo-app/assets/ambients/
 	cp ambients/*.json expo-app/public/ambients/
-	cp -r sounds/* Soma26-iOS/Soma26/sounds/
 	cp -r sounds/* Soma26-iOS/Soma26\ macOS/sounds/
 	cp -r sounds/* web/public/sounds/
 	cp -r sounds/* expo-app/public/sounds/
@@ -16,22 +15,22 @@ build-xcframework:
 	./install_ios_lib.sh Soma26-iOS/
 
 render-focus:
-	cargo run -p soma-cli -- render ambients/focus.json --output target/soma-focus.wav --duration 30 --volume 0.5
+	cargo run --release -p soma-cli -- render ambients/focus.json --output target/soma-focus.wav --duration 30 --volume 0.5
 
 render-brown-noise:
-	cargo run -p soma-cli -- render-noise --kind brown --output target/soma-brown-noise.wav --duration 30 --volume 0.5 --seed 26
+	cargo run --release -p soma-cli -- render-noise --kind brown --output target/soma-brown-noise.wav --duration 30 --volume 0.5 --seed 26
 
 render-focus-pulse:
-	cargo run -p soma-cli -- render-pulse --kind brown --frequency 16 --depth 0.14 --floor 0.90 --shape 2.2 --fade-in 5 --output target/soma-focus-pulse.wav --duration 30 --volume 0.5 --seed 26
+	cargo run --release -p soma-cli -- render-pulse --kind brown --frequency 16 --depth 0.14 --floor 0.90 --shape 2.2 --fade-in 5 --output target/soma-focus-pulse.wav --duration 30 --volume 0.5 --seed 26
 
 render-focus-texture:
-	cargo run -p soma-cli -- render-focus-texture --output target/soma-focus-texture.wav --duration 30 --volume 0.5 --seed 26
+	cargo run --release -p soma-cli -- render-focus-texture --output target/soma-focus-texture.wav --duration 30 --volume 0.5 --seed 26
 
 play-focus-texture:
-	cargo run -p soma-cli -- play-focus-texture --volume 0.35 --seed 26
+	cargo run --release -p soma-cli -- play-focus-texture --volume 0.35 --seed 26
 
 predict-harmony:
-	cargo run -p soma-cli -- predict-harmony --history I,Iadd9,vi --steps 12 --seed 26
+	cargo run --release -p soma-cli -- predict-harmony --history I,Iadd9,vi --steps 12 --seed 26
 
 add-arch:
 	rustup target add aarch64-apple-darwin

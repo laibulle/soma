@@ -761,7 +761,7 @@ internal interface UniffiLib : Library {
     ): Byte
     fun uniffi_soma_android_fn_method_somaplayer_play_default_focus(`ptr`: Pointer,`volume`: Float,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
-    fun uniffi_soma_android_fn_method_somaplayer_play_scene(`ptr`: Pointer,`jsonConfig`: RustBuffer.ByValue,`volume`: Float,uniffi_out_err: UniffiRustCallStatus, 
+    fun uniffi_soma_android_fn_method_somaplayer_play_focus(`ptr`: Pointer,`jsonConfig`: RustBuffer.ByValue,`volume`: Float,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     fun uniffi_soma_android_fn_method_somaplayer_render_to_wav(`ptr`: Pointer,`jsonConfig`: RustBuffer.ByValue,`volume`: Float,`durationSecs`: Int,`outputPath`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -889,7 +889,7 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_soma_android_checksum_method_somaplayer_play_default_focus(
     ): Short
-    fun uniffi_soma_android_checksum_method_somaplayer_play_scene(
+    fun uniffi_soma_android_checksum_method_somaplayer_play_focus(
     ): Short
     fun uniffi_soma_android_checksum_method_somaplayer_render_to_wav(
     ): Short
@@ -926,10 +926,10 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_soma_android_checksum_method_somaplayer_play_default_focus() != 59822.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_soma_android_checksum_method_somaplayer_play_scene() != 55028.toShort()) {
+    if (lib.uniffi_soma_android_checksum_method_somaplayer_play_focus() != 49351.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_soma_android_checksum_method_somaplayer_render_to_wav() != 27380.toShort()) {
+    if (lib.uniffi_soma_android_checksum_method_somaplayer_render_to_wav() != 2974.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_soma_android_checksum_method_somaplayer_stop() != 59117.toShort()) {
@@ -1281,10 +1281,10 @@ public interface SomaPlayerInterface {
     
     fun `playDefaultFocus`(`volume`: kotlin.Float)
     
-    fun `playScene`(`jsonConfig`: kotlin.String, `volume`: kotlin.Float)
+    fun `playFocus`(`jsonConfig`: kotlin.String, `volume`: kotlin.Float)
     
     /**
-     * Render a scene to a WAV file (offline, no speaker output).
+     * Render a focus texture to a WAV file (offline, no speaker output).
      * Returns the absolute path of the written file.
      */
     fun `renderToWav`(`jsonConfig`: kotlin.String, `volume`: kotlin.Float, `durationSecs`: kotlin.UInt, `outputPath`: kotlin.String): kotlin.String
@@ -1419,11 +1419,11 @@ open class SomaPlayer: Disposable, AutoCloseable, SomaPlayerInterface {
     
 
     
-    @Throws(PlayerException::class)override fun `playScene`(`jsonConfig`: kotlin.String, `volume`: kotlin.Float)
+    @Throws(PlayerException::class)override fun `playFocus`(`jsonConfig`: kotlin.String, `volume`: kotlin.Float)
         = 
     callWithPointer {
     uniffiRustCallWithError(PlayerException) { _status ->
-    UniffiLib.INSTANCE.uniffi_soma_android_fn_method_somaplayer_play_scene(
+    UniffiLib.INSTANCE.uniffi_soma_android_fn_method_somaplayer_play_focus(
         it, FfiConverterString.lower(`jsonConfig`),FfiConverterFloat.lower(`volume`),_status)
 }
     }
@@ -1432,7 +1432,7 @@ open class SomaPlayer: Disposable, AutoCloseable, SomaPlayerInterface {
 
     
     /**
-     * Render a scene to a WAV file (offline, no speaker output).
+     * Render a focus texture to a WAV file (offline, no speaker output).
      * Returns the absolute path of the written file.
      */
     @Throws(PlayerException::class)override fun `renderToWav`(`jsonConfig`: kotlin.String, `volume`: kotlin.Float, `durationSecs`: kotlin.UInt, `outputPath`: kotlin.String): kotlin.String {

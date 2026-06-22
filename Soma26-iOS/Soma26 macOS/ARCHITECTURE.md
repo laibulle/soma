@@ -97,7 +97,7 @@
 │  SomaPlayer      │    │ MacOSAudioDeviceManager  │
 │  (Rust/Swift)    │    │ (CoreAudio)              │
 │                  │    │                          │
-│ • playScene()    │    │ • getOutputDevices()     │
+│ • playFocus()    │    │ • getOutputDevices()     │
 │ • stop()         │    │ • getCurrentOutputDevice │
 │ • setOutputDevice│    │ • setDefaultOutputDevice │
 │ • getAvailable.. │    │ • Device monitoring      │
@@ -168,7 +168,7 @@ Examples:
 
 1. Play Button Clicked:
    Button → viewModel.playFocus()
-        → player.playScene(json, volume)
+        → player.playFocus(json, volume)
         → Rust audio engine
         → macOS audio system
         → Selected output device
@@ -176,13 +176,13 @@ Examples:
 2. Volume Slider Changed:
    Slider → viewModel.volume = X
         → updateVolume()
-        → stop() + playScene(newVolume)
+        → stop() + playFocus(newVolume)
         → Rust audio engine
 
 3. Device Changed:
    Dropdown → setDefaultOutputDevice(id)
            → manuallyRestartForRouteChange()
-           → stop() + delay + playScene()
+           → stop() + delay + playFocus()
            → Audio routes to new device
 
 4. Audio Device Switched (System):
@@ -261,7 +261,7 @@ All UI updates happen automatically via SwiftUI's @ObservedObject
    ├─ Button tapped
    ├─ viewModel.playFocus()
    │  ├─ Load JSON for selectedActivity
-   │  ├─ player.playScene(json, volume)
+   │  ├─ player.playFocus(json, volume)
    │  ├─ isPlaying = true
    │  ├─ startTimer()
    │  └─ UI switches to PlayingView
@@ -279,7 +279,7 @@ All UI updates happen automatically via SwiftUI's @ObservedObject
    ├─ manuallyRestartForRouteChange()
    │  ├─ stop()
    │  ├─ delay 0.5s
-   │  └─ playScene() again
+   │  └─ playFocus() again
    └─ Audio continues on new device
 
 7. User Clicks Stop

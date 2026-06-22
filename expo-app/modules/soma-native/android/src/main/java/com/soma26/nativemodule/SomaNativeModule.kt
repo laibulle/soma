@@ -29,8 +29,8 @@ class SomaNativeModule : Module() {
             initLogging()
         }
 
-        AsyncFunction("playScene") { jsonConfig: String, volume: Double ->
-            player?.playScene(jsonConfig, volume.toFloat())
+        AsyncFunction("playFocus") { jsonConfig: String, volume: Double ->
+            player?.playFocus(jsonConfig, volume.toFloat())
         }
 
         Function("stop") {
@@ -42,7 +42,7 @@ class SomaNativeModule : Module() {
         }
 
         /**
-         * Render a scene to WAV file (offline) for Cast playback.
+         * Render a focus texture to WAV file (offline) for Cast playback.
          * Returns the file path.
          */
         AsyncFunction("renderToWav") { jsonConfig: String, volume: Double, durationSecs: Int ->

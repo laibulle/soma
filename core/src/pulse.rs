@@ -1,6 +1,8 @@
+use serde::{Deserialize, Serialize};
 use std::f32::consts::TAU;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SubtlePulseConfig {
     pub frequency_hz: f32,
     pub depth: f32,
@@ -28,6 +30,12 @@ impl SubtlePulseConfig {
             shape: 1.7,
             fade_in_secs: 0.0,
         }
+    }
+}
+
+impl Default for SubtlePulseConfig {
+    fn default() -> Self {
+        Self::focus_beta()
     }
 }
 

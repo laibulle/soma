@@ -1,6 +1,6 @@
-use soma_core::audio_engine::play_scene;
-use soma_core::render::{render_scene_to_wav_file, WavRenderOptions};
-use soma_core::scene::Scene;
+use soma_core::audio_engine::play_focus_texture;
+use soma_core::focus_texture::FocusTextureConfig;
+use soma_core::render::{render_focus_texture_to_wav_file, WavRenderOptions};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex};
@@ -41,9 +41,9 @@ pub fn init_logging() {
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum PlayerError {
-    #[error("Failed to parse scene configuration: {0}")]
+    #[error("Failed to parse focus configuration: {0}")]
     InvalidConfiguration(String),
-    #[error("Failed to play scene: {0}")]
+    #[error("Failed to play focus texture: {0}")]
     PlaybackFailed(String),
 }
 
@@ -88,25 +88,14 @@ impl SomaPlayer {
         }
     }
 
-    pub fn play_scene(&self, json_config: String, volume: f32) -> Result<(), PlayerError> {
-        let scene = Scene::from_json(&json_config)
+    pub fn play_focus(&self, json_config: String, volume: f32) -> Result<(), PlayerError> {
+        let config = FocusTextureConfig::from_json(&json_config)
             .map_err(|e| PlayerError::InvalidConfiguration(e.to_string()))?;
-
-        {
-            let mut title = self.current_title.lock().unwrap();
-            *title = scene.name.clone();
-        }
-
-        self.play_internal(scene, volume)
+        self.play_internal(config, volume)
     }
 
     pub fn play_default_focus(&self, volume: f32) -> Result<(), PlayerError> {
-        let scene = Scene::default_focus();
-        {
-            let mut title = self.current_title.lock().unwrap();
-            *title = scene.name.clone();
-        }
-        self.play_internal(scene, volume)
+        self.play_internal(FocusTextureConfig::comfortable(), volume)
     }
 
     pub fn stop(&self) {
@@ -116,7 +105,7 @@ impl SomaPlayer {
         }
     }
 
-    /// Render a scene to a WAV file (offline, no speaker output).
+    /// Render a focus texture to a WAV file (offline, no speaker output).
     /// Returns the absolute path of the written file.
     pub fn render_to_wav(
         &self,
@@ -125,7 +114,7 @@ impl SomaPlayer {
         duration_secs: u32,
         output_path: String,
     ) -> Result<String, PlayerError> {
-        let scene = Scene::from_json(&json_config)
+        let config = FocusTextureConfig::from_json(&json_config)
             .map_err(|e| PlayerError::InvalidConfiguration(e.to_string()))?;
 
         let options = WavRenderOptions {
@@ -134,7 +123,7 @@ impl SomaPlayer {
             volume,
         };
 
-        render_scene_to_wav_file(&scene, &output_path, options)
+        render_focus_texture_to_wav_file(config, &output_path, options, 26)
             .map_err(|e| PlayerError::PlaybackFailed(e.to_string()))?;
 
         log::info!("Rendered {} seconds to {}", duration_secs, output_path);
@@ -143,7 +132,7 @@ impl SomaPlayer {
 }
 
 impl SomaPlayer {
-    fn play_internal(&self, scene: Scene, volume: f32) -> Result<(), PlayerError> {
+    fn play_internal(&self, config: FocusTextureConfig, volume: f32) -> Result<(), PlayerError> {
         self.stop();
 
         let (tx, rx) = channel();
@@ -158,7 +147,7 @@ impl SomaPlayer {
             is_playing_flag.store(true, Ordering::SeqCst);
 
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                play_scene(scene, volume)
+                play_focus_texture(config, volume, 26)
             }));
 
             match result {
@@ -169,7 +158,7 @@ impl SomaPlayer {
                     log::info!("Stop signal received");
                 }
                 Ok(Err(e)) => {
-                    log::error!("Failed to play scene: {}", e);
+                    log::error!("Failed to play focus texture: {}", e);
                 }
                 Err(panic_err) => {
                     let msg = if let Some(s) = panic_err.downcast_ref::<&str>() {

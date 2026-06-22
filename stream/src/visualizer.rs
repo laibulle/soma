@@ -50,7 +50,10 @@ impl Visualizer {
         }
 
         // Simple band energy: divide mono samples into bands, compute RMS per band
-        let mono_samples: Vec<f32> = samples.chunks_exact(2).map(|p| (p[0] + p[1]) * 0.5).collect();
+        let mono_samples: Vec<f32> = samples
+            .chunks_exact(2)
+            .map(|p| (p[0] + p[1]) * 0.5)
+            .collect();
         let num_bands = self.band_peaks.len();
         let band_size = (mono_samples.len() / num_bands).max(1);
 
@@ -58,10 +61,7 @@ impl Visualizer {
             let start = i * band_size;
             let end = ((i + 1) * band_size).min(mono_samples.len());
             if start < mono_samples.len() {
-                let rms: f32 = mono_samples[start..end]
-                    .iter()
-                    .map(|s| s * s)
-                    .sum::<f32>()
+                let rms: f32 = mono_samples[start..end].iter().map(|s| s * s).sum::<f32>()
                     / (end - start) as f32;
                 let rms = rms.sqrt();
                 // Smooth decay
@@ -126,10 +126,8 @@ impl Visualizer {
             for x in 0..w {
                 let idx = (x as f32 * step) as usize;
                 let sample = self.waveform_buf.get(idx).copied().unwrap_or(0.0);
-                let amplitude = (sample * wave_center_y as f32).clamp(
-                    -(wave_center_y as f32),
-                    wave_center_y as f32,
-                );
+                let amplitude = (sample * wave_center_y as f32)
+                    .clamp(-(wave_center_y as f32), wave_center_y as f32);
                 let y = (wave_center_y as f32 - amplitude) as usize;
                 let y = y.min(wave_region_h - 1);
 

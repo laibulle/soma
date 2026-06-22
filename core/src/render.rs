@@ -1,8 +1,6 @@
-use crate::dsp_engine::DspEngine;
-use crate::focus_texture::{FocusTexture, FocusTextureConfig};
+use crate::focus_texture::{FocusTexture, FocusTextureConfig, HarmonyTexture};
 use crate::noise::{NoiseKind, StereoNoiseGenerator};
 use crate::pulse::{SubtlePulseConfig, SubtleRhythmicPulse};
-use crate::scene::Scene;
 use anyhow::{bail, Context, Result};
 use std::path::Path;
 
@@ -23,39 +21,6 @@ impl Default for WavRenderOptions {
             volume: 0.5,
         }
     }
-}
-
-pub fn render_scene_to_wav_file(
-    scene: &Scene,
-    output_path: impl AsRef<Path>,
-    options: WavRenderOptions,
-) -> Result<()> {
-    let pcm = render_scene_to_i16_interleaved(scene, options)?;
-    let wav = encode_wav_i16_stereo(options.sample_rate, &pcm)?;
-
-    std::fs::write(output_path.as_ref(), wav)
-        .with_context(|| format!("Failed to write WAV file: {:?}", output_path.as_ref()))
-}
-
-pub fn render_scene_to_i16_interleaved(
-    scene: &Scene,
-    options: WavRenderOptions,
-) -> Result<Vec<i16>> {
-    validate_options(options)?;
-
-    let total_frames = (options.sample_rate as f64 * options.duration_secs).round() as usize;
-    let mut engine = DspEngine::from_scene(options.sample_rate as f64, scene);
-    let delta_time = 1.0 / options.sample_rate as f64;
-    let mut samples = Vec::with_capacity(total_frames * 2);
-
-    for _ in 0..total_frames {
-        engine.update(delta_time);
-        let (left, right) = engine.next_sample();
-        samples.push(float_to_i16(left as f32 * options.volume));
-        samples.push(float_to_i16(right as f32 * options.volume));
-    }
-
-    Ok(samples)
 }
 
 pub fn render_noise_to_wav_file(
@@ -150,6 +115,39 @@ pub fn render_focus_texture_to_i16_interleaved(
 
     let total_frames = (options.sample_rate as f64 * options.duration_secs).round() as usize;
     let mut texture = FocusTexture::new(config, options.sample_rate, seed);
+    let mut samples = Vec::with_capacity(total_frames * 2);
+
+    for _ in 0..total_frames {
+        let (left, right) = texture.next_frame();
+        samples.push(float_to_i16(left * options.volume));
+        samples.push(float_to_i16(right * options.volume));
+    }
+
+    Ok(samples)
+}
+
+pub fn render_harmony_to_wav_file(
+    config: FocusTextureConfig,
+    output_path: impl AsRef<Path>,
+    options: WavRenderOptions,
+    seed: u64,
+) -> Result<()> {
+    let pcm = render_harmony_to_i16_interleaved(config, options, seed)?;
+    let wav = encode_wav_i16_stereo(options.sample_rate, &pcm)?;
+
+    std::fs::write(output_path.as_ref(), wav)
+        .with_context(|| format!("Failed to write WAV file: {:?}", output_path.as_ref()))
+}
+
+pub fn render_harmony_to_i16_interleaved(
+    config: FocusTextureConfig,
+    options: WavRenderOptions,
+    seed: u64,
+) -> Result<Vec<i16>> {
+    validate_options(options)?;
+
+    let total_frames = (options.sample_rate as f64 * options.duration_secs).round() as usize;
+    let mut texture = HarmonyTexture::new(config, options.sample_rate, seed);
     let mut samples = Vec::with_capacity(total_frames * 2);
 
     for _ in 0..total_frames {

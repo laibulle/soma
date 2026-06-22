@@ -1,68 +1,18 @@
 {
-  "id": "relax_meditation_01",
-  "name": "Deep Relaxation",
-  "description": "Alpha waves (10Hz) for calm awareness and meditation. Slower harmonic rhythm.",
-  "tags": [
-    "relax",
-    "alpha",
-    "meditation",
-    "calm"
-  ],
-  "entrainment": {
-    "carrier_hz": 200.0,
-    "beat_hz": 10.0,
-    "wave_type": "Alpha",
-    "modulation_depth": 0.3
-  },
-  "atmosphere": {
-    "enabled": true,
-    "type": "Pink",
-    "filters": [
-      {
-        "type": "lowpass",
-        "freq": 300.0
-      }
-    ],
-    "file": "sounds/nature/green-relaxing-rain-water.mp3",
-    "level": 0.3
-  },
-  "musical": {
-    "enabled": true,
-    "base_level": 0.8,
-    "chord_interval_sec": 12.0,
-    "progression": [
-      [
-        "F2",
-        "A2",
-        "C3",
-        "E3"
-      ],
-      [
-        "C3",
-        "E3",
-        "G3",
-        "B3"
-      ],
-      [
-        "A2",
-        "C3",
-        "E3",
-        "G3"
-      ],
-      [
-        "G2",
-        "B2",
-        "D3",
-        "F#3"
-      ]
-    ]
-  },
-  "melody": {
-    "enabled": false,
-    "instrument": "soft_sine",
-    "scale": "pentatonic_c",
-    "complexity": "medium",
-    "algorithm": "sparse_pings",
-    "volume": 0.2
+  "base_gain": 0.76,
+  "pulse_layer_gain": 0.42,
+  "harmony_gain": 0.07,
+  "harmony_brightness": 0.16,
+  "harmony_root_hz": 65.40639,
+  "harmony_change_secs": 48.0,
+  "harmony_crossfade_secs": 12.0,
+  "low_cut_hz": 220.0,
+  "high_cut_hz": 900.0,
+  "pulse": {
+    "frequency_hz": 10.0,
+    "depth": 0.16,
+    "floor": 0.88,
+    "shape": 2.2,
+    "fade_in_secs": 8.0
   }
 }

@@ -207,7 +207,7 @@ export default function HomeScreen() {
       try {
         SomaNative.stop();
         const wavPath = await SomaNative.renderToWav(
-          JSON.stringify(scene),
+          JSON.stringify(scene.config),
           vol,
           300,
         );
@@ -434,13 +434,13 @@ export default function HomeScreen() {
           <View style={styles.statBox}>
             <Text style={styles.statLabel}>WAVE TYPE</Text>
             <Text style={styles.statValue}>
-              {selectedScene.entrainment.wave_type}
+              {selectedScene.tags[1] ?? "custom"}
             </Text>
           </View>
           <View style={styles.statBox}>
             <Text style={styles.statLabel}>BEAT FREQ</Text>
             <Text style={styles.statValue}>
-              {selectedScene.entrainment.beat_hz} Hz
+              {selectedScene.config.pulse.frequency_hz} Hz
             </Text>
           </View>
         </View>

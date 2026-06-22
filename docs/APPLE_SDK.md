@@ -10,7 +10,7 @@ through UniFFI.
 Public API:
 
 - `SomaPlayer()`
-- `playScene(jsonConfig:volume:)`
+- `playFocus(jsonConfig:volume:)`
 - `playDefaultFocus(volume:)`
 - `stop()`
 - `isPlaying()`
@@ -19,6 +19,7 @@ Public API:
 - `setOutputDevice(deviceName:)`
 - `renderToWav(jsonConfig:volume:durationSecs:outputPath:)`
 
+`jsonConfig` is a compact `FocusTextureConfig`, not the old scene format.
 `renderToWav` is intentionally part of the SDK so host apps and internal QA tools
 can generate deterministic WAV files from the same DSP path used by playback.
 
@@ -59,4 +60,3 @@ iOS/macOS apps must link:
 
 Apps that play in the background or over AirPlay still need their own
 `AVAudioSession` and entitlement setup.
-

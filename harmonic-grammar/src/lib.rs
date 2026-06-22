@@ -8,17 +8,17 @@
 //! - Rohrmeier, M. (2011). "Towards a generative syntax of tonal harmony"
 //! - Rohrmeier, M. & Koelsch, S. (2012). "Predictive information processing in music cognition"
 
-pub mod function;
-pub mod grammar;
 pub mod chord;
-pub mod progression;
+pub mod function;
 pub mod generator;
+pub mod grammar;
+pub mod progression;
 
-pub use function::{HarmonicFunction, FunctionalCategory};
-pub use grammar::{GrammarRule, HierarchyLevel, PhraseNode};
 pub use chord::{Chord, ChordQuality, Pitch, PitchClass};
+pub use function::{FunctionalCategory, HarmonicFunction};
+pub use generator::{GeneratorConfig, ProgressionGenerator};
+pub use grammar::{GrammarRule, HierarchyLevel, PhraseNode};
 pub use progression::Progression;
-pub use generator::{ProgressionGenerator, GeneratorConfig};
 
 #[cfg(test)]
 mod tests {

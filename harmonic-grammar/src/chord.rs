@@ -188,7 +188,11 @@ pub struct Chord {
 
 impl Chord {
     /// Creates a new chord
-    pub fn new(root: PitchClass, quality: ChordQuality, function: crate::function::HarmonicFunction) -> Self {
+    pub fn new(
+        root: PitchClass,
+        quality: ChordQuality,
+        function: crate::function::HarmonicFunction,
+    ) -> Self {
         Chord {
             root,
             quality,

@@ -41,7 +41,7 @@ python3 audio_lab/analyze.py target/soma-focus-texture.wav \
 cargo run -p soma-cli -- play-focus-texture --volume 0.35
 ```
 
-This uses only Soma's custom DSP blocks, not the legacy FunDSP scene playback.
+This uses only Soma's custom DSP blocks.
 
 The default harmonic pad is intentionally quiet. For debugging faster chord
 movement:

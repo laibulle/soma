@@ -1,8 +1,8 @@
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use glicol::Engine;
-use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
@@ -28,7 +28,7 @@ pub fn init_logging() {
             .with_max_level(log::LevelFilter::Debug)
             .with_tag("GlicolAudio"),
     );
-    
+
     #[cfg(not(target_os = "android"))]
     env_logger::try_init().ok();
 
@@ -63,7 +63,11 @@ impl GlicolPlayer {
 
     pub fn update_code(&self, code: String) {
         let mut engine = self.engine.lock().unwrap();
-        let clean_code = if code.trim().ends_with(';') { code } else { format!("{};", code) };
+        let clean_code = if code.trim().ends_with(';') {
+            code
+        } else {
+            format!("{};", code)
+        };
         engine.update_with_code(&clean_code);
         log::info!("Glicol code updated: {}", clean_code);
     }
@@ -71,7 +75,7 @@ impl GlicolPlayer {
     pub fn play(&self) -> Result<(), GlicolError> {
         log::info!("Play requested");
         self.stop();
-        
+
         thread::sleep(Duration::from_millis(50));
 
         let (tx, rx) = channel();
@@ -86,7 +90,7 @@ impl GlicolPlayer {
         thread::spawn(move || {
             log::info!("Audio thread started");
             is_playing_clone.store(true, Ordering::SeqCst);
-            
+
             let host = cpal::default_host();
             let device = match host.default_output_device() {
                 Some(d) => d,
@@ -96,7 +100,7 @@ impl GlicolPlayer {
                     return;
                 }
             };
-            
+
             let device_name = device.name().unwrap_or_else(|_| "Unknown".to_string());
             log::info!("Using device: {}", device_name);
 
@@ -108,7 +112,7 @@ impl GlicolPlayer {
                     return;
                 }
             };
-            
+
             let sample_rate = config.sample_rate().0 as f32;
             let channels = config.channels() as usize;
             log::info!("Config: sr={}, channels={}", sample_rate, channels);
@@ -125,7 +129,7 @@ impl GlicolPlayer {
                 &config.into(),
                 move |data: &mut [f32], _| {
                     let mut engine_locked = engine_clone.lock().unwrap();
-                    
+
                     for frame in data.chunks_mut(channels) {
                         if samples_buffer.is_empty() {
                             let (block, _info) = engine_locked.next_block(vec![]);
@@ -141,10 +145,12 @@ impl GlicolPlayer {
                                     }
                                 }
                             } else {
-                                for _ in 0..256 { samples_buffer.push(0.0); }
+                                for _ in 0..256 {
+                                    samples_buffer.push(0.0);
+                                }
                             }
                         }
-                        
+
                         if let (Some(l), Some(r)) = (samples_buffer.pop(), samples_buffer.pop()) {
                             if channels >= 2 {
                                 frame[0] = l;

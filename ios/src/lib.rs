@@ -1,7 +1,7 @@
 use cpal::traits::{DeviceTrait, HostTrait};
-use soma_core::audio_engine::{play_scene, play_scene_on_device};
-use soma_core::render::{render_scene_to_wav_file, WavRenderOptions};
-use soma_core::scene::Scene;
+use soma_core::audio_engine::{create_focus_texture_stream, play_focus_texture};
+use soma_core::focus_texture::FocusTextureConfig;
+use soma_core::render::{render_focus_texture_to_wav_file, WavRenderOptions};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex};
@@ -11,9 +11,9 @@ uniffi::setup_scaffolding!();
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum PlayerError {
-    #[error("Failed to parse scene configuration: {0}")]
+    #[error("Failed to parse focus configuration: {0}")]
     InvalidConfiguration(String),
-    #[error("Failed to play scene: {0}")]
+    #[error("Failed to play focus texture: {0}")]
     PlaybackFailed(String),
     #[error("Device not found")]
     DeviceNotFound,
@@ -77,30 +77,17 @@ impl SomaPlayer {
         *guard = device_name;
     }
 
-    pub fn play_scene(&self, json_config: String, volume: f32) -> Result<(), PlayerError> {
-        let scene = Scene::from_json(&json_config)
+    pub fn play_focus(&self, json_config: String, volume: f32) -> Result<(), PlayerError> {
+        let config = FocusTextureConfig::from_json(&json_config)
             .map_err(|e| PlayerError::InvalidConfiguration(e.to_string()))?;
-
-        // Update metadata
-        {
-            let mut title = self.current_title.lock().unwrap();
-            *title = scene.name.clone();
-        }
-
-        self.play_internal(scene, volume)
+        self.play_internal(config, volume)
     }
 
     pub fn play_default_focus(&self, volume: f32) -> Result<(), PlayerError> {
-        let scene = Scene::default_focus();
-        // Update metadata
-        {
-            let mut title = self.current_title.lock().unwrap();
-            *title = scene.name.clone();
-        }
-        self.play_internal(scene, volume)
+        self.play_internal(FocusTextureConfig::comfortable(), volume)
     }
 
-    /// Render a scene to a WAV file (offline, no speaker output).
+    /// Render a focus texture to a WAV file (offline, no speaker output).
     /// Returns the absolute path of the written file.
     pub fn render_to_wav(
         &self,
@@ -109,7 +96,7 @@ impl SomaPlayer {
         duration_secs: u32,
         output_path: String,
     ) -> Result<String, PlayerError> {
-        let scene = Scene::from_json(&json_config)
+        let config = FocusTextureConfig::from_json(&json_config)
             .map_err(|e| PlayerError::InvalidConfiguration(e.to_string()))?;
 
         let options = WavRenderOptions {
@@ -118,7 +105,7 @@ impl SomaPlayer {
             volume,
         };
 
-        render_scene_to_wav_file(&scene, &output_path, options)
+        render_focus_texture_to_wav_file(config, &output_path, options, 26)
             .map_err(|e| PlayerError::PlaybackFailed(e.to_string()))?;
 
         Ok(output_path)
@@ -136,7 +123,7 @@ impl SomaPlayer {
 }
 
 impl SomaPlayer {
-    fn play_internal(&self, scene: Scene, volume: f32) -> Result<(), PlayerError> {
+    fn play_internal(&self, config: FocusTextureConfig, volume: f32) -> Result<(), PlayerError> {
         // Stop existing stream if any
         self.stop();
 
@@ -162,14 +149,25 @@ impl SomaPlayer {
                 if let Some(device) = host.output_devices().ok().and_then(|mut devices| {
                     devices.find(|d| d.name().ok().as_deref() == Some(&name))
                 }) {
-                    play_scene_on_device(scene, volume, &device, None)
+                    device
+                        .default_output_config()
+                        .map_err(|e| anyhow::anyhow!("Failed to read output config: {}", e))
+                        .and_then(|output_config| {
+                            create_focus_texture_stream(
+                                &device,
+                                &output_config.into(),
+                                config,
+                                volume,
+                                26,
+                            )
+                        })
                 } else {
                     // Fallback to default if preferred not found, or error out?
                     // For robustness, let's error so user knows
                     Err(anyhow::anyhow!("Preferred device '{}' not found", name))
                 }
             } else {
-                play_scene(scene, volume)
+                play_focus_texture(config, volume, 26)
             };
 
             // We create the stream on this thread. It must stay on this thread.
@@ -179,7 +177,7 @@ impl SomaPlayer {
                     let _ = rx.recv();
                 }
                 Err(e) => {
-                    eprintln!("Failed to play scene: {}", e);
+                    eprintln!("Failed to play focus texture: {}", e);
                 }
             }
 

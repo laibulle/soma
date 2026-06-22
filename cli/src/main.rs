@@ -6,10 +6,9 @@ use soma_core::harmony_memory::{FocusChord, HarmonyMemory, HarmonyMemoryConfig};
 use soma_core::noise::NoiseKind;
 use soma_core::pulse::SubtlePulseConfig;
 use soma_core::render::{
-    render_focus_texture_to_wav_file, render_noise_to_wav_file, render_pulsed_noise_to_wav_file,
-    render_scene_to_wav_file, WavRenderOptions,
+    render_focus_texture_to_wav_file, render_harmony_to_wav_file, render_noise_to_wav_file,
+    render_pulsed_noise_to_wav_file, WavRenderOptions,
 };
-use soma_core::scene::Scene;
 use std::io::{self, Read};
 use std::path::PathBuf;
 
@@ -23,11 +22,13 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Play a scene through the system output device.
-    Play(SceneInput),
+    /// Play a focus texture JSON config through the system output device.
+    Play(FocusInput),
     /// Play the custom DSP focus texture in real time.
     PlayFocusTexture(PlayFocusTextureCommand),
-    /// Render a scene to a stereo 16-bit PCM WAV file for analysis.
+    /// Play the harmonic pad by itself for debugging chord motion.
+    PlayHarmony(PlayHarmonyCommand),
+    /// Render a focus texture JSON config to a stereo 16-bit PCM WAV file.
     Render(RenderCommand),
     /// Render a standalone noise bed from Soma's own DSP.
     RenderNoise(RenderNoiseCommand),
@@ -35,29 +36,27 @@ enum Command {
     RenderPulse(RenderPulseCommand),
     /// Render masked focus texture: stable brown bed plus pulsed mid layer.
     RenderFocusTexture(RenderFocusTextureCommand),
+    /// Render the harmonic pad by itself for lab analysis.
+    RenderHarmony(RenderHarmonyCommand),
     /// Predict a focus-safe chord progression using recent harmonic history.
     PredictHarmony(PredictHarmonyCommand),
 }
 
 #[derive(Parser)]
-struct SceneInput {
-    /// Path to scene JSON file (use "-" to read from stdin)
+struct FocusInput {
+    /// Path to focus texture JSON config (use "-" to read from stdin)
     #[arg(value_name = "FILE")]
     input: Option<PathBuf>,
 
     /// Volume (0.0 to 1.0)
     #[arg(short, long, default_value_t = 0.5)]
     volume: f32,
-
-    /// Play only the musical layer (disable atmosphere and entrainment)
-    #[arg(long, default_value_t = false)]
-    musical_only: bool,
 }
 
 #[derive(Parser)]
 struct RenderCommand {
     #[command(flatten)]
-    scene: SceneInput,
+    config: FocusInput,
 
     /// Output WAV path.
     #[arg(short, long, value_name = "FILE")]
@@ -173,27 +172,31 @@ struct RenderFocusTextureCommand {
     fade_in: f32,
 
     /// Stable brown bed gain.
-    #[arg(long, default_value_t = 0.72)]
+    #[arg(long, default_value_t = 0.56)]
     base_gain: f32,
 
     /// Pulsed mid-band layer gain.
-    #[arg(long, default_value_t = 0.55)]
+    #[arg(long, default_value_t = 0.38)]
     pulse_layer_gain: f32,
 
     /// Harmonic pad gain.
-    #[arg(long, default_value_t = 0.08)]
+    #[arg(long, default_value_t = 0.40)]
     harmony_gain: f32,
+
+    /// Harmonic overtone amount.
+    #[arg(long, default_value_t = 0.36)]
+    harmony_brightness: f32,
 
     /// Harmonic root frequency.
     #[arg(long, default_value_t = 65.40639)]
     harmony_root: f32,
 
     /// Seconds between harmonic predictions.
-    #[arg(long, default_value_t = 36.0)]
+    #[arg(long, default_value_t = 18.0)]
     harmony_change: f32,
 
     /// Seconds used to crossfade harmonic changes.
-    #[arg(long, default_value_t = 8.0)]
+    #[arg(long, default_value_t = 5.0)]
     harmony_crossfade: f32,
 
     /// Mid-band low cut frequency.
@@ -244,27 +247,31 @@ struct PlayFocusTextureCommand {
     fade_in: f32,
 
     /// Stable brown bed gain.
-    #[arg(long, default_value_t = 0.72)]
+    #[arg(long, default_value_t = 0.56)]
     base_gain: f32,
 
     /// Pulsed mid-band layer gain.
-    #[arg(long, default_value_t = 0.55)]
+    #[arg(long, default_value_t = 0.38)]
     pulse_layer_gain: f32,
 
     /// Harmonic pad gain.
-    #[arg(long, default_value_t = 0.08)]
+    #[arg(long, default_value_t = 0.40)]
     harmony_gain: f32,
+
+    /// Harmonic overtone amount.
+    #[arg(long, default_value_t = 0.36)]
+    harmony_brightness: f32,
 
     /// Harmonic root frequency.
     #[arg(long, default_value_t = 65.40639)]
     harmony_root: f32,
 
     /// Seconds between harmonic predictions.
-    #[arg(long, default_value_t = 36.0)]
+    #[arg(long, default_value_t = 18.0)]
     harmony_change: f32,
 
     /// Seconds used to crossfade harmonic changes.
-    #[arg(long, default_value_t = 8.0)]
+    #[arg(long, default_value_t = 5.0)]
     harmony_crossfade: f32,
 
     /// Mid-band low cut frequency.
@@ -280,6 +287,72 @@ struct PlayFocusTextureCommand {
     volume: f32,
 
     /// Deterministic noise seed.
+    #[arg(long, default_value_t = 26)]
+    seed: u64,
+}
+
+#[derive(Parser)]
+struct RenderHarmonyCommand {
+    /// Output WAV path.
+    #[arg(short, long, value_name = "FILE")]
+    output: PathBuf,
+
+    /// Harmonic overtone amount.
+    #[arg(long, default_value_t = 0.42)]
+    brightness: f32,
+
+    /// Harmonic root frequency.
+    #[arg(long, default_value_t = 65.40639)]
+    root: f32,
+
+    /// Seconds between harmonic predictions.
+    #[arg(long, default_value_t = 8.0)]
+    change: f32,
+
+    /// Seconds used to crossfade harmonic changes.
+    #[arg(long, default_value_t = 2.0)]
+    crossfade: f32,
+
+    /// Duration to render in seconds.
+    #[arg(short, long, default_value_t = 45.0)]
+    duration: f64,
+
+    /// WAV sample rate.
+    #[arg(long, default_value_t = 44_100)]
+    sample_rate: u32,
+
+    /// Volume (0.0 to 1.0)
+    #[arg(short, long, default_value_t = 0.8)]
+    volume: f32,
+
+    /// Deterministic harmony seed.
+    #[arg(long, default_value_t = 26)]
+    seed: u64,
+}
+
+#[derive(Parser)]
+struct PlayHarmonyCommand {
+    /// Harmonic overtone amount.
+    #[arg(long, default_value_t = 0.42)]
+    brightness: f32,
+
+    /// Harmonic root frequency.
+    #[arg(long, default_value_t = 65.40639)]
+    root: f32,
+
+    /// Seconds between harmonic predictions.
+    #[arg(long, default_value_t = 8.0)]
+    change: f32,
+
+    /// Seconds used to crossfade harmonic changes.
+    #[arg(long, default_value_t = 2.0)]
+    crossfade: f32,
+
+    /// Volume (0.0 to 1.0)
+    #[arg(short, long, default_value_t = 0.8)]
+    volume: f32,
+
+    /// Deterministic harmony seed.
     #[arg(long, default_value_t = 26)]
     seed: u64,
 }
@@ -325,16 +398,28 @@ fn main() -> Result<()> {
     match cli.command {
         Some(Command::Play(input)) => play(input),
         Some(Command::PlayFocusTexture(command)) => play_focus_texture(command),
+        Some(Command::PlayHarmony(command)) => play_harmony(command),
         Some(Command::Render(command)) => render(command),
         Some(Command::RenderNoise(command)) => render_noise(command),
         Some(Command::RenderPulse(command)) => render_pulse(command),
         Some(Command::RenderFocusTexture(command)) => render_focus_texture(command),
+        Some(Command::RenderHarmony(command)) => render_harmony(command),
         Some(Command::PredictHarmony(command)) => predict_harmony(command),
-        None => play(SceneInput {
+        None => play(FocusInput {
             input: None,
             volume: 0.5,
-            musical_only: false,
         }),
+    }
+}
+
+fn harmony_config(brightness: f32, root: f32, change: f32, crossfade: f32) -> FocusTextureConfig {
+    FocusTextureConfig {
+        harmony_gain: 1.0,
+        harmony_brightness: brightness,
+        harmony_root_hz: root,
+        harmony_change_secs: change,
+        harmony_crossfade_secs: crossfade,
+        ..FocusTextureConfig::comfortable()
     }
 }
 
@@ -347,6 +432,7 @@ fn focus_texture_config(
     base_gain: f32,
     pulse_layer_gain: f32,
     harmony_gain: f32,
+    harmony_brightness: f32,
     harmony_root: f32,
     harmony_change: f32,
     harmony_crossfade: f32,
@@ -357,6 +443,7 @@ fn focus_texture_config(
         base_gain,
         pulse_layer_gain,
         harmony_gain,
+        harmony_brightness,
         harmony_root_hz: harmony_root,
         harmony_change_secs: harmony_change,
         harmony_crossfade_secs: harmony_crossfade,
@@ -382,6 +469,7 @@ fn play_focus_texture(command: PlayFocusTextureCommand) -> Result<()> {
         command.base_gain,
         command.pulse_layer_gain,
         command.harmony_gain,
+        command.harmony_brightness,
         command.harmony_root,
         command.harmony_change,
         command.harmony_crossfade,
@@ -399,6 +487,7 @@ fn play_focus_texture(command: PlayFocusTextureCommand) -> Result<()> {
     println!("Base gain: {:.2}", command.base_gain);
     println!("Pulse layer gain: {:.2}", command.pulse_layer_gain);
     println!("Harmony gain: {:.2}", command.harmony_gain);
+    println!("Harmony brightness: {:.2}", command.harmony_brightness);
     println!(
         "Harmony: root {:.2} Hz, change {:.1}s, crossfade {:.1}s",
         command.harmony_root, command.harmony_change, command.harmony_crossfade
@@ -412,33 +501,89 @@ fn play_focus_texture(command: PlayFocusTextureCommand) -> Result<()> {
     audio_engine::run_focus_texture(config, command.volume, command.seed)
 }
 
-fn play(input: SceneInput) -> Result<()> {
-    let scene = load_scene(input)?;
+fn play_harmony(command: PlayHarmonyCommand) -> Result<()> {
+    let config = harmony_config(
+        command.brightness,
+        command.root,
+        command.change,
+        command.crossfade,
+    );
 
-    print_scene_summary(&scene, "Play");
+    println!("SOMA - Live Harmony Debug Texture");
+    println!("=========================================");
+    println!("Brightness: {:.2}", command.brightness);
+    println!(
+        "Harmony: root {:.2} Hz, change {:.1}s, crossfade {:.1}s",
+        command.root, command.change, command.crossfade
+    );
+    println!("Volume: {:.0}%", command.volume * 100.0);
+    println!("Seed: {}", command.seed);
+    println!("=========================================");
     println!("Press Ctrl+C to stop\n");
 
-    let LoadedScene(scene, volume) = scene;
-    audio_engine::run_scene(scene, volume)?;
+    audio_engine::run_harmony(config, command.volume, command.seed)
+}
+
+fn play(input: FocusInput) -> Result<()> {
+    let config = load_focus_config(input)?;
+
+    print_focus_summary(&config, "Play");
+    println!("Press Ctrl+C to stop\n");
+
+    let LoadedFocusConfig(config, volume) = config;
+    audio_engine::run_focus_texture(config, volume, 26)?;
 
     Ok(())
 }
 
 fn render(command: RenderCommand) -> Result<()> {
-    let scene = load_scene(command.scene)?;
+    let config = load_focus_config(command.config)?;
     let options = WavRenderOptions {
         sample_rate: command.sample_rate,
         duration_secs: command.duration,
-        volume: scene.volume(),
+        volume: config.volume(),
     };
 
-    print_scene_summary(&scene, "Render WAV");
+    print_focus_summary(&config, "Render WAV");
     println!("Duration: {:.2}s", command.duration);
     println!("Sample rate: {} Hz", command.sample_rate);
     println!("Output: {}", command.output.display());
     println!("=========================================");
 
-    render_scene_to_wav_file(&scene.0, &command.output, options)?;
+    render_focus_texture_to_wav_file(config.0, &command.output, options, 26)?;
+    println!("WAV written: {}", command.output.display());
+
+    Ok(())
+}
+
+fn render_harmony(command: RenderHarmonyCommand) -> Result<()> {
+    let options = WavRenderOptions {
+        sample_rate: command.sample_rate,
+        duration_secs: command.duration,
+        volume: command.volume,
+    };
+    let config = harmony_config(
+        command.brightness,
+        command.root,
+        command.change,
+        command.crossfade,
+    );
+
+    println!("SOMA - Harmony Debug Renderer");
+    println!("=========================================");
+    println!("Brightness: {:.2}", command.brightness);
+    println!(
+        "Harmony: root {:.2} Hz, change {:.1}s, crossfade {:.1}s",
+        command.root, command.change, command.crossfade
+    );
+    println!("Duration: {:.2}s", command.duration);
+    println!("Sample rate: {} Hz", command.sample_rate);
+    println!("Volume: {:.0}%", command.volume * 100.0);
+    println!("Seed: {}", command.seed);
+    println!("Output: {}", command.output.display());
+    println!("=========================================");
+
+    render_harmony_to_wav_file(config, &command.output, options, command.seed)?;
     println!("WAV written: {}", command.output.display());
 
     Ok(())
@@ -517,6 +662,7 @@ fn render_focus_texture(command: RenderFocusTextureCommand) -> Result<()> {
         command.base_gain,
         command.pulse_layer_gain,
         command.harmony_gain,
+        command.harmony_brightness,
         command.harmony_root,
         command.harmony_change,
         command.harmony_crossfade,
@@ -534,6 +680,7 @@ fn render_focus_texture(command: RenderFocusTextureCommand) -> Result<()> {
     println!("Base gain: {:.2}", command.base_gain);
     println!("Pulse layer gain: {:.2}", command.pulse_layer_gain);
     println!("Harmony gain: {:.2}", command.harmony_gain);
+    println!("Harmony brightness: {:.2}", command.harmony_brightness);
     println!(
         "Harmony: root {:.2} Hz, change {:.1}s, crossfade {:.1}s",
         command.harmony_root, command.harmony_change, command.harmony_crossfade
@@ -591,59 +738,60 @@ fn predict_harmony(command: PredictHarmonyCommand) -> Result<()> {
     Ok(())
 }
 
-struct LoadedScene(Scene, f32);
+struct LoadedFocusConfig(FocusTextureConfig, f32);
 
-impl LoadedScene {
+impl LoadedFocusConfig {
     fn volume(&self) -> f32 {
         self.1
     }
 }
 
-fn load_scene(input: SceneInput) -> Result<LoadedScene> {
-    let mut scene = if let Some(path) = input.input {
+fn load_focus_config(input: FocusInput) -> Result<LoadedFocusConfig> {
+    let config = if let Some(path) = input.input {
         if path.to_str() == Some("-") {
-            read_scene_from_stdin()?
+            read_focus_config_from_stdin()?
         } else {
             let content = std::fs::read_to_string(&path)
                 .context(format!("Failed to read file: {:?}", path))?;
-            Scene::from_json(&content)?
+            FocusTextureConfig::from_json(&content)?
         }
     } else if !atty::is(atty::Stream::Stdin) {
-        read_scene_from_stdin()?
+        read_focus_config_from_stdin()?
     } else {
-        // Default fallback if no input provided
-        println!("No input provided. Using default Focus scene.");
-        Scene::default_focus()
+        println!("No input provided. Using comfortable focus texture.");
+        FocusTextureConfig::comfortable()
     };
 
-    if input.musical_only {
-        println!("Mode: Musical Only (Atmosphere & Entrainment Disabled)");
-        scene.atmosphere.enabled = false;
-        scene.entrainment.enabled = false;
-        scene.melody.enabled = false;
-    }
-
-    Ok(LoadedScene(scene, input.volume))
+    Ok(LoadedFocusConfig(config, input.volume))
 }
 
-fn print_scene_summary(scene: &LoadedScene, mode: &str) {
-    println!("SOMA - Neural Entrainment Audio Generator");
+fn print_focus_summary(config: &LoadedFocusConfig, mode: &str) {
+    println!("SOMA - Custom Focus Texture");
     println!("=========================================");
     println!("Mode: {}", mode);
-    println!("Scene: {}", scene.0.name);
-    println!("Description: {}", scene.0.description);
-    println!("Tags: {:?}", scene.0.tags);
-    println!("Carrier: {:.2} Hz", scene.0.entrainment.carrier_hz);
+    println!("Pulse: {:.2} Hz", config.0.pulse.frequency_hz);
     println!(
-        "Beat: {:.2} Hz ({:?})",
-        scene.0.entrainment.beat_hz, scene.0.entrainment.wave_type
+        "Pulse layer: gain {:.2}, depth {:.2}, floor {:.2}",
+        config.0.pulse_layer_gain, config.0.pulse.depth, config.0.pulse.floor
     );
-    println!("Volume: {:.0}%", scene.volume() * 100.0);
+    println!("Brown bed gain: {:.2}", config.0.base_gain);
+    println!(
+        "Harmony: gain {:.2}, brightness {:.2}, root {:.2} Hz, change {:.1}s",
+        config.0.harmony_gain,
+        config.0.harmony_brightness,
+        config.0.harmony_root_hz,
+        config.0.harmony_change_secs
+    );
+    println!(
+        "Band: {:.0}-{:.0} Hz",
+        config.0.low_cut_hz, config.0.high_cut_hz
+    );
+    println!("Volume: {:.0}%", config.volume() * 100.0);
     println!("=========================================");
 }
 
-fn read_scene_from_stdin() -> Result<Scene> {
+fn read_focus_config_from_stdin() -> Result<FocusTextureConfig> {
     let mut buffer = String::new();
     io::stdin().read_to_string(&mut buffer)?;
-    Scene::from_json(&buffer).context("Failed to parse JSON from stdin")
+    FocusTextureConfig::from_json(&buffer).context("Failed to parse focus texture JSON from stdin")
 }

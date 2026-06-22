@@ -17,7 +17,13 @@ pub struct StreamEncoder {
 }
 
 impl StreamEncoder {
-    pub fn new(rtmp_url: &str, width: u32, height: u32, fps: u32, sample_rate: u32) -> Result<Self> {
+    pub fn new(
+        rtmp_url: &str,
+        width: u32,
+        height: u32,
+        fps: u32,
+        sample_rate: u32,
+    ) -> Result<Self> {
         let frame_size = (width * height * 3) as usize;
 
         // Named FIFO for audio input
@@ -41,7 +47,8 @@ impl StreamEncoder {
         //   input 1: raw f32le stereo audio from the FIFO
         let mut ffmpeg = Command::new("ffmpeg")
             .arg("-y")
-            .arg("-loglevel").arg("warning")
+            .arg("-loglevel")
+            .arg("warning")
             // -- video input --
             .args(["-f", "rawvideo"])
             .args(["-pixel_format", "rgb24"])
@@ -103,9 +110,8 @@ impl StreamEncoder {
 
     /// Write interleaved stereo f32 audio samples to the audio pipe.
     pub fn encode_audio_samples(&mut self, samples: &[f32]) -> Result<()> {
-        let bytes: &[u8] = unsafe {
-            std::slice::from_raw_parts(samples.as_ptr() as *const u8, samples.len() * 4)
-        };
+        let bytes: &[u8] =
+            unsafe { std::slice::from_raw_parts(samples.as_ptr() as *const u8, samples.len() * 4) };
         self.audio_pipe
             .as_mut()
             .context("Audio pipe closed")?

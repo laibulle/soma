@@ -70,10 +70,49 @@ class HarmonyMetrics:
     verdict: str
 
 
+@dataclass
+class HarmonicSeriesMetrics:
+    root_hz: float
+    detected_note_count: int
+    average_top_strength: float
+    notes: list[dict]
+    verdict: str
+
+
+@dataclass
+class StereoMetrics:
+    left_rms: float
+    right_rms: float
+    balance_db: float
+    correlation: float
+    side_to_mid_db: float
+    mono_loss_db: float
+    verdict: str
+
+
+@dataclass
+class FatigueMetrics:
+    high_band_ratio_db: float
+    presence_band_ratio_db: float
+    roughness_strength: float
+    envelope_flux_p95_db: float
+    verdict: str
+
+
 PITCH_CLASSES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+FOCUS_CHORD_INTERVALS = {
+    "I": [0, 7, 12, 16],
+    "I(add9)": [0, 7, 14, 16],
+    "Isus2": [0, 7, 14, 19],
+    "vi": [9, 12, 16, 21],
+    "iv": [5, 12, 17, 20],
+    "V": [7, 14, 19, 23],
+    "Vsus4": [7, 14, 17, 19],
+    "bVII": [10, 14, 17, 22],
+}
 
 
-def read_wav(path: Path) -> tuple[WavInfo, list[float]]:
+def read_wav_channels(path: Path) -> tuple[WavInfo, list[list[float]]]:
     with wave.open(str(path), "rb") as wav:
         channels = wav.getnchannels()
         sample_width = wav.getsampwidth()
@@ -86,17 +125,15 @@ def read_wav(path: Path) -> tuple[WavInfo, list[float]]:
     if channels < 1:
         raise ValueError("WAV must contain at least one channel")
 
-    mono: list[float] = []
+    channel_samples = [[] for _ in range(channels)]
     frame_bytes = channels * sample_width
     scale = float(2**15)
 
     for offset in range(0, len(raw), frame_bytes):
-        acc = 0.0
         for channel in range(channels):
             start = offset + channel * sample_width
             sample = int.from_bytes(raw[start : start + sample_width], "little", signed=True)
-            acc += sample / scale
-        mono.append(acc / channels)
+            channel_samples[channel].append(sample / scale)
 
     info = WavInfo(
         path=str(path),
@@ -106,19 +143,33 @@ def read_wav(path: Path) -> tuple[WavInfo, list[float]]:
         frames=frames,
         duration_secs=frames / sample_rate,
     )
+    return info, channel_samples
+
+
+def read_wav(path: Path) -> tuple[WavInfo, list[float]]:
+    info, channels = read_wav_channels(path)
+    mono = mixdown_mono(channels)
     return info, mono
+
+
+def mixdown_mono(channels: list[list[float]]) -> list[float]:
+    if not channels:
+        return []
+    frames = min(len(channel) for channel in channels)
+    return [sum(channel[i] for channel in channels) / len(channels) for i in range(frames)]
 
 
 def load_scene_expectations(scene_path: Path | None) -> dict:
     if scene_path is None:
         return {}
     with scene_path.open("r", encoding="utf-8") as f:
-        scene = json.load(f)
-    beat = scene.get("entrainment", {}).get("beat_hz")
-    noise_type = scene.get("atmosphere", {}).get("type")
+        config = json.load(f)
+    beat = config.get("pulse", {}).get("frequency_hz")
+    harmony_root = config.get("harmony_root_hz")
     return {
         "beat_hz": float(beat) if beat is not None else None,
-        "noise_type": str(noise_type).lower() if noise_type is not None else None,
+        "noise_type": "brown",
+        "harmony_root_hz": float(harmony_root) if harmony_root is not None else None,
     }
 
 
@@ -150,9 +201,92 @@ def analyze_levels(samples: list[float]) -> LevelMetrics:
     return LevelMetrics(peak, level_rms, crest, clipping_ratio, dc_offset, verdict)
 
 
+def analyze_stereo(channels: list[list[float]]) -> StereoMetrics:
+    if len(channels) < 2:
+        mono_rms = rms(channels[0]) if channels else 0.0
+        return StereoMetrics(mono_rms, mono_rms, 0.0, 1.0, -120.0, 0.0, "warn")
+
+    frames = min(len(channels[0]), len(channels[1]))
+    left = channels[0][:frames]
+    right = channels[1][:frames]
+    left_rms = rms(left)
+    right_rms = rms(right)
+    balance_db = db(left_rms / right_rms) if right_rms > 0.0 else 0.0
+
+    left_mean = sum(left) / max(1, frames)
+    right_mean = sum(right) / max(1, frames)
+    cov = sum((l - left_mean) * (r - right_mean) for l, r in zip(left, right))
+    left_var = sum((l - left_mean) ** 2 for l in left)
+    right_var = sum((r - right_mean) ** 2 for r in right)
+    correlation = cov / math.sqrt(left_var * right_var) if left_var > 0.0 and right_var > 0.0 else 0.0
+
+    mid = [(l + r) * 0.5 for l, r in zip(left, right)]
+    side = [(l - r) * 0.5 for l, r in zip(left, right)]
+    mid_rms = rms(mid)
+    side_rms = rms(side)
+    side_to_mid_db = db(side_rms / mid_rms) if mid_rms > 0.0 else 0.0
+    stereo_avg_rms = (left_rms + right_rms) * 0.5
+    mono_loss_db = db(mid_rms / stereo_avg_rms) if stereo_avg_rms > 0.0 else 0.0
+
+    if abs(balance_db) > 3.0 or correlation < -0.2 or mono_loss_db < -6.0:
+        verdict = "fail"
+    elif abs(balance_db) > 1.5 or correlation < 0.05 or side_to_mid_db > 3.0 or mono_loss_db < -3.0:
+        verdict = "warn"
+    else:
+        verdict = "pass"
+
+    return StereoMetrics(
+        left_rms,
+        right_rms,
+        balance_db,
+        correlation,
+        side_to_mid_db,
+        mono_loss_db,
+        verdict,
+    )
+
+
 def frame_rms(samples: list[float], sample_rate: int, frame_ms: float = 20.0) -> list[float]:
     size = max(1, int(sample_rate * frame_ms / 1000.0))
     return [rms(samples[i : i + size]) for i in range(0, len(samples) - size + 1, size)]
+
+
+def analyze_fatigue(samples: list[float], sample_rate: int) -> FatigueMetrics:
+    if len(samples) < sample_rate:
+        return FatigueMetrics(0.0, 0.0, 0.0, 0.0, "warn")
+
+    low_mid = bandpass(samples, sample_rate, 250.0, 1200.0)
+    presence = bandpass(samples, sample_rate, 1200.0, 4000.0)
+    high = one_pole_highpass(samples, sample_rate, 4000.0)
+    low_mid_rms = rms(low_mid)
+    high_band_ratio_db = db(rms(high) / low_mid_rms) if low_mid_rms > 0.0 else 0.0
+    presence_band_ratio_db = db(rms(presence) / low_mid_rms) if low_mid_rms > 0.0 else 0.0
+
+    envelope = frame_rms(samples, sample_rate, frame_ms=10.0)
+    env_rate = 100.0
+    rough_candidates = [20.0 + i * 2.0 for i in range(21)]
+    rough_mags = [dft_magnitude(envelope, env_rate, freq) for freq in rough_candidates]
+    median_rough = statistics.median(rough_mags) or 1.0e-12
+    roughness_strength = max(rough_mags, default=0.0) / median_rough
+
+    env_db = [db(value) for value in envelope if value > 0.0]
+    flux = [abs(env_db[i] - env_db[i - 1]) for i in range(1, len(env_db))]
+    envelope_flux_p95_db = percentile(flux, 95.0)
+
+    if high_band_ratio_db > -6.0 or presence_band_ratio_db > 4.0 or roughness_strength > 8.0:
+        verdict = "fail"
+    elif high_band_ratio_db > -12.0 or presence_band_ratio_db > 0.0 or roughness_strength > 5.0 or envelope_flux_p95_db > 1.5:
+        verdict = "warn"
+    else:
+        verdict = "pass"
+
+    return FatigueMetrics(
+        high_band_ratio_db,
+        presence_band_ratio_db,
+        roughness_strength,
+        envelope_flux_p95_db,
+        verdict,
+    )
 
 
 def dft_magnitude(values: list[float], sample_rate: float, freq: float) -> float:
@@ -386,6 +520,108 @@ def midi_freq(note: int) -> float:
     return 440.0 * (2.0 ** ((note - 69) / 12.0))
 
 
+def semitone_ratio(semitones: int) -> float:
+    return 2.0 ** (semitones / 12.0)
+
+
+def note_name_from_frequency(freq: float) -> str:
+    if freq <= 0.0:
+        return "n/a"
+    midi = round(69 + 12 * math.log2(freq / 440.0))
+    octave = midi // 12 - 1
+    return f"{PITCH_CLASSES[midi % 12]}{octave}"
+
+
+def expected_harmony_notes(root_hz: float) -> list[dict]:
+    by_freq: dict[int, dict] = {}
+    for chord, intervals in FOCUS_CHORD_INTERVALS.items():
+        for interval in intervals:
+            freq = root_hz * semitone_ratio(interval)
+            key = round(freq * 100)
+            note = by_freq.setdefault(
+                key,
+                {
+                    "note": note_name_from_frequency(freq),
+                    "frequency_hz": freq,
+                    "interval": interval,
+                    "chords": [],
+                },
+            )
+            note["chords"].append(chord)
+    return sorted(by_freq.values(), key=lambda item: item["frequency_hz"])
+
+
+def analyze_harmonic_series(
+    samples: list[float],
+    sample_rate: int,
+    root_hz: float | None,
+    max_harmonic: int = 6,
+) -> HarmonicSeriesMetrics:
+    if root_hz is None:
+        return HarmonicSeriesMetrics(0.0, 0, 0.0, [], "warn")
+    if len(samples) < sample_rate:
+        return HarmonicSeriesMetrics(root_hz, 0, 0.0, [], "warn")
+
+    window_size = min(len(samples), sample_rate * 8)
+    start = max(0, len(samples) // 2 - window_size // 2)
+    window = samples[start : start + window_size]
+    candidates = expected_harmony_notes(root_hz)
+    note_scores = []
+
+    for candidate in candidates:
+        fundamental = candidate["frequency_hz"]
+        harmonics = []
+        weighted_power = 0.0
+        for harmonic in range(1, max_harmonic + 1):
+            freq = fundamental * harmonic
+            if freq >= sample_rate / 2.2:
+                continue
+            power = goertzel_power(window, sample_rate, freq)
+            amplitude = math.sqrt(power)
+            weighted_power += power / harmonic
+            harmonics.append(
+                {
+                    "harmonic": harmonic,
+                    "frequency_hz": freq,
+                    "level_db": db(amplitude),
+                }
+            )
+        note_scores.append((candidate, weighted_power, harmonics))
+
+    score_floor = statistics.median(score for _, score, _ in note_scores) or 1.0e-18
+    max_score = max((score for _, score, _ in note_scores), default=score_floor)
+    notes = []
+    for candidate, score, harmonics in sorted(note_scores, key=lambda item: item[1], reverse=True):
+        rel_db = 10.0 * math.log10(max(score, 1.0e-18) / max(max_score, 1.0e-18))
+        strength = score / score_floor
+        fundamental_level = harmonics[0]["level_db"] if harmonics else -240.0
+        notes.append(
+            {
+                "note": candidate["note"],
+                "frequency_hz": candidate["frequency_hz"],
+                "interval": candidate["interval"],
+                "chords": candidate["chords"],
+                "level_db": 10.0 * math.log10(max(score, 1.0e-18)),
+                "relative_db": rel_db,
+                "strength": strength,
+                "fundamental_level_db": fundamental_level,
+                "harmonics": harmonics,
+            }
+        )
+
+    top = notes[:4]
+    average_top_strength = sum(note["strength"] for note in top) / max(1, len(top))
+    detected_count = sum(1 for note in notes if note["strength"] >= 2.0)
+    if detected_count >= 3 and average_top_strength >= 3.0:
+        verdict = "pass"
+    elif detected_count >= 2 and average_top_strength >= 2.0:
+        verdict = "warn"
+    else:
+        verdict = "fail"
+
+    return HarmonicSeriesMetrics(root_hz, detected_count, average_top_strength, notes[:12], verdict)
+
+
 def analyze_harmony(samples: list[float], sample_rate: int) -> HarmonyMetrics:
     window_size = min(sample_rate * 4, max(sample_rate, len(samples)))
     if len(samples) < sample_rate:
@@ -437,6 +673,9 @@ def render_markdown(result: dict) -> str:
         result["noise"]["verdict"],
         result["transitions"]["verdict"],
         result["harmony"]["verdict"],
+        result["harmonic_series"]["verdict"],
+        result["stereo"]["verdict"],
+        result["fatigue"]["verdict"],
     ]
     overall = "fail" if "fail" in verdicts else "warn" if "warn" in verdicts else "pass"
 
@@ -492,6 +731,33 @@ Overall verdict: **{overall.upper()}**
 - Chord changes: `{result["harmony"]["chord_change_count"]}`
 - Chord-change rate: `{result["harmony"]["chord_change_rate_per_min"]:.2f}/min`
 - Stability: `{result["harmony"]["stability"]:.3f}`
+
+## Harmonic Series
+
+- Verdict: **{result["harmonic_series"]["verdict"].upper()}**
+- Root: `{result["harmonic_series"]["root_hz"]:.2f} Hz`
+- Detected notes: `{result["harmonic_series"]["detected_note_count"]}`
+- Average top strength: `{result["harmonic_series"]["average_top_strength"]:.2f}x`
+
+| Note | Freq | Rel | Strength | Harmonics |
+| --- | ---: | ---: | ---: | --- |
+{render_harmonic_series_rows(result["harmonic_series"]["notes"])}
+
+## Stereo
+
+- Verdict: **{result["stereo"]["verdict"].upper()}**
+- Balance: `{result["stereo"]["balance_db"]:.2f} dB`
+- Correlation: `{result["stereo"]["correlation"]:.3f}`
+- Side/Mid: `{result["stereo"]["side_to_mid_db"]:.2f} dB`
+- Mono loss: `{result["stereo"]["mono_loss_db"]:.2f} dB`
+
+## Fatigue Proxy
+
+- Verdict: **{result["fatigue"]["verdict"].upper()}**
+- High-band ratio: `{result["fatigue"]["high_band_ratio_db"]:.2f} dB`
+- Presence-band ratio: `{result["fatigue"]["presence_band_ratio_db"]:.2f} dB`
+- Roughness strength: `{result["fatigue"]["roughness_strength"]:.2f}x`
+- Envelope flux P95: `{result["fatigue"]["envelope_flux_p95_db"]:.2f} dB`
 """
 
 
@@ -505,12 +771,35 @@ def format_band(band: dict | None) -> str:
     return f'{band["low_cut_hz"]:.0f}-{band["high_cut_hz"]:.0f} Hz'
 
 
+def render_harmonic_series_rows(notes: list[dict]) -> str:
+    if not notes:
+        return "| n/a | n/a | n/a | n/a | n/a |"
+    rows = []
+    for note in notes[:8]:
+        harmonics = ", ".join(
+            f'{item["harmonic"]}f:{item["level_db"]:.1f}dB'
+            for item in note.get("harmonics", [])[:4]
+        )
+        rows.append(
+            "| {note} | {freq:.2f} Hz | {rel:.2f} dB | {strength:.2f}x | {harmonics} |".format(
+                note=note["note"],
+                freq=note["frequency_hz"],
+                rel=note["relative_db"],
+                strength=note["strength"],
+                harmonics=harmonics,
+            )
+        )
+    return "\n".join(rows)
+
+
 def analyze(args: argparse.Namespace) -> dict:
-    wav_info, samples = read_wav(args.wav)
+    wav_info, channels = read_wav_channels(args.wav)
+    samples = mixdown_mono(channels)
     trim_start = int(wav_info.sample_rate * args.ignore_start)
     trim_end = int(wav_info.sample_rate * args.ignore_end)
     if trim_start or trim_end:
         end = len(samples) - trim_end if trim_end else len(samples)
+        channels = [channel[trim_start:max(trim_start, end)] for channel in channels]
         samples = samples[trim_start:max(trim_start, end)]
         wav_info = WavInfo(
             wav_info.path,
@@ -521,7 +810,9 @@ def analyze(args: argparse.Namespace) -> dict:
             len(samples) / wav_info.sample_rate,
         )
     if args.max_seconds and wav_info.duration_secs > args.max_seconds:
-        samples = samples[: int(wav_info.sample_rate * args.max_seconds)]
+        max_frames = int(wav_info.sample_rate * args.max_seconds)
+        channels = [channel[:max_frames] for channel in channels]
+        samples = samples[:max_frames]
         wav_info = WavInfo(
             wav_info.path,
             wav_info.sample_rate,
@@ -536,6 +827,7 @@ def analyze(args: argparse.Namespace) -> dict:
     if expected_beat is None:
         expected_beat = expectations.get("beat_hz")
     expected_noise_type = args.expected_noise or expectations.get("noise_type")
+    harmony_root_hz = args.harmony_root or expectations.get("harmony_root_hz")
     entrainment_samples = samples
     entrainment_band = None
     if args.entrainment_low_cut and args.entrainment_high_cut:
@@ -566,6 +858,11 @@ def analyze(args: argparse.Namespace) -> dict:
         "noise": asdict(analyze_noise(samples, wav_info.sample_rate, expected_noise_type)),
         "transitions": asdict(transitions),
         "harmony": asdict(analyze_harmony(samples, wav_info.sample_rate)),
+        "harmonic_series": asdict(
+            analyze_harmonic_series(samples, wav_info.sample_rate, harmony_root_hz)
+        ),
+        "stereo": asdict(analyze_stereo(channels)),
+        "fatigue": asdict(analyze_fatigue(samples, wav_info.sample_rate)),
     }
 
     if args.report:
@@ -599,6 +896,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Expected noise color for slope gate",
     )
     parser.add_argument(
+        "--harmony-root",
+        type=float,
+        help="Root frequency used to build expected Soma harmony candidates",
+    )
+    parser.add_argument(
         "--ignore-start",
         type=float,
         default=0.0,
@@ -627,6 +929,9 @@ def main() -> int:
         result["noise"]["verdict"],
         result["transitions"]["verdict"],
         result["harmony"]["verdict"],
+        result["harmonic_series"]["verdict"],
+        result["stereo"]["verdict"],
+        result["fatigue"]["verdict"],
     ]
     return 2 if "fail" in verdicts else 1 if "warn" in verdicts else 0
 

@@ -8,8 +8,6 @@ members = [
     "wasm",
     "stream",
     "harmonic-grammar",
-    "experimental",
-    "experimental/renick-bell",
     "experimental/glicol",
     "native-glicol",
 ]

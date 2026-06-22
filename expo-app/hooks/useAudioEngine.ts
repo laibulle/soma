@@ -35,7 +35,7 @@ function useNativeEngine(): AudioEngine {
     setIsLoading(true);
     try {
       nativeRef.current.stop();
-      await nativeRef.current.playScene(JSON.stringify(scene), vol);
+      await nativeRef.current.playFocus(JSON.stringify(scene.config), vol);
       setIsPlaying(true);
     } catch (e) {
       console.error("Playback failed:", e);
@@ -59,7 +59,6 @@ function useWasmEngine(): AudioEngine {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const playerRef = useRef<any>(null);
-  const atmosphereCache = useRef<Map<string, Uint8Array>>(new Map());
 
   useEffect(() => {
     let cancelled = false;
@@ -88,29 +87,6 @@ function useWasmEngine(): AudioEngine {
     };
   }, []);
 
-  const fetchAtmosphere = useCallback(
-    async (scene: Scene): Promise<Uint8Array | undefined> => {
-      if (!scene.atmosphere?.enabled || !scene.atmosphere.file)
-        return undefined;
-      const file = scene.atmosphere.file;
-      const cached = atmosphereCache.current.get(file);
-      if (cached) return cached;
-      try {
-        const path = file.startsWith("/") ? file : `/${file}`;
-        const res = await fetch(path);
-        if (res.ok) {
-          const data = new Uint8Array(await res.arrayBuffer());
-          atmosphereCache.current.set(file, data);
-          return data;
-        }
-      } catch (err) {
-        console.warn("Error fetching atmosphere:", err);
-      }
-      return undefined;
-    },
-    [],
-  );
-
   const play = useCallback(
     async (scene: Scene, volume?: number) => {
       if (!playerRef.current) return;
@@ -118,13 +94,7 @@ function useWasmEngine(): AudioEngine {
       try {
         playerRef.current.stop();
 
-        const atmosphereData = await fetchAtmosphere(scene);
-
-        playerRef.current.play_scene_json(
-          JSON.stringify(scene),
-          atmosphereData ?? null,
-          volume ?? 0.8,
-        );
+        playerRef.current.play_focus_json(JSON.stringify(scene.config), volume ?? 0.8);
         setIsPlaying(true);
 
         // MediaSession integration
@@ -143,7 +113,7 @@ function useWasmEngine(): AudioEngine {
         setIsLoading(false);
       }
     },
-    [fetchAtmosphere],
+    [],
   );
 
   const stop = useCallback(() => {

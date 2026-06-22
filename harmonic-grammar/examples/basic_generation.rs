@@ -57,7 +57,10 @@ fn main() {
     println!("\n6. SOMA-compatible frequency output:");
     let freqs = c_major.to_soma_format(3);
     println!("  First chord frequencies (Hz): {:?}", freqs[0]);
-    println!("  Last chord frequencies (Hz): {:?}", freqs[freqs.len() - 1]);
+    println!(
+        "  Last chord frequencies (Hz): {:?}",
+        freqs[freqs.len() - 1]
+    );
 }
 
 fn print_progression(progression: &harmonic_grammar::Progression) {

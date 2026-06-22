@@ -1,5 +1,6 @@
+use cpal::traits::DeviceTrait;
 use soma_core::audio_engine;
-use soma_core::scene::Scene;
+use soma_core::focus_texture::FocusTextureConfig;
 use wasm_bindgen::prelude::*;
 
 // Expose the panic hook for better debugging in the browser
@@ -25,29 +26,18 @@ impl SomaPlayer {
         Self { stream: None }
     }
 
-    /// Play a scene provided as a JSON string.
-    /// Optionally accepts atmosphere audio data (mp3 bytes) to bypass file loading.
+    /// Play a focus texture provided as a JSON string.
     /// Volume is a float between 0.0 and 1.0.
     #[wasm_bindgen]
-    pub fn play_scene_json(
-        &mut self,
-        json_data: &str,
-        atmosphere_data: Option<Vec<u8>>,
-        volume: Option<f32>,
-    ) -> Result<(), JsValue> {
-        let scene: Scene = serde_json::from_str(json_data)
-            .map_err(|e| JsValue::from_str(&format!("Failed to parse scene JSON: {}", e)))?;
+    pub fn play_focus_json(&mut self, json_data: &str, volume: Option<f32>) -> Result<(), JsValue> {
+        let config = FocusTextureConfig::from_json(json_data)
+            .map_err(|e| JsValue::from_str(&format!("Failed to parse focus JSON: {}", e)))?;
 
-        self.play(scene, atmosphere_data.as_deref(), volume.unwrap_or(1.0))
+        self.play(config, volume.unwrap_or(1.0))
     }
 
-    /// Play a scene (internal helper)
-    fn play(
-        &mut self,
-        scene: Scene,
-        atmosphere_data: Option<&[u8]>,
-        volume: f32,
-    ) -> Result<(), JsValue> {
+    /// Play a focus texture (internal helper)
+    fn play(&mut self, config: FocusTextureConfig, volume: f32) -> Result<(), JsValue> {
         // Stop existing stream if any
         self.stream = None;
 
@@ -58,8 +48,17 @@ impl SomaPlayer {
             .default_output_device()
             .ok_or_else(|| JsValue::from_str("No audio output device found"))?;
 
-        let stream = audio_engine::play_scene_on_device(scene, volume, &device, atmosphere_data)
-            .map_err(|e| JsValue::from_str(&format!("Audio error: {}", e)))?;
+        let output_config = device
+            .default_output_config()
+            .map_err(|e| JsValue::from_str(&format!("Audio config error: {}", e)))?;
+        let stream = audio_engine::create_focus_texture_stream(
+            &device,
+            &output_config.into(),
+            config,
+            volume,
+            26,
+        )
+        .map_err(|e| JsValue::from_str(&format!("Audio error: {}", e)))?;
 
         self.stream = Some(stream);
 

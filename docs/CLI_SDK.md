@@ -1,38 +1,30 @@
 # Soma CLI SDK
 
-The `soma` CLI is the debug and analysis companion for the SDK. It can play a
-scene or render it offline to a WAV file.
+The `soma` CLI is the debug and analysis companion for the SDK. It plays focus
+texture configs and renders them offline to WAV files for the lab.
 
-## Play a scene
+## Play A Config
+
+Use release mode for audio playback:
 
 ```bash
-cargo run -p soma-cli -- play ambients/focus.json --volume 0.5
+cargo run --release -p soma-cli -- play ambients/focus.json --volume 0.5
 ```
 
 Read from stdin:
 
 ```bash
-cat ambients/focus.json | cargo run -p soma-cli -- play -
+cat ambients/focus.json | cargo run --release -p soma-cli -- play -
 ```
 
-## Render a WAV
+## Render A WAV
 
 ```bash
-cargo run -p soma-cli -- render ambients/focus.json \
+cargo run --release -p soma-cli -- render ambients/focus.json \
   --output /tmp/soma-focus.wav \
   --duration 60 \
   --sample-rate 44100 \
   --volume 0.5
 ```
 
-Render only the harmonic musical layer:
-
-```bash
-cargo run -p soma-cli -- render ambients/focus.json \
-  --output /tmp/soma-focus-musical.wav \
-  --duration 30 \
-  --musical-only
-```
-
-The output is stereo 16-bit PCM WAV.
-
+The output is stereo 16-bit PCM WAV. Analyze it with `audio_lab/analyze.py`.
