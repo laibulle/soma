@@ -2,6 +2,7 @@ use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use soma_core::audio_engine;
 use soma_core::focus_texture::FocusTextureConfig;
+use soma_core::harmony_memory::{FocusChord, HarmonyMemory, HarmonyMemoryConfig};
 use soma_core::noise::NoiseKind;
 use soma_core::pulse::SubtlePulseConfig;
 use soma_core::render::{
@@ -24,6 +25,8 @@ struct Cli {
 enum Command {
     /// Play a scene through the system output device.
     Play(SceneInput),
+    /// Play the custom DSP focus texture in real time.
+    PlayFocusTexture(PlayFocusTextureCommand),
     /// Render a scene to a stereo 16-bit PCM WAV file for analysis.
     Render(RenderCommand),
     /// Render a standalone noise bed from Soma's own DSP.
@@ -32,6 +35,8 @@ enum Command {
     RenderPulse(RenderPulseCommand),
     /// Render masked focus texture: stable brown bed plus pulsed mid layer.
     RenderFocusTexture(RenderFocusTextureCommand),
+    /// Predict a focus-safe chord progression using recent harmonic history.
+    PredictHarmony(PredictHarmonyCommand),
 }
 
 #[derive(Parser)]
@@ -200,21 +205,162 @@ struct RenderFocusTextureCommand {
     seed: u64,
 }
 
+#[derive(Parser)]
+struct PlayFocusTextureCommand {
+    /// Pulse frequency in Hz.
+    #[arg(long, default_value_t = 16.0)]
+    frequency: f32,
+
+    /// Pulse depth from 0.0 to 1.0.
+    #[arg(long, default_value_t = 0.22)]
+    depth: f32,
+
+    /// Minimum pulse gain floor from 0.0 to 1.0.
+    #[arg(long, default_value_t = 0.84)]
+    floor: f32,
+
+    /// Pulse curve exponent.
+    #[arg(long, default_value_t = 1.9)]
+    shape: f32,
+
+    /// Seconds used to fade the pulse depth in.
+    #[arg(long, default_value_t = 5.0)]
+    fade_in: f32,
+
+    /// Stable brown bed gain.
+    #[arg(long, default_value_t = 0.72)]
+    base_gain: f32,
+
+    /// Pulsed mid-band layer gain.
+    #[arg(long, default_value_t = 0.55)]
+    pulse_layer_gain: f32,
+
+    /// Mid-band low cut frequency.
+    #[arg(long, default_value_t = 250.0)]
+    low_cut: f32,
+
+    /// Mid-band high cut frequency.
+    #[arg(long, default_value_t = 1200.0)]
+    high_cut: f32,
+
+    /// Volume (0.0 to 1.0)
+    #[arg(short, long, default_value_t = 0.35)]
+    volume: f32,
+
+    /// Deterministic noise seed.
+    #[arg(long, default_value_t = 26)]
+    seed: u64,
+}
+
+#[derive(Parser)]
+struct PredictHarmonyCommand {
+    /// Number of future chords to predict.
+    #[arg(short, long, default_value_t = 12)]
+    steps: usize,
+
+    /// Starting history, comma separated. Example: I,Iadd9,vi
+    #[arg(long, default_value = "I")]
+    history: String,
+
+    /// Root frequency used for frequency output.
+    #[arg(long, default_value_t = 65.40639)]
+    root_hz: f32,
+
+    /// Deterministic seed.
+    #[arg(long, default_value_t = 26)]
+    seed: u64,
+
+    /// Recent history length used by the predictor.
+    #[arg(long, default_value_t = 6)]
+    history_len: usize,
+
+    /// Randomness amount.
+    #[arg(long, default_value_t = 0.16)]
+    novelty: f32,
+
+    /// Bias toward tonic/add9/sus2 center.
+    #[arg(long, default_value_t = 0.20)]
+    center_pull: f32,
+
+    /// Maximum preferred tension before penalties.
+    #[arg(long, default_value_t = 0.36)]
+    max_tension: f32,
+}
+
 fn main() -> Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
         Some(Command::Play(input)) => play(input),
+        Some(Command::PlayFocusTexture(command)) => play_focus_texture(command),
         Some(Command::Render(command)) => render(command),
         Some(Command::RenderNoise(command)) => render_noise(command),
         Some(Command::RenderPulse(command)) => render_pulse(command),
         Some(Command::RenderFocusTexture(command)) => render_focus_texture(command),
+        Some(Command::PredictHarmony(command)) => predict_harmony(command),
         None => play(SceneInput {
             input: None,
             volume: 0.5,
             musical_only: false,
         }),
     }
+}
+
+fn focus_texture_config(
+    frequency: f32,
+    depth: f32,
+    floor: f32,
+    shape: f32,
+    fade_in: f32,
+    base_gain: f32,
+    pulse_layer_gain: f32,
+    low_cut: f32,
+    high_cut: f32,
+) -> FocusTextureConfig {
+    FocusTextureConfig {
+        base_gain,
+        pulse_layer_gain,
+        low_cut_hz: low_cut,
+        high_cut_hz: high_cut,
+        pulse: SubtlePulseConfig {
+            frequency_hz: frequency,
+            depth,
+            floor,
+            shape,
+            fade_in_secs: fade_in,
+        },
+    }
+}
+
+fn play_focus_texture(command: PlayFocusTextureCommand) -> Result<()> {
+    let config = focus_texture_config(
+        command.frequency,
+        command.depth,
+        command.floor,
+        command.shape,
+        command.fade_in,
+        command.base_gain,
+        command.pulse_layer_gain,
+        command.low_cut,
+        command.high_cut,
+    );
+
+    println!("SOMA - Live Custom Focus Texture");
+    println!("=========================================");
+    println!("Pulse: {:.2} Hz", command.frequency);
+    println!("Depth: {:.2}", command.depth);
+    println!("Floor: {:.2}", command.floor);
+    println!("Shape: {:.2}", command.shape);
+    println!("Fade in: {:.2}s", command.fade_in);
+    println!("Base gain: {:.2}", command.base_gain);
+    println!("Pulse layer gain: {:.2}", command.pulse_layer_gain);
+    println!("Band: {:.0}-{:.0} Hz", command.low_cut, command.high_cut);
+    println!("Volume: {:.0}%", command.volume * 100.0);
+    println!("Seed: {}", command.seed);
+    println!("=========================================");
+    println!("Press Ctrl+C to stop\n");
+
+    audio_engine::run_focus_texture(config, command.volume, command.seed)
 }
 
 fn play(input: SceneInput) -> Result<()> {
@@ -313,19 +459,17 @@ fn render_focus_texture(command: RenderFocusTextureCommand) -> Result<()> {
         duration_secs: command.duration,
         volume: command.volume,
     };
-    let config = FocusTextureConfig {
-        base_gain: command.base_gain,
-        pulse_layer_gain: command.pulse_layer_gain,
-        low_cut_hz: command.low_cut,
-        high_cut_hz: command.high_cut,
-        pulse: SubtlePulseConfig {
-            frequency_hz: command.frequency,
-            depth: command.depth,
-            floor: command.floor,
-            shape: command.shape,
-            fade_in_secs: command.fade_in,
-        },
-    };
+    let config = focus_texture_config(
+        command.frequency,
+        command.depth,
+        command.floor,
+        command.shape,
+        command.fade_in,
+        command.base_gain,
+        command.pulse_layer_gain,
+        command.low_cut,
+        command.high_cut,
+    );
 
     println!("SOMA - Masked Focus Texture Renderer");
     println!("=========================================");
@@ -346,6 +490,45 @@ fn render_focus_texture(command: RenderFocusTextureCommand) -> Result<()> {
 
     render_focus_texture_to_wav_file(config, &command.output, options, command.seed)?;
     println!("WAV written: {}", command.output.display());
+
+    Ok(())
+}
+
+fn predict_harmony(command: PredictHarmonyCommand) -> Result<()> {
+    let config = HarmonyMemoryConfig {
+        history_len: command.history_len,
+        novelty: command.novelty,
+        center_pull: command.center_pull,
+        max_tension: command.max_tension,
+    };
+    let mut memory = HarmonyMemory::new(config, command.seed);
+
+    for chord in command.history.split(',').filter(|s| !s.trim().is_empty()) {
+        memory.observe(chord.parse::<FocusChord>().map_err(anyhow::Error::msg)?);
+    }
+
+    println!("SOMA - Harmony Memory Predictor");
+    println!("=========================================");
+    println!("Initial history: {}", command.history);
+    println!("Steps: {}", command.steps);
+    println!("Seed: {}", command.seed);
+    println!("Root: {:.2} Hz", command.root_hz);
+    println!("=========================================");
+
+    for step in 0..command.steps {
+        let chord = memory.predict_next();
+        let freqs = chord.to_frequencies(command.root_hz);
+        println!(
+            "{:02}. {:<8} tension={:.2} freqs=[{:.2}, {:.2}, {:.2}, {:.2}]",
+            step + 1,
+            chord.name(),
+            chord.tension(),
+            freqs[0],
+            freqs[1],
+            freqs[2],
+            freqs[3]
+        );
+    }
 
     Ok(())
 }

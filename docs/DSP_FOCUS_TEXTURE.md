@@ -33,3 +33,11 @@ python3 audio_lab/analyze.py target/soma-focus-texture.wav \
   --entrainment-high-cut 1200 \
   --report target/soma-focus-texture-analysis.md
 ```
+
+## Real-time playback
+
+```bash
+cargo run -p soma-cli -- play-focus-texture --volume 0.35
+```
+
+This uses only Soma's custom DSP blocks, not the legacy FunDSP scene playback.

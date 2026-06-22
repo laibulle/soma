@@ -27,6 +27,12 @@ render-focus-pulse:
 render-focus-texture:
 	cargo run -p soma-cli -- render-focus-texture --output target/soma-focus-texture.wav --duration 30 --volume 0.5 --seed 26
 
+play-focus-texture:
+	cargo run -p soma-cli -- play-focus-texture --volume 0.35 --seed 26
+
+predict-harmony:
+	cargo run -p soma-cli -- predict-harmony --history I,Iadd9,vi --steps 12 --seed 26
+
 add-arch:
 	rustup target add aarch64-apple-darwin
 	rustup target add aarch64-apple-ios
@@ -58,4 +64,4 @@ build-android-release: build-expo-android
 deploy-expo-web: build-expo-web
 	cd expo-app/dist && npx vercel build --prod && npx vercel deploy --prebuilt --prod --yes
 
-.PHONY: update-ambiances build-xcframework render-focus render-brown-noise render-focus-pulse render-focus-texture deploy-web build-deploy-web build-expo-android run-expo-android build-expo-web deploy-expo-web
+.PHONY: update-ambiances build-xcframework render-focus render-brown-noise render-focus-pulse render-focus-texture play-focus-texture predict-harmony deploy-web build-deploy-web build-expo-android run-expo-android build-expo-web deploy-expo-web
