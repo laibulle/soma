@@ -1,5 +1,10 @@
-pub mod dsp_engine;
-pub mod audio_engine;
-pub mod scene;
 pub mod ai_agent;
+pub mod audio_engine;
 pub mod audio_loader;
+pub mod dsp_engine;
+pub mod filter;
+pub mod focus_texture;
+pub mod noise;
+pub mod pulse;
+pub mod render;
+pub mod scene;

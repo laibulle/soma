@@ -15,6 +15,18 @@ build-xcframework:
 	./build_xcframework.sh
 	./install_ios_lib.sh Soma26-iOS/
 
+render-focus:
+	cargo run -p soma-cli -- render ambients/focus.json --output target/soma-focus.wav --duration 30 --volume 0.5
+
+render-brown-noise:
+	cargo run -p soma-cli -- render-noise --kind brown --output target/soma-brown-noise.wav --duration 30 --volume 0.5 --seed 26
+
+render-focus-pulse:
+	cargo run -p soma-cli -- render-pulse --kind brown --frequency 16 --depth 0.14 --floor 0.90 --shape 2.2 --fade-in 5 --output target/soma-focus-pulse.wav --duration 30 --volume 0.5 --seed 26
+
+render-focus-texture:
+	cargo run -p soma-cli -- render-focus-texture --output target/soma-focus-texture.wav --duration 30 --volume 0.5 --seed 26
+
 add-arch:
 	rustup target add aarch64-apple-darwin
 	rustup target add aarch64-apple-ios
@@ -46,4 +58,4 @@ build-android-release: build-expo-android
 deploy-expo-web: build-expo-web
 	cd expo-app/dist && npx vercel build --prod && npx vercel deploy --prebuilt --prod --yes
 
-.PHONY: update-ambiances build-xcframework deploy-web build-deploy-web build-expo-android run-expo-android build-expo-web deploy-expo-web
+.PHONY: update-ambiances build-xcframework render-focus render-brown-noise render-focus-pulse render-focus-texture deploy-web build-deploy-web build-expo-android run-expo-android build-expo-web deploy-expo-web

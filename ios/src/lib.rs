@@ -1,10 +1,11 @@
+use cpal::traits::{DeviceTrait, HostTrait};
 use soma_core::audio_engine::{play_scene, play_scene_on_device};
+use soma_core::render::{render_scene_to_wav_file, WavRenderOptions};
 use soma_core::scene::Scene;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
-use cpal::traits::{HostTrait, DeviceTrait};
 
 uniffi::setup_scaffolding!();
 
@@ -66,9 +67,7 @@ impl SomaPlayer {
     pub fn get_available_devices(&self) -> Vec<String> {
         let host = cpal::default_host();
         match host.output_devices() {
-            Ok(devices) => devices
-                .filter_map(|d| d.name().ok())
-                .collect(),
+            Ok(devices) => devices.filter_map(|d| d.name().ok()).collect(),
             Err(_) => vec![],
         }
     }
@@ -81,7 +80,7 @@ impl SomaPlayer {
     pub fn play_scene(&self, json_config: String, volume: f32) -> Result<(), PlayerError> {
         let scene = Scene::from_json(&json_config)
             .map_err(|e| PlayerError::InvalidConfiguration(e.to_string()))?;
-        
+
         // Update metadata
         {
             let mut title = self.current_title.lock().unwrap();
@@ -93,12 +92,36 @@ impl SomaPlayer {
 
     pub fn play_default_focus(&self, volume: f32) -> Result<(), PlayerError> {
         let scene = Scene::default_focus();
-         // Update metadata
+        // Update metadata
         {
             let mut title = self.current_title.lock().unwrap();
             *title = scene.name.clone();
         }
         self.play_internal(scene, volume)
+    }
+
+    /// Render a scene to a WAV file (offline, no speaker output).
+    /// Returns the absolute path of the written file.
+    pub fn render_to_wav(
+        &self,
+        json_config: String,
+        volume: f32,
+        duration_secs: u32,
+        output_path: String,
+    ) -> Result<String, PlayerError> {
+        let scene = Scene::from_json(&json_config)
+            .map_err(|e| PlayerError::InvalidConfiguration(e.to_string()))?;
+
+        let options = WavRenderOptions {
+            sample_rate: 44_100,
+            duration_secs: duration_secs as f64,
+            volume,
+        };
+
+        render_scene_to_wav_file(&scene, &output_path, options)
+            .map_err(|e| PlayerError::PlaybackFailed(e.to_string()))?;
+
+        Ok(output_path)
     }
 
     pub fn stop(&self) {
@@ -118,10 +141,10 @@ impl SomaPlayer {
         self.stop();
 
         let (tx, rx) = channel();
-        
+
         // Capture preferred device name
         let device_name = self.preferred_device.lock().unwrap().clone();
-        
+
         // Clone the is_playing flag for the thread
         let is_playing_flag = self.is_playing.clone();
 
@@ -139,14 +162,14 @@ impl SomaPlayer {
                 if let Some(device) = host.output_devices().ok().and_then(|mut devices| {
                     devices.find(|d| d.name().ok().as_deref() == Some(&name))
                 }) {
-                     play_scene_on_device(scene, volume, &device, None)
+                    play_scene_on_device(scene, volume, &device, None)
                 } else {
-                     // Fallback to default if preferred not found, or error out?
-                     // For robustness, let's error so user knows
-                     Err(anyhow::anyhow!("Preferred device '{}' not found", name))
+                    // Fallback to default if preferred not found, or error out?
+                    // For robustness, let's error so user knows
+                    Err(anyhow::anyhow!("Preferred device '{}' not found", name))
                 }
             } else {
-                 play_scene(scene, volume)
+                play_scene(scene, volume)
             };
 
             // We create the stream on this thread. It must stay on this thread.
@@ -159,7 +182,7 @@ impl SomaPlayer {
                     eprintln!("Failed to play scene: {}", e);
                 }
             }
-            
+
             // Mark as stopped when thread exits (stream dropped)
             is_playing_flag.store(false, Ordering::SeqCst);
         });

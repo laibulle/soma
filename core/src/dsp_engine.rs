@@ -195,7 +195,7 @@ impl DspEngine {
         crossfader: Shared,
         melody_freq: Shared,
         melody_gate: Shared,
-        _mod_depth: Shared,
+        mod_depth: Shared,
         music_level: Shared,
         atmosphere_level: Shared,
         atmosphere_enabled: bool,
@@ -291,10 +291,19 @@ impl DspEngine {
         let source_stereo =
             (atmosphere * 0.6) + (pad_stereo >> ((pass() | pass()) * (m_gain.clone() | m_gain)));
 
+        // Strong focus entrainment: apply a smooth amplitude pulse at the target
+        // beat frequency. The shared depth is ramped by the session manager.
+        let entrainment_amount = if entrainment_enabled { 1.0 } else { 0.0 };
+        let depth = var(&mod_depth) * entrainment_amount;
+        let pulse = (sine_hz(beat_freq) * 0.5) + dc(0.5);
+        let entrainment_gain = dc(1.0) - (depth * (dc(1.0) - pulse));
+        let source_stereo =
+            source_stereo >> ((pass() | pass()) * (entrainment_gain.clone() | entrainment_gain));
+
         // =====================================================================
         // BINAURAL CARRIER
         // =====================================================================
-        let binaural_gain = if entrainment_enabled { 0.1 } else { 0.0 };
+        let binaural_gain = 0.0;
         let binaural_left = sine_hz(carrier_freq - beat_freq / 2.0) * binaural_gain;
         let binaural_right = sine_hz(carrier_freq + beat_freq / 2.0) * binaural_gain;
         let binaural_stereo = binaural_left | binaural_right;

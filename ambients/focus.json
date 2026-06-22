@@ -12,11 +12,11 @@
     "carrier_hz": 200.0,
     "beat_hz": 16.0,
     "wave_type": "Beta",
-    "modulation_depth": 0.25
+    "modulation_depth": 0.9
   },
   "atmosphere": {
     "enabled": true,
-    "type": "Pink",
+    "type": "Brown",
     "filters": [
       {
         "type": "lowpass",
@@ -24,11 +24,11 @@
       }
     ],
     "file": "sounds/nature/white-rainy-day-in-town-with-birds-singing-194011.mp3",
-    "level": 0.3
+    "level": 0.18
   },
   "musical": {
     "enabled": true,
-    "base_level": 0.8,
+    "base_level": 0.65,
     "chord_interval_sec": 20.0,
     "progression": [
       [
