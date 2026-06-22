@@ -180,7 +180,7 @@ struct RenderFocusTextureCommand {
     pulse_layer_gain: f32,
 
     /// Ghost percussion gain; set to 0.0 to disable.
-    #[arg(long, default_value_t = 0.10)]
+    #[arg(long, default_value_t = 0.60)]
     percussion_gain: f32,
 
     /// Harmonic pad gain.
@@ -259,7 +259,7 @@ struct PlayFocusTextureCommand {
     pulse_layer_gain: f32,
 
     /// Ghost percussion gain; set to 0.0 to disable.
-    #[arg(long, default_value_t = 0.10)]
+    #[arg(long, default_value_t = 0.60)]
     percussion_gain: f32,
 
     /// Harmonic pad gain.

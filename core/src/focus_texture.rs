@@ -33,7 +33,7 @@ impl FocusTextureConfig {
         Self {
             base_gain: 0.56,
             pulse_layer_gain: 0.38,
-            percussion_gain: 0.10,
+            percussion_gain: 0.60,
             harmony_gain: 0.55,
             harmony_brightness: 0.42,
             harmony_root_hz: 65.40639,
@@ -183,7 +183,7 @@ impl GhostPercussion {
 
         let time = self.envelope_sample as f32 / self.sample_rate;
         let env = ghost_percussion_envelope(time);
-        if env <= 0.0001 {
+        if env <= 0.0001 && self.envelope_sample > (self.sample_rate * 0.8) as usize {
             self.active = false;
             return (0.0, 0.0);
         }
@@ -213,8 +213,8 @@ impl GhostPercussion {
 }
 
 fn ghost_percussion_envelope(time: f32) -> f32 {
-    let attack = (time / 0.055).clamp(0.0, 1.0);
-    let decay = (-time / 0.42).exp();
+    let attack = (time / 0.16).clamp(0.0, 1.0);
+    let decay = (-time / 0.62).exp();
     smoothstep(attack) * decay
 }
 

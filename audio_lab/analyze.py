@@ -80,6 +80,20 @@ class HarmonicSeriesMetrics:
 
 
 @dataclass
+class RhythmMetrics:
+    expected_interval_secs: float | None
+    expected_offset_secs: float | None
+    detected_interval_secs: float
+    interval_jitter_ms: float
+    max_interval_error_ms: float
+    max_grid_error_ms: float
+    event_count: int
+    event_rate_per_min: float
+    strength: float
+    verdict: str
+
+
+@dataclass
 class StereoMetrics:
     left_rms: float
     right_rms: float
@@ -166,10 +180,20 @@ def load_scene_expectations(scene_path: Path | None) -> dict:
         config = json.load(f)
     beat = config.get("pulse", {}).get("frequency_hz")
     harmony_root = config.get("harmony_root_hz")
+    harmony_change = config.get("harmony_change_secs")
+    percussion_gain = config.get("percussion_gain", 0.0)
+    rhythm_interval = None
+    rhythm_offset = None
+    if harmony_change is not None and float(percussion_gain) > 0.0:
+        harmony_change = float(harmony_change)
+        rhythm_interval = harmony_change / 8.0
+        rhythm_offset = min(4.0, harmony_change * 0.75)
     return {
         "beat_hz": float(beat) if beat is not None else None,
         "noise_type": "brown",
         "harmony_root_hz": float(harmony_root) if harmony_root is not None else None,
+        "rhythm_interval_secs": rhythm_interval,
+        "rhythm_offset_secs": rhythm_offset,
     }
 
 
@@ -657,6 +681,151 @@ def analyze_harmony(samples: list[float], sample_rate: int) -> HarmonyMetrics:
     return HarmonyMetrics(dominant, changes, change_rate, stability, verdict)
 
 
+def analyze_rhythm(
+    samples: list[float],
+    sample_rate: int,
+    expected_interval_secs: float | None,
+    expected_offset_secs: float | None,
+    low_cut_hz: float,
+    high_cut_hz: float,
+) -> RhythmMetrics:
+    if len(samples) < sample_rate * 4:
+        return RhythmMetrics(
+            expected_interval_secs, expected_offset_secs, 0.0, 0.0, 0.0, 0.0, 0, 0.0, 0.0, "warn"
+        )
+
+    rhythm_band = bandpass(samples, sample_rate, low_cut_hz, high_cut_hz)
+    envelope = frame_rms(rhythm_band, sample_rate, frame_ms=20.0)
+    env_rate = 50.0
+    if len(envelope) < int(env_rate * 4):
+        return RhythmMetrics(expected_interval_secs, 0.0, 0.0, 0.0, 0, 0.0, 0.0, "warn")
+
+    smoothed = moving_average(envelope, 5)
+    median_env = statistics.median(smoothed)
+    duration_secs = len(samples) / sample_rate
+
+    if expected_interval_secs is not None and expected_interval_secs > 0.0:
+        offset = expected_offset_secs or 0.0
+        event_times = grid_event_times(smoothed, env_rate, duration_secs, offset, expected_interval_secs)
+        intervals = [event_times[i] - event_times[i - 1] for i in range(1, len(event_times))]
+        detected_interval = statistics.median(intervals) if intervals else 0.0
+        interval_jitter_ms = statistics.pstdev(intervals) * 1000.0 if len(intervals) >= 2 else 0.0
+        interval_errors = [abs(interval - expected_interval_secs) for interval in intervals]
+        max_interval_error_ms = max(interval_errors, default=0.0) * 1000.0
+        grid_errors = [
+            abs(time - (offset + index * expected_interval_secs))
+            for index, time in enumerate(event_times)
+        ]
+        max_grid_error_ms = max(grid_errors, default=0.0) * 1000.0
+        peak_values = [
+            smoothed[min(len(smoothed) - 1, max(0, round(time * env_rate)))]
+            for time in event_times
+        ]
+        strength = (statistics.median(peak_values) / median_env) if peak_values and median_env > 0 else 0.0
+        event_rate = len(event_times) / max(duration_secs / 60.0, 1.0 / 60.0)
+
+        median_error_ms = abs(detected_interval - expected_interval_secs) * 1000.0
+        if strength < 1.05 or median_error_ms > 120.0 or interval_jitter_ms > 160.0 or max_grid_error_ms > 260.0:
+            verdict = "fail"
+        elif strength < 1.15 or median_error_ms > 50.0 or interval_jitter_ms > 80.0 or max_grid_error_ms > 140.0:
+            verdict = "warn"
+        else:
+            verdict = "pass"
+
+        return RhythmMetrics(
+            expected_interval_secs,
+            expected_offset_secs,
+            detected_interval,
+            interval_jitter_ms,
+            max_interval_error_ms,
+            max_grid_error_ms,
+            len(event_times),
+            event_rate,
+            strength,
+            verdict,
+        )
+
+    deviations = [abs(value - median_env) for value in smoothed]
+    mad = statistics.median(deviations) or 1.0e-12
+    threshold = median_env + mad * 3.0
+    min_gap = int(env_rate * 0.55)
+    peak_indices = find_peaks(smoothed, threshold, min_gap)
+    event_times = [index / env_rate for index in peak_indices]
+    intervals = [event_times[i] - event_times[i - 1] for i in range(1, len(event_times))]
+    detected_interval = statistics.median(intervals) if intervals else 0.0
+    interval_jitter_ms = statistics.pstdev(intervals) * 1000.0 if len(intervals) >= 2 else 0.0
+    event_rate = len(event_times) / max(duration_secs / 60.0, 1.0 / 60.0)
+    peak_values = [smoothed[index] for index in peak_indices]
+    strength = (statistics.median(peak_values) / median_env) if peak_values and median_env > 0 else 0.0
+
+    verdict = "pass"
+    if strength > 2.5:
+        verdict = "warn"
+
+    return RhythmMetrics(
+        expected_interval_secs,
+        expected_offset_secs,
+        detected_interval,
+        interval_jitter_ms,
+        0.0,
+        0.0,
+        len(event_times),
+        event_rate,
+        strength,
+        verdict,
+    )
+
+
+def grid_event_times(
+    envelope: list[float],
+    envelope_rate: float,
+    duration_secs: float,
+    offset_secs: float,
+    interval_secs: float,
+) -> list[float]:
+    if not envelope:
+        return []
+    event_times = []
+    search_radius = min(0.35, interval_secs * 0.25)
+    expected_time = offset_secs
+    while expected_time < duration_secs - search_radius:
+        start = max(0, int((expected_time - search_radius) * envelope_rate))
+        stop = min(len(envelope), int((expected_time + search_radius) * envelope_rate) + 1)
+        if stop > start:
+            local_index = max(range(start, stop), key=lambda index: envelope[index])
+            event_times.append(local_index / envelope_rate)
+        expected_time += interval_secs
+    return event_times
+
+
+def moving_average(values: list[float], radius: int) -> list[float]:
+    if not values:
+        return []
+    out = []
+    for index in range(len(values)):
+        start = max(0, index - radius)
+        stop = min(len(values), index + radius + 1)
+        out.append(sum(values[start:stop]) / (stop - start))
+    return out
+
+
+def find_peaks(values: list[float], threshold: float, min_gap: int) -> list[int]:
+    candidates = [
+        index
+        for index in range(1, len(values) - 1)
+        if values[index] >= threshold
+        and values[index] >= values[index - 1]
+        and values[index] >= values[index + 1]
+    ]
+    peaks: list[int] = []
+    for index in candidates:
+        if not peaks or index - peaks[-1] >= min_gap:
+            peaks.append(index)
+        elif values[index] > values[peaks[-1]]:
+            peaks[-1] = index
+    return peaks
+
+
 def write_csv(path: Path, frames: list[dict]) -> None:
     if not frames:
         return
@@ -674,6 +843,7 @@ def render_markdown(result: dict) -> str:
         result["transitions"]["verdict"],
         result["harmony"]["verdict"],
         result["harmonic_series"]["verdict"],
+        result["rhythm"]["verdict"],
         result["stereo"]["verdict"],
         result["fatigue"]["verdict"],
     ]
@@ -742,6 +912,19 @@ Overall verdict: **{overall.upper()}**
 | Note | Freq | Rel | Strength | Harmonics |
 | --- | ---: | ---: | ---: | --- |
 {render_harmonic_series_rows(result["harmonic_series"]["notes"])}
+
+## Rhythm
+
+- Verdict: **{result["rhythm"]["verdict"].upper()}**
+- Expected interval: `{fmt_optional(result["rhythm"]["expected_interval_secs"])}s`
+- Expected offset: `{fmt_optional(result["rhythm"]["expected_offset_secs"])}s`
+- Detected interval: `{result["rhythm"]["detected_interval_secs"]:.2f}s`
+- Interval jitter: `{result["rhythm"]["interval_jitter_ms"]:.1f} ms`
+- Max interval error: `{result["rhythm"]["max_interval_error_ms"]:.1f} ms`
+- Max grid error: `{result["rhythm"]["max_grid_error_ms"]:.1f} ms`
+- Events: `{result["rhythm"]["event_count"]}`
+- Event rate: `{result["rhythm"]["event_rate_per_min"]:.2f}/min`
+- Strength: `{result["rhythm"]["strength"]:.2f}x median`
 
 ## Stereo
 
@@ -828,6 +1011,12 @@ def analyze(args: argparse.Namespace) -> dict:
         expected_beat = expectations.get("beat_hz")
     expected_noise_type = args.expected_noise or expectations.get("noise_type")
     harmony_root_hz = args.harmony_root or expectations.get("harmony_root_hz")
+    expected_rhythm_interval = args.expected_rhythm_interval or expectations.get(
+        "rhythm_interval_secs"
+    )
+    expected_rhythm_offset = args.expected_rhythm_offset
+    if expected_rhythm_offset is None:
+        expected_rhythm_offset = expectations.get("rhythm_offset_secs")
     entrainment_samples = samples
     entrainment_band = None
     if args.entrainment_low_cut and args.entrainment_high_cut:
@@ -850,6 +1039,8 @@ def analyze(args: argparse.Namespace) -> dict:
             "beat_hz": expected_beat,
             "noise_type": expected_noise_type,
             "entrainment_band": entrainment_band,
+            "rhythm_interval_secs": expected_rhythm_interval,
+            "rhythm_offset_secs": expected_rhythm_offset,
         },
         "levels": asdict(analyze_levels(samples)),
         "entrainment": asdict(
@@ -860,6 +1051,16 @@ def analyze(args: argparse.Namespace) -> dict:
         "harmony": asdict(analyze_harmony(samples, wav_info.sample_rate)),
         "harmonic_series": asdict(
             analyze_harmonic_series(samples, wav_info.sample_rate, harmony_root_hz)
+        ),
+        "rhythm": asdict(
+            analyze_rhythm(
+                samples,
+                wav_info.sample_rate,
+                expected_rhythm_interval,
+                expected_rhythm_offset,
+                args.rhythm_low_cut,
+                args.rhythm_high_cut,
+            )
         ),
         "stereo": asdict(analyze_stereo(channels)),
         "fatigue": asdict(analyze_fatigue(samples, wav_info.sample_rate)),
@@ -901,6 +1102,28 @@ def build_parser() -> argparse.ArgumentParser:
         help="Root frequency used to build expected Soma harmony candidates",
     )
     parser.add_argument(
+        "--expected-rhythm-interval",
+        type=float,
+        help="Expected ghost-percussion interval in seconds",
+    )
+    parser.add_argument(
+        "--expected-rhythm-offset",
+        type=float,
+        help="Expected first ghost-percussion event offset in seconds",
+    )
+    parser.add_argument(
+        "--rhythm-low-cut",
+        type=float,
+        default=35.0,
+        help="Low cut for rhythm-event detection",
+    )
+    parser.add_argument(
+        "--rhythm-high-cut",
+        type=float,
+        default=180.0,
+        help="High cut for rhythm-event detection",
+    )
+    parser.add_argument(
         "--ignore-start",
         type=float,
         default=0.0,
@@ -930,6 +1153,7 @@ def main() -> int:
         result["transitions"]["verdict"],
         result["harmony"]["verdict"],
         result["harmonic_series"]["verdict"],
+        result["rhythm"]["verdict"],
         result["stereo"]["verdict"],
         result["fatigue"]["verdict"],
     ]
