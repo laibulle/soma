@@ -180,6 +180,22 @@ struct RenderFocusTextureCommand {
     #[arg(long, default_value_t = 0.55)]
     pulse_layer_gain: f32,
 
+    /// Harmonic pad gain.
+    #[arg(long, default_value_t = 0.08)]
+    harmony_gain: f32,
+
+    /// Harmonic root frequency.
+    #[arg(long, default_value_t = 65.40639)]
+    harmony_root: f32,
+
+    /// Seconds between harmonic predictions.
+    #[arg(long, default_value_t = 36.0)]
+    harmony_change: f32,
+
+    /// Seconds used to crossfade harmonic changes.
+    #[arg(long, default_value_t = 8.0)]
+    harmony_crossfade: f32,
+
     /// Mid-band low cut frequency.
     #[arg(long, default_value_t = 250.0)]
     low_cut: f32,
@@ -234,6 +250,22 @@ struct PlayFocusTextureCommand {
     /// Pulsed mid-band layer gain.
     #[arg(long, default_value_t = 0.55)]
     pulse_layer_gain: f32,
+
+    /// Harmonic pad gain.
+    #[arg(long, default_value_t = 0.08)]
+    harmony_gain: f32,
+
+    /// Harmonic root frequency.
+    #[arg(long, default_value_t = 65.40639)]
+    harmony_root: f32,
+
+    /// Seconds between harmonic predictions.
+    #[arg(long, default_value_t = 36.0)]
+    harmony_change: f32,
+
+    /// Seconds used to crossfade harmonic changes.
+    #[arg(long, default_value_t = 8.0)]
+    harmony_crossfade: f32,
 
     /// Mid-band low cut frequency.
     #[arg(long, default_value_t = 250.0)]
@@ -314,12 +346,20 @@ fn focus_texture_config(
     fade_in: f32,
     base_gain: f32,
     pulse_layer_gain: f32,
+    harmony_gain: f32,
+    harmony_root: f32,
+    harmony_change: f32,
+    harmony_crossfade: f32,
     low_cut: f32,
     high_cut: f32,
 ) -> FocusTextureConfig {
     FocusTextureConfig {
         base_gain,
         pulse_layer_gain,
+        harmony_gain,
+        harmony_root_hz: harmony_root,
+        harmony_change_secs: harmony_change,
+        harmony_crossfade_secs: harmony_crossfade,
         low_cut_hz: low_cut,
         high_cut_hz: high_cut,
         pulse: SubtlePulseConfig {
@@ -341,6 +381,10 @@ fn play_focus_texture(command: PlayFocusTextureCommand) -> Result<()> {
         command.fade_in,
         command.base_gain,
         command.pulse_layer_gain,
+        command.harmony_gain,
+        command.harmony_root,
+        command.harmony_change,
+        command.harmony_crossfade,
         command.low_cut,
         command.high_cut,
     );
@@ -354,6 +398,11 @@ fn play_focus_texture(command: PlayFocusTextureCommand) -> Result<()> {
     println!("Fade in: {:.2}s", command.fade_in);
     println!("Base gain: {:.2}", command.base_gain);
     println!("Pulse layer gain: {:.2}", command.pulse_layer_gain);
+    println!("Harmony gain: {:.2}", command.harmony_gain);
+    println!(
+        "Harmony: root {:.2} Hz, change {:.1}s, crossfade {:.1}s",
+        command.harmony_root, command.harmony_change, command.harmony_crossfade
+    );
     println!("Band: {:.0}-{:.0} Hz", command.low_cut, command.high_cut);
     println!("Volume: {:.0}%", command.volume * 100.0);
     println!("Seed: {}", command.seed);
@@ -467,6 +516,10 @@ fn render_focus_texture(command: RenderFocusTextureCommand) -> Result<()> {
         command.fade_in,
         command.base_gain,
         command.pulse_layer_gain,
+        command.harmony_gain,
+        command.harmony_root,
+        command.harmony_change,
+        command.harmony_crossfade,
         command.low_cut,
         command.high_cut,
     );
@@ -480,6 +533,11 @@ fn render_focus_texture(command: RenderFocusTextureCommand) -> Result<()> {
     println!("Fade in: {:.2}s", command.fade_in);
     println!("Base gain: {:.2}", command.base_gain);
     println!("Pulse layer gain: {:.2}", command.pulse_layer_gain);
+    println!("Harmony gain: {:.2}", command.harmony_gain);
+    println!(
+        "Harmony: root {:.2} Hz, change {:.1}s, crossfade {:.1}s",
+        command.harmony_root, command.harmony_change, command.harmony_crossfade
+    );
     println!("Band: {:.0}-{:.0} Hz", command.low_cut, command.high_cut);
     println!("Duration: {:.2}s", command.duration);
     println!("Sample rate: {} Hz", command.sample_rate);
